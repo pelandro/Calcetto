@@ -9,7 +9,7 @@ import { count, formatCode } from '@/lib/format';
 import { shareInvite } from '@/state/invite';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
-import { font, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { Button, IconButton } from '@/ui/Button';
 import { Stepper } from '@/ui/controls';
@@ -43,7 +43,7 @@ export default function LeagueSettings() {
           <View>
             <Text v="small" tone="dim">Codice d&apos;invito</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text testID="invite-code" selectable v="hero" style={{ flex: 1, letterSpacing: 2, fontFamily: font.display }} numberOfLines={1} adjustsFontSizeToFit>{formatCode(league.invite_code)}</Text>
+              <Text testID="invite-code" selectable v="hero" style={{ flex: 1, fontSize: 36, lineHeight: 44, letterSpacing: 1 }} numberOfLines={1} adjustsFontSizeToFit>{formatCode(league.invite_code)}</Text>
               <IconButton icon="copy" label="Copia il codice" onPress={() => void Clipboard.setStringAsync(formatCode(league.invite_code)).then(() => toast('Codice copiato'))} />
             </View>
           </View>

@@ -8,11 +8,12 @@ import { useCurrentLeague } from '@/state/session';
 import { radius, useTheme } from '@/theme';
 import { useOnline, useToast } from '@/ui/feedback';
 import { Text } from '@/ui/Text';
+import { onPitch } from '../PitchHero';
 
 export const RSVP_LABEL: Record<Rsvp, string> = { going: 'Ci sono', maybe: 'Forse', out: 'Non ci sono' };
 
 /** Le tre risposte alla convocazione. Funziona anche offline: parte appena torna la rete. */
-export function RsvpButtons({ matchId, value }: { matchId: string; value: Rsvp | null }) {
+export function RsvpButtons({ matchId, value, onImage }: { matchId: string; value: Rsvp | null; onImage?: boolean }) {
   const { c } = useTheme();
   const { league, me } = useCurrentLeague();
   const toast = useToast();
@@ -26,7 +27,8 @@ export function RsvpButtons({ matchId, value }: { matchId: string; value: Rsvp |
       <View accessibilityRole="radiogroup" accessibilityLabel="La tua risposta" style={{ flexDirection: 'row', gap: 8 }}>
         {(['going', 'maybe', 'out'] as const).map((r) => {
           const on = value === r;
-          const fill = on ? (r === 'going' ? c.accent : r === 'maybe' ? c.text : c.warm) : 'transparent';
+          const fill = on ? (r === 'going' ? c.accent : r === 'maybe' ? (onImage ? '#FFFFFF' : c.text) : onImage ? '#FFB394' : c.warm) : onImage ? onPitch.fill : c.raised;
+          const ink = !on ? (onImage ? onPitch.text : c.text) : onImage || r === 'going' ? '#12151B' : c.bg;
           return (
             <Pressable
               key={r}
@@ -39,17 +41,17 @@ export function RsvpButtons({ matchId, value }: { matchId: string; value: Rsvp |
                 tick();
                 m.mutate({ leagueId: league.id, matchId, memberId: me.id, response: r });
               }}
-              style={({ pressed }) => [styles.option, { backgroundColor: fill, borderColor: on ? fill : c.chalkStrong }, r === 'maybe' && { flex: 0.8 }, pressed && { opacity: 0.7 }]}>
-              <Text v="smallStrong" numberOfLines={1} maxFontSizeMultiplier={1.25} style={{ color: on ? (r === 'maybe' ? c.bg : c.onAccent) : c.text }}>{RSVP_LABEL[r]}</Text>
+              style={({ pressed }) => [styles.option, { backgroundColor: fill }, { flex: r === 'maybe' ? 0.75 : r === 'out' ? 1.2 : 0.95 }, pressed && { opacity: 0.7 }]}>
+              <Text v="smallStrong" numberOfLines={1} maxFontSizeMultiplier={1.25} style={{ color: ink }}>{RSVP_LABEL[r]}</Text>
             </Pressable>
           );
         })}
       </View>
-      {queued && <Text v="small" tone="dim">La risposta parte appena torni online.</Text>}
+      {queued && <Text v="small" style={{ color: onImage ? onPitch.dim : c.dim }}>La risposta parte appena torni online.</Text>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  option: { flex: 1, minHeight: 48, borderRadius: radius.control, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  option: { flex: 1, minHeight: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
 });

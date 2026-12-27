@@ -7,7 +7,7 @@ import { statsQuery } from '@/data/queries';
 import { rank, RANKINGS, type RankedRow, type RankingKey } from '@/domain/rankings';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
-import { font, useTheme } from '@/theme';
+import { font, radius, useTheme } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { Chips, Segmented } from '@/ui/controls';
 import { Empty, Skeleton } from '@/ui/feedback';
@@ -21,7 +21,6 @@ export default function Rankings() {
   const [key, setKey] = useState<RankingKey>('overall');
   const [scope, setScope] = useState<string>('season');
   const seasonId = scope === 'career' ? null : scope === 'season' ? (season?.id ?? null) : scope;
-  // l'Overall e' uno solo, di carriera: in stagione si ordina chi ha giocato quest'anno
   const { data } = useQuery({ ...statsQuery(league.id, seasonId), enabled: scope === 'career' || !!seasonId });
   const def = RANKINGS.find((r) => r.key === key)!;
   const rows = rank(data ?? [], def, league.ranking_min_matches);
@@ -32,14 +31,14 @@ export default function Rankings() {
   return (
     <Screen refresh title="Classifiche" contentStyle={{ gap: 20 }}>
       <View style={{ gap: 12 }}>
-        {archived.length ? (
+        {archived.length > 2 ? (
           <Chips
             value={scope}
             onChange={setScope}
             options={[{ value: 'season', label: season?.name ?? 'Stagione' }, { value: 'career', label: 'Di sempre' }, ...archived.map((s) => ({ value: s.id, label: s.name }))]}
           />
         ) : (
-          <Segmented value={scope} onChange={setScope} options={[{ value: 'season', label: 'Stagione' }, { value: 'career', label: 'Di sempre' }]} />
+          <Segmented value={scope} onChange={setScope} options={[{ value: 'season', label: season?.name ?? 'Stagione' }, { value: 'career', label: 'Di sempre' }, ...archived.map((s) => ({ value: s.id, label: s.name }))]} />
         )}
         <Chips value={key} onChange={setKey} options={RANKINGS.map((r) => ({ value: r.key, label: r.label }))} />
       </View>
@@ -51,6 +50,7 @@ export default function Rankings() {
         <>
           {official[0] && <Leader row={official[0]} label={def.label} value={def.format(official[0].value)} detail={def.detail(official[0].stats)} />}
           {official.length > 1 && <Group>{official.slice(1).map((r) => <Line key={r.stats.member_id} row={r} value={def.format(r.value)} detail={def.detail(r.stats)} />)}</Group>}
+          {key === 'overall' && scope !== 'career' && <Text v="small" tone="dim">Qui l&apos;Overall conta solo le partite di questa stagione: può essere diverso da quello sulla carta.</Text>}
           {short.length > 0 && (
             <Section title="Fuori classifica" gap={10}>
               <Text v="small" tone="dim">Servono almeno {league.ranking_min_matches} partite votate{scope === 'career' ? '' : ' in questa stagione'}.</Text>
@@ -64,16 +64,17 @@ export default function Rankings() {
 }
 
 function Leader({ row, label, value, detail }: { row: RankedRow; label: string; value: string; detail: string }) {
+  const { c } = useTheme();
   const { member, playerOf, cardOf, career } = useLeagueData();
   const id = row.stats.member_id;
   const m = member(id);
   if (!m) return null;
   return (
-    <Pressable testID="rank-1" accessibilityRole="button" accessibilityLabel={`Primo: ${m.name}, ${label} ${value}`} onPress={() => router.push(`/player/${id}`)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 20 }, pressed && { opacity: 0.8 }]}>
-      <PlayerCard compact player={playerOf(m)} stats={career.get(id)} card={cardOf(id)} width={132} />
+    <Pressable testID="rank-1" accessibilityRole="button" accessibilityLabel={`Primo: ${m.name}, ${label} ${value}`} onPress={() => router.push(`/player/${id}`)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 20, padding: 18, borderRadius: radius.surface, backgroundColor: c.surface }, pressed && { opacity: 0.8 }]}>
+      <PlayerCard compact player={playerOf(m)} stats={career.get(id)} card={cardOf(id)} width={124} />
       <View style={{ flex: 1 }}>
-        <Text v="hero" tabular style={{ fontSize: 76, lineHeight: 80 }} adjustsFontSizeToFit numberOfLines={1}>{value}</Text>
-        <Text v="label" numberOfLines={1}>{m.name}</Text>
+        <Text v="hero" tabular style={{ fontSize: 64, lineHeight: 72, letterSpacing: -2 }} adjustsFontSizeToFit numberOfLines={1}>{value}</Text>
+        <Text v="heading" numberOfLines={1}>{m.name}</Text>
         <Text v="small" tone="dim">{detail}</Text>
       </View>
     </Pressable>
@@ -100,7 +101,7 @@ function Line({ row, value, detail }: { row: RankedRow; value: string; detail: s
         <Text v="strong" tone={mine ? 'accentInk' : 'text'} numberOfLines={1}>{name(id)}</Text>
         <Text v="small" tone="dim" numberOfLines={1}>{detail}</Text>
       </View>
-      <Text tabular style={{ fontFamily: font.display, fontSize: 28, lineHeight: 32 }}>{value}</Text>
+      <Text tabular style={{ fontFamily: font.display, fontSize: 23, lineHeight: 30, letterSpacing: -0.4 }}>{value}</Text>
     </Pressable>
   );
 }

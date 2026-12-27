@@ -24,7 +24,7 @@ export function MatchRow({ match, who }: { match: Match; who?: Attendance }) {
       android_ripple={{ color: c.chalk }}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.raised }]}>
       <View style={[{ width: 44, alignItems: 'center' }, off && { opacity: 0.5 }]}>
-        <Text v="title" maxFontSizeMultiplier={1.1} style={{ fontSize: 34, lineHeight: 36 }}>{d.getDate()}</Text>
+        <Text v="title" maxFontSizeMultiplier={1.1} style={{ fontSize: 28, lineHeight: 32 }}>{d.getDate()}</Text>
         <Text v="tiny" tone="dim" maxFontSizeMultiplier={1.1}>{month.format(d).replace('.', '')}</Text>
       </View>
       <View style={{ flex: 1, gap: 6 }}>
@@ -36,7 +36,7 @@ export function MatchRow({ match, who }: { match: Match; who?: Attendance }) {
         {match.status === 'scheduled' && who ? (
           <>
             <Slots going={who.squad.length} maybe={who.maybe.length} max={match.max_players} />
-            <Text v="small" tone="dim" numberOfLines={1}>{match.venue}. {attendanceLine(who, match.max_players)}</Text>
+            <Text v="small" tone="dim" numberOfLines={1}>{match.venue}. {attendanceLine(who, match.max_players, true)}</Text>
           </>
         ) : (
           <Text v="small" tone={match.status === 'voting' ? 'accentInk' : 'dim'} numberOfLines={1} style={match.status === 'voting' && { fontFamily: font.semibold }}>

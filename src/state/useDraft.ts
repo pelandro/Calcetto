@@ -18,9 +18,17 @@ export function useDraft<T>(key: string) {
     setValue(v);
     if (!closed.current) void AsyncStorage.setItem(key, JSON.stringify(v));
   }, [key]);
+  /** Come save, ma parte dall'ultimo valore: utile quando i tocchi arrivano ravvicinati. */
+  const update = useCallback((fn: (v: T | null) => T) => {
+    setValue((old) => {
+      const next = fn(old ?? null);
+      if (!closed.current) void AsyncStorage.setItem(key, JSON.stringify(next));
+      return next;
+    });
+  }, [key]);
   const clear = useCallback(() => {
     closed.current = true;
     return AsyncStorage.removeItem(key);
   }, [key]);
-  return { value, save, clear };
+  return { value, save, update, clear };
 }

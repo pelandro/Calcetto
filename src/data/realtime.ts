@@ -1,9 +1,13 @@
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { supabase } from '@/lib/supabase';
 import { refresh } from './actions';
 import { keys } from './keys';
+
+/** Chiusura dei canali precedenti: se si riapre prima che finisca, si porta via anche quelli nuovi. */
+let closing: Promise<unknown> = Promise.resolve();
 
 /**
  * Tiene aggiornata l'app quando qualcun altro cambia qualcosa. Il canale trasporta solo
@@ -16,6 +20,7 @@ export function useLiveUpdates(userId: string | undefined, leagueIds: string[]) 
   useEffect(() => {
     if (!userId) return;
     let stop = false;
+    const open: RealtimeChannel[] = [];
     const timers = new Map<string, ReturnType<typeof setTimeout>>();
     // piu' segnali ravvicinati (dieci amici che rispondono) = una sola rilettura
     const soon = (id: string, fn: () => void) => {
@@ -23,22 +28,23 @@ export function useLiveUpdates(userId: string | undefined, leagueIds: string[]) 
       timers.set(id, setTimeout(fn, 250));
     };
     const connect = async () => {
+      await closing;
       await supabase.realtime.setAuth();
       if (stop) return;
-      supabase
-        .channel(`user:${userId}`, { config: { private: true } })
-        .on('broadcast', { event: 'notification' }, () => soon('inbox', () => void qc.invalidateQueries({ queryKey: keys.inbox })))
-        .subscribe();
-      for (const id of ids ? ids.split(',') : []) {
-        let first = true;
+      open.push(
         supabase
-          .channel(`league:${id}`, { config: { private: true } })
-          .on('broadcast', { event: 'changed' }, () => soon(id, () => refresh(qc, id)))
-          .subscribe((status) => {
-            // dopo una riconnessione potremmo aver perso dei segnali
-            if (status === 'SUBSCRIBED' && !first) refresh(qc, id);
-            if (status === 'SUBSCRIBED') first = false;
-          });
+          .channel(`user:${userId}`, { config: { private: true } })
+          .on('broadcast', { event: 'notification' }, () => soon('inbox', () => void qc.invalidateQueries({ queryKey: keys.inbox })))
+          .subscribe(),
+      );
+      for (const id of ids ? ids.split(',') : []) {
+        open.push(
+          supabase
+            .channel(`league:${id}`, { config: { private: true } })
+            .on('broadcast', { event: 'changed' }, () => soon(id, () => refresh(qc, id)))
+            // a ogni aggancio, anche il primo: fra la lettura dei dati e l'ascolto puo' essere cambiato qualcosa
+            .subscribe((status) => status === 'SUBSCRIBED' && refresh(qc, id)),
+        );
       }
     };
     void connect();
@@ -49,7 +55,7 @@ export function useLiveUpdates(userId: string | undefined, leagueIds: string[]) 
       stop = true;
       timers.forEach(clearTimeout);
       sub.remove();
-      void supabase.removeAllChannels();
+      closing = Promise.allSettled(open.map((ch) => supabase.removeChannel(ch)));
     };
   }, [qc, userId, ids]);
 }

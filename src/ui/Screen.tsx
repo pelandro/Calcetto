@@ -51,7 +51,7 @@ export function Screen({ children, title, actions, header, footer, refresh, cont
         contentContainerStyle={[
           styles.content,
           isTab && { paddingTop: insets.top + 10 },
-          { paddingBottom: footer ? 24 : insets.bottom + (isTab ? 100 : 40) },
+          { paddingBottom: footer ? 32 : insets.bottom + (isTab ? 100 : 40) },
           contentStyle,
         ]}>
         {isTab && (
@@ -72,6 +72,6 @@ export function Screen({ children, title, actions, header, footer, refresh, cont
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: space.xl, paddingTop: 12, gap: space.xxl, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  content: { paddingHorizontal: space.xl, paddingTop: 12, gap: 24, width: '100%', maxWidth: 640, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', minHeight: 48, marginBottom: -8 },
 });

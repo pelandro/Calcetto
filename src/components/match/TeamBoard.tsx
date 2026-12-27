@@ -41,7 +41,7 @@ export function TeamBoard({ sides, roles, bench, benchTitle, names, onName, onSi
           maxLength={20}
           maxFontSizeMultiplier={1.2}
           selectionColor={c.accentInk}
-          style={{ flex: 1, minWidth: 0, fontFamily: font.displayBold, fontSize: 19, color: c.text, paddingVertical: 8 }}
+          style={{ flex: 1, minWidth: 0, fontFamily: font.semibold, fontSize: 17, color: c.text, paddingVertical: 8 }}
         />
         <Text v="label" tone="faint" tabular>{idsOf(s).length}</Text>
       </View>

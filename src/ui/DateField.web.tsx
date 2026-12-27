@@ -13,7 +13,7 @@ export function DateField({ value, onChange }: DateFieldProps) {
       type="datetime-local"
       value={local}
       onChange={(e) => e.target.value && onChange(new Date(e.target.value))}
-      style={{ minHeight: 52, borderRadius: 12, border: 0, padding: '0 15px', background: c.surface, color: c.text, fontSize: 16, fontFamily: font.regular, colorScheme: isDark ? 'dark' : 'light' }}
+      style={{ minHeight: 52, borderRadius: 16, border: 0, padding: '0 15px', background: c.surface, color: c.text, fontSize: 16, fontFamily: font.regular, colorScheme: isDark ? 'dark' : 'light' }}
     />
   );
 }

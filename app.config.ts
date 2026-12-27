@@ -14,7 +14,7 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   icon: './assets/icon.png',
-  backgroundColor: '#0B1E20',
+  backgroundColor: '#F2F3F5',
   ios: {
     bundleIdentifier: APP_ID,
     supportsTablet: true,
@@ -28,7 +28,7 @@ const config: ExpoConfig = {
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-foreground.png',
       monochromeImage: './assets/adaptive-mono.png',
-      backgroundColor: '#0B1E20',
+      backgroundColor: '#1D48CF',
     },
     // necessario solo per le notifiche push su Android (vedi docs/DISTRIBUZIONE.md)
     googleServicesFile: existsSync(googleServices) ? googleServices : undefined,
@@ -41,7 +41,7 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-status-bar',
-    ['expo-splash-screen', { image: './assets/splash.png', imageWidth: 160, backgroundColor: '#0B1E20' }],
+    ['expo-splash-screen', { image: './assets/splash.png', imageWidth: 160, backgroundColor: '#1D48CF' }],
     'expo-font',
     'expo-image',
     'expo-sharing',
@@ -55,7 +55,7 @@ const config: ExpoConfig = {
       cameraPermission: 'Terzo Tempo usa la fotocamera per scattare la foto della tua carta giocatore.',
       microphonePermission: false,
     }],
-    ['expo-notifications', { icon: './assets/notification.png', color: '#DDF247', defaultChannel: 'default' }],
+    ['expo-notifications', { icon: './assets/notification.png', color: '#2350EB', defaultChannel: 'default' }],
   ],
   experiments: { typedRoutes: true },
   extra: { eas: process.env.EAS_PROJECT_ID ? { projectId: process.env.EAS_PROJECT_ID } : undefined },

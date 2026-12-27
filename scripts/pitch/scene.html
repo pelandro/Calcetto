@@ -1,0 +1,62 @@
+<canvas id=c></canvas><script>
+const W=+new URLSearchParams(location.search).get('w'),H=+new URLSearchParams(location.search).get('h'),MODE=+new URLSearchParams(location.search).get('m')||0;
+c.width=W;c.height=H;const g=c.getContext('webgl2',{preserveDrawingBuffer:true});
+const fs=`#version 300 es
+precision highp float;out vec4 o;uniform vec2 R;uniform vec2 J;uniform float M;
+float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+vec2 h2(vec2 p){return vec2(h1(p),h1(p+17.7));}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+const float BR=1.0;const vec3 BC=vec3(0.,1.0,0.);const float GH=.13;
+vec3 L=normalize(vec3(-.55,.95,.35));
+mat3 rot(){float a=.55,b=-.35,k=.5;return mat3(cos(a),0,sin(a),0,1,0,-sin(a),0,cos(a))*mat3(1,0,0,0,cos(b),-sin(b),0,sin(b),cos(b))*mat3(cos(k),-sin(k),0,sin(k),cos(k),0,0,0,1);}
+float sph(vec3 ro,vec3 rd,vec3 c,float r){vec3 q=ro-c;float b=dot(q,rd),d=b*b-dot(q,q)+r*r;return d<0.?-1.:-b-sqrt(d);}
+// distanza dal bordo del pannello e tipo (1 pentagono)
+vec2 panel(vec3 n){float P=1.618034;float b1=-2.,b2=-2.;float t=0.;vec3 v;
+ for(int i=0;i<12;i++){float s=(i&1)==0?1.:-1.,u=(i&2)==0?1.:-1.;int k=i/4;v=k==0?vec3(0,s,u*P):k==1?vec3(s,u*P,0):vec3(u*P,0,s);v=normalize(v);float d=acos(clamp(dot(n,v),-1.,1.));d=-(d+.055);if(d>b1){b2=b1;b1=d;t=1.;}else if(d>b2)b2=d;}
+ for(int i=0;i<20;i++){vec3 w;if(i<8)w=vec3((i&1)==0?1.:-1.,(i&2)==0?1.:-1.,(i&4)==0?1.:-1.);else{int j=i-8;float s=(j&1)==0?1.:-1.,u=(j&2)==0?1.:-1.;int k=j/4;w=k==0?vec3(0,s/P,u*P):k==1?vec3(s/P,u*P,0):vec3(u*P,0,s/P);}
+ // dodecaedro duale con gli stessi assi
+ w=vec3(w.x,w.y,w.z);w=normalize(w);float d=-acos(clamp(dot(n,w),-1.,1.));if(d>b1){b2=b1;b1=d;t=0.;}else if(d>b2)b2=d;}
+ return vec2(b1-b2,t);}
+float line(vec2 p){float x=p.x*.80+p.y*.60;return smoothstep(.40,.36,abs(x+1.75));}
+vec3 turfCol(vec2 id,vec2 p){float r=h1(id);vec3 a=mix(vec3(.014,.055,.27),vec3(.034,.125,.53),r);if(M>.5)a=mix(vec3(.02,.12,.035),vec3(.07,.30,.07),r);
+ float w=line(p+(h2(id*1.3)-.5)*.05);return mix(a,vec3(.80,.84,.88)*(.7+.3*r),w);}
+void main(){vec3 acc=vec3(0);vec2 uv=(gl_FragCoord.xy+J-.5-.5*R)/R.x;
+ vec3 ro=vec3(.2,3.6,6.4),ta=vec3(-.80,.72,0.);vec3 f=normalize(ta-ro),r=normalize(cross(f,vec3(0,1,0))),u=cross(r,f);
+ vec3 rd=normalize(f*1.55+r*uv.x+u*uv.y);
+ // fuoco sul pallone
+ vec2 l=h2(J*91.7+vec2(3.1,1.7));float an=l.x*6.283,ra=sqrt(l.y)*.055;vec3 fp=ro+rd*(length(ta-ro)/dot(rd,f));ro+=(r*cos(an)+u*sin(an))*ra;rd=normalize(fp-ro);
+ vec3 col=vec3(0);float tb=sph(ro,rd,BC,BR);
+ // erba a strati
+ float tg=1e9;vec3 gc=vec3(0);const int N=70;
+ for(int i=0;i<N;i++){float y=GH*(1.-float(i)/float(N));float t=(y-ro.y)/rd.y;if(t<0.)continue;vec3 p=ro+rd*t;float k=y/GH;
+  vec2 q=p.xz*34.;q+=vec2(vn(p.xz*5.),vn(p.xz*5.+9.))*2.2*k+vec2(.9,.35)*k*k;vec2 id=floor(q);vec2 fr=fract(q)-.5;vec2 of=(h2(id)-.5)*.5;float ln=.45+.55*h1(id+3.);
+  float dpress=length(p.xz-BC.xz);
+  if(k>ln)continue;float rad=.44*(1.-.75*k/ln);if(length(fr-of)<rad||i==N-1){tg=t;gc=turfCol(id,p.xz);
+   float ao=mix(.16,1.,pow(k,.9));float patchy=.72+.5*vn(p.xz*1.3);
+   // ombra morbida del pallone
+   vec3 sp=p;float sd=length(cross(BC-sp,L));float sh=dot(BC-sp,L)>0.?smoothstep(.80,1.16,sd):1.;float cont=smoothstep(.0,1.15,dpress);
+   gc*=ao*patchy*(sh*1.55*vec3(1.,.97,.92)+.34)*mix(.35,1.,cont);
+   gc+=pow(k,4.)*.05*sh*vec3(.8,.9,1.);break;}}
+ if(tb>0.&&tb<tg){vec3 p=ro+rd*tb,n=normalize(p-BC);mat3 m=rot();vec3 b=m*n;vec2 pn=panel(b);
+  float e=pn.x;float seam=smoothstep(.0,.030,e);float puff=smoothstep(.0,.16,e);
+  // rigonfio dei pannelli
+  vec3 ex=normalize(cross(n,vec3(.3,1,.2))),ey=cross(n,ex);float h=.004;vec3 dn=vec3(0);float e1=smoothstep(0.,.13,panel(m*normalize(n+ex*h)).x),e2=smoothstep(0.,.13,panel(m*normalize(n+ey*h)).x),e0=smoothstep(0.,.13,e);dn=ex*(e1-e0)+ey*(e2-e0);
+  float gr=vn(vec2(atan(b.z,b.x)*90.,b.y*90.));n=normalize(n-dn*2.6);
+  vec3 base=pn.y>.5?vec3(.62,.88,.045):vec3(.90,.91,.90);base*=.965+.05*gr;base=mix(vec3(.10,.11,.12),base,seam*.9+.1);
+  float df=max(dot(n,L),0.);vec3 hv=normalize(L-rd);float s=pow(max(dot(n,hv),0.),48.)*.35+pow(max(dot(n,hv),0.),9.)*.09;
+  float up=n.y*.5+.5;vec3 bounce=M>.5?vec3(.10,.24,.08):vec3(.08,.17,.55);vec3 amb=mix(bounce*.75,vec3(.50,.55,.64),up);
+  float ao=smoothstep(-1.02,-.2,(p-BC).y);
+  col=base*(df*1.02*vec3(1.,.97,.92)+amb*.62*(.35+.65*ao))+s;col+=pow(1.-max(dot(n,-rd),0.),4.)*.12*vec3(.7,.8,1.)*ao;
+ }else col=gc;
+ o=vec4(col,1);}`;
+const vs='#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0,1);}';
+const sh=(t,s)=>{const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);if(!g.getShaderParameter(x,g.COMPILE_STATUS))console.log(g.getShaderInfoLog(x));return x};
+const P=g.createProgram();g.attachShader(P,sh(g.VERTEX_SHADER,vs));g.attachShader(P,sh(g.FRAGMENT_SHADER,fs));g.linkProgram(P);g.useProgram(P);
+const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.bindAttribLocation(P,0,'p');g.vertexAttribPointer(g.getAttribLocation(P,'p'),2,g.FLOAT,false,0,0);
+const U=n=>g.getUniformLocation(P,n);g.viewport(0,0,W,H);
+window.render=(S)=>{const acc=new Float32Array(W*H*3),px=new Uint8Array(W*H*4);
+ for(let i=0;i<S;i++){g.uniform2f(U('R'),W,H);g.uniform1f(U('M'),MODE);g.uniform2f(U('J'),((i*.754877)%1),((i*.569840)%1));g.drawArrays(g.TRIANGLES,0,3);g.readPixels(0,0,W,H,g.RGBA,g.UNSIGNED_BYTE,px);for(let k=0,j=0;k<px.length;k+=4){acc[j++]+=px[k];acc[j++]+=px[k+1];acc[j++]+=px[k+2]}}
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),im=x.createImageData(W,H);
+ for(let y=0;y<H;y++)for(let X=0;X<W;X++){const s=((H-1-y)*W+X)*3,d=(y*W+X)*4;for(let q=0;q<3;q++){let v=acc[s+q]/S/255*1.12;v=v*(2.51*v+.03)/(v*(2.43*v+.59)+.14);im.data[d+q]=255*Math.pow(Math.min(1,v),1/1.95)}im.data[d+3]=255}
+ x.putImageData(im,0,0);return cv.toDataURL('image/jpeg',.9)}
+</script>

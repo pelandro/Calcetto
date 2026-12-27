@@ -69,6 +69,9 @@ function Editor({ d, saved }: { d: MatchDetail; saved: ReturnType<typeof useDraf
 
   const placed = Object.keys(draft.sides).length > 0;
   const [step, setStep] = useState<'teams' | 'goals'>(placed ? 'goals' : 'teams');
+  // indice del gol appena segnato, in attesa dell'assist
+  const [asking, setAsking] = useState<number | null>(null);
+  const goal = step === 'goals' && asking !== null ? draft.goals[asking] : undefined;
   const roleOf = (id: string): Role => draft.roles[id] ?? member(id)?.primary_role ?? 'JOL';
   const names = { A: m.team_a_name, B: m.team_b_name };
   const score = scoreOf(draft);
@@ -96,7 +99,14 @@ function Editor({ d, saved }: { d: MatchDetail; saved: ReturnType<typeof useDraf
       contentStyle={{ gap: 20 }}
       footer={
         <ActionBar bottom={insets.bottom}>
-          {step === 'teams' && !correcting ? (
+          {goal ? (
+            <AssistPicker
+              scorer={goal.scorer_id}
+              chosen={goal.assist_id}
+              mates={Object.keys(draft.sides).filter((id) => draft.sides[id] === goal.team && id !== goal.scorer_id)}
+              onPick={(id) => { set(setAssist(draft, asking!, id)); setAsking(null); }}
+            />
+          ) : step === 'teams' && !correcting ? (
             <Button testID="to-goals" title="Vai ai gol" disabled={!!problem} onPress={() => setStep('goals')} />
           ) : (
             <Button testID="save-result" title={correcting ? 'Salva le correzioni' : 'Salva e apri le pagelle'} busy={save.busy} disabled={!!problem} onPress={() => save.run()} />
@@ -117,7 +127,7 @@ function Editor({ d, saved }: { d: MatchDetail; saved: ReturnType<typeof useDraf
           onRole={(id, r) => set({ ...draft, roles: { ...draft.roles, [id]: r } })}
         />
       ) : (
-        <Goals draft={draft} set={set} names={names} score={score} />
+        <Goals draft={draft} set={set} names={names} score={score} setAsking={setAsking} />
       )}
       {step === 'goals' && correcting && m.status === 'closed' && (
         <Text v="small" tone="dim">Le pagelle restano valide. Se togli un giocatore, i voti che ha dato e ricevuto in questa partita vengono eliminati.</Text>
@@ -126,13 +136,10 @@ function Editor({ d, saved }: { d: MatchDetail; saved: ReturnType<typeof useDraf
   );
 }
 
-function Goals({ draft, set, names, score }: { draft: ResultDraft; set: (d: ResultDraft) => void; names: Record<Side, string>; score: Record<Side, number> }) {
+function Goals({ draft, set, names, score, setAsking }: { setAsking: (i: number | null) => void; draft: ResultDraft; set: (d: ResultDraft) => void; names: Record<Side, string>; score: Record<Side, number> }) {
   const { c } = useTheme();
   const { member, name } = useLeagueData();
   const [own, setOwn] = useState(false);
-  // indice del gol appena segnato, in attesa dell'assist
-  const [asking, setAsking] = useState<number | null>(null);
-  const goal = asking !== null ? draft.goals[asking] : undefined;
   const idsOf = (s: Side) => Object.keys(draft.sides).filter((id) => draft.sides[id] === s).sort((a, b) => name(a).localeCompare(name(b), 'it'));
 
   const scored = (id: string) => {
@@ -178,28 +185,6 @@ function Goals({ draft, set, names, score }: { draft: ResultDraft; set: (d: Resu
       <View style={{ flexDirection: 'row', gap: 10 }}>{column('A')}{column('B')}</View>
       <View style={{ alignItems: 'center' }}><Chip testID="own-goal" label="Autogol" on={own} onPress={() => { setOwn(!own); setAsking(null); }} /></View>
 
-      {goal && (
-        <View testID="assist" style={{ backgroundColor: c.surface, borderRadius: radius.surface, padding: 16, gap: 12 }}>
-          <Text v="label">Gol di {name(goal.scorer_id)}. Assist di</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {idsOf(goal.team).filter((id) => id !== goal.scorer_id).map((id) => (
-              <Pressable
-                key={id}
-                testID={`assist-${name(id)}`}
-                accessibilityRole="button"
-                accessibilityState={{ selected: goal.assist_id === id }}
-                onPress={() => { success(); set(setAssist(draft, asking!, id)); setAsking(null); }}
-                style={({ pressed }) => [styles.assist, { backgroundColor: goal.assist_id === id ? c.accent : c.raised }, pressed && { opacity: 0.6 }]}>
-                <Text v="smallStrong" style={{ color: goal.assist_id === id ? c.onAccent : c.text }}>{name(id)}</Text>
-              </Pressable>
-            ))}
-            <Pressable testID="assist-none" accessibilityRole="button" onPress={() => { tick(); set(setAssist(draft, asking!, null)); setAsking(null); }} style={({ pressed }) => [styles.assist, { borderWidth: 1.5, borderColor: c.chalkStrong }, pressed && { opacity: 0.6 }]}>
-              <Text v="smallStrong">Nessuno</Text>
-            </Pressable>
-          </View>
-        </View>
-      )}
-
       {draft.goals.length > 0 && (
         <View style={{ gap: 4 }}>
           <Text v="label">Gol inseriti</Text>
@@ -227,6 +212,33 @@ function Goals({ draft, set, names, score }: { draft: ResultDraft; set: (d: Resu
             <IconButton testID={`unknown-${s}`} icon="plus" filled label={`Un gol in più a ${names[s]}`} onPress={() => unknown(s, 1)} />
           </View>
         ))}
+      </View>
+    </View>
+  );
+}
+
+/** Appare al posto del pulsante di salvataggio, sotto il pollice che ha appena toccato il marcatore. */
+function AssistPicker({ scorer, chosen, mates, onPick }: { scorer: string; chosen: string | null; mates: string[]; onPick: (id: string | null) => void }) {
+  const { c } = useTheme();
+  const { name } = useLeagueData();
+  return (
+    <View testID="assist" accessibilityLiveRegion="polite" style={{ gap: 10 }}>
+      <Text v="label">Gol di {name(scorer)}. Assist di</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {[...mates].sort((a, b) => name(a).localeCompare(name(b), 'it')).map((id) => (
+          <Pressable
+            key={id}
+            testID={`assist-${name(id)}`}
+            accessibilityRole="button"
+            accessibilityState={{ selected: chosen === id }}
+            onPress={() => { success(); onPick(id); }}
+            style={({ pressed }) => [styles.assist, { backgroundColor: chosen === id ? c.accent : c.raised }, pressed && { opacity: 0.6 }]}>
+            <Text v="smallStrong" style={{ color: chosen === id ? c.onAccent : c.text }}>{name(id)}</Text>
+          </Pressable>
+        ))}
+        <Pressable testID="assist-none" accessibilityRole="button" onPress={() => { tick(); onPick(null); }} style={({ pressed }) => [styles.assist, { borderWidth: 1.5, borderColor: c.chalkStrong }, pressed && { opacity: 0.6 }]}>
+          <Text v="smallStrong">Nessuno</Text>
+        </Pressable>
       </View>
     </View>
   );

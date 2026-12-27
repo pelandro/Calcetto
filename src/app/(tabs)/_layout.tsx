@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useQuery } from '@tanstack/react-query';
 import { openBallotsQuery } from '@/data/queries';
@@ -22,8 +23,8 @@ export default function TabsLayout() {
     <NativeTabs
       backgroundColor={c.surface}
       tintColor={c.accentInk}
-      iconColor={{ default: c.dim, selected: c.onAccent }}
-      indicatorColor={c.accent}
+      iconColor={{ default: c.dim, selected: Platform.OS === 'android' ? c.onPrimary : c.accentInk }}
+      indicatorColor={c.primary}
       labelStyle={{ default: { color: c.dim, fontFamily: font.medium }, selected: { color: c.text, fontFamily: font.semibold } }}
       badgeBackgroundColor={c.warm}
       minimizeBehavior="onScrollDown">

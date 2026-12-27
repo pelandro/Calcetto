@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TeamBoard } from '@/components/match/TeamBoard';
@@ -39,12 +39,7 @@ function Editor({ d }: { d: MatchDetail }) {
   const [chosenRoles, setRoles] = useState<Record<string, Role>>(() => Object.fromEntries(d.roster.filter((r) => r.played_role).map((r) => [r.member_id, r.played_role!])));
 
   const roleOf = (id: string): Role => chosenRoles[id] ?? member(id)?.primary_role ?? 'JOL';
-  const candidates = useMemo<Candidate[]>(
-    () => squad.map((id) => ({ id, overall: career.get(id)?.overall ?? null, role: chosenRoles[id] ?? member(id)?.primary_role ?? 'JOL' })),
-    // squad e' ricalcolato a ogni render: conta il suo contenuto
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [squad.join(), career, chosenRoles, member],
-  );
+  const candidates: Candidate[] = squad.map((id) => ({ id, overall: career.get(id)?.overall ?? null, role: roleOf(id) }));
   // chi ha dato forfait mentre si facevano le squadre esce da solo
   const current = Object.fromEntries(Object.entries(sides).filter(([id]) => squad.includes(id)));
   const roles = Object.fromEntries(squad.map((id) => [id, roleOf(id)]));

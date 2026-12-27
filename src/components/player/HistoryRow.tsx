@@ -32,7 +32,7 @@ export function HistoryRow({ h }: { h: HistoryEntry }) {
         <Text v="small" tone="dim" numberOfLines={1}>{did}</Text>
       </View>
       {h.rating !== null ? (
-        <Text tabular style={{ fontFamily: font.display, fontSize: 28, lineHeight: 32, color: voteColor(h.rating, c) }}>{h.rating === 10 ? '10' : fmtFixed(h.rating)}</Text>
+        <Text tabular style={{ fontFamily: font.display, fontSize: 24, lineHeight: 30, letterSpacing: -0.5, color: voteColor(h.rating, c) }}>{h.rating === 10 ? '10' : fmtFixed(h.rating)}</Text>
       ) : (
         <Text v="small" tone="dim">{h.status === 'voting' ? 'Si vota' : 's.v.'}</Text>
       )}
@@ -42,5 +42,5 @@ export function HistoryRow({ h }: { h: HistoryEntry }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10, minHeight: 62 },
-  outcome: { width: 32, height: 32, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  outcome: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
 });

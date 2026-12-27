@@ -56,7 +56,7 @@ export function roleHighlights(role: string, s: Stats): { label: string; value: 
     case 'ATT':
       return [
         { label: 'Gol a partita', value: per(s.goals, s.played) },
-        { label: 'Gol + assist', value: String(s.goals + s.assists) },
+        { label: 'Assist a partita', value: per(s.assists, s.played) },
         contributions,
         { label: 'Media voto in attacco', value: r?.avg_rating ? fmtAvg(r.avg_rating) : '–' },
       ];

@@ -4,13 +4,13 @@ import { useTheme } from '@/theme';
 import { Text } from '@/ui/Text';
 
 /** Quadratino con il colore della squadra: chiari e scuri, come le maglie che ognuno porta da casa. */
-export function TeamDot({ side, size = 14 }: { side: 'A' | 'B'; size?: number }) {
+export function TeamDot({ side, size = 13 }: { side: 'A' | 'B'; size?: number }) {
   const { c } = useTheme();
-  return <View style={{ width: size, height: size, borderRadius: size * 0.28, borderWidth: 1.5, borderColor: side === 'A' ? c.chalkStrong : c.dim, backgroundColor: side === 'A' ? c.teamA : c.teamB }} />;
+  return <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 1.5, borderColor: side === 'A' ? c.chalkStrong : c.dim, backgroundColor: side === 'A' ? c.teamA : c.teamB }} />;
 }
 
 export function Score({ match, big }: { match: Pick<Match, 'team_a_name' | 'team_b_name' | 'score_a' | 'score_b'>; big?: boolean }) {
-  const size = big ? { fontSize: 84, lineHeight: 88 } : { fontSize: 30, lineHeight: 33 };
+  const size = big ? { fontSize: 76, lineHeight: 84, letterSpacing: -3 } : { fontSize: 27, lineHeight: 32, letterSpacing: -0.5 };
   const a = match.score_a ?? 0;
   const b = match.score_b ?? 0;
   return (

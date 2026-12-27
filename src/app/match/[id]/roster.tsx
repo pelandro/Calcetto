@@ -1,13 +1,15 @@
+import { useMutation } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { RSVP_LABEL } from '@/components/match/Rsvp';
-import { api, useAction } from '@/data/actions';
+import { RSVP, type RsvpVars } from '@/data/actions';
 import { useMatch } from '@/data/hooks';
 import type { Rsvp } from '@/domain/types';
+import type { AppError } from '@/lib/errors';
 import { tick } from '@/lib/haptics';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
-import { radius, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { Skeleton, useToast } from '@/ui/feedback';
@@ -26,7 +28,8 @@ export default function Roster() {
   const { active } = useLeagueData();
   const { data } = useMatch(id);
   const toast = useToast();
-  const set = useAction((member: string, r: Rsvp) => api.respondFor(id, member, r), { leagueId: league.id, onError: (e) => toast(e.message, 'error') });
+  // stessa coda delle risposte personali: si possono segnare dieci amici di fila, anche senza rete
+  const set = useMutation<unknown, AppError, RsvpVars>({ mutationKey: RSVP, onError: (e) => toast(e.message, 'error') });
   if (!data) return <Screen><Skeleton height={400} /></Screen>;
   const answer = new Map(data.roster.map((r) => [r.member_id, r]));
   return (
@@ -52,9 +55,8 @@ export default function Roster() {
                     accessibilityRole="radio"
                     accessibilityState={{ checked: on }}
                     accessibilityLabel={`${m.name}: ${RSVP_LABEL[o.value]}`}
-                    disabled={set.busy}
-                    onPress={() => { tick(); set.run(m.id, o.value); }}
-                    style={({ pressed }) => [{ width: 44, height: 44, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (o.value === 'out' ? c.warm : c.accent) : c.raised }, pressed && { opacity: 0.6 }]}>
+                    onPress={() => { tick(); set.mutate({ leagueId: league.id, matchId: id, memberId: m.id, response: o.value, onBehalf: true }); }}
+                    style={({ pressed }) => [{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (o.value === 'out' ? c.warm : c.accent) : c.raised }, pressed && { opacity: 0.6 }]}>
                     {o.icon ? <Icon name={o.icon} size={20} color={ink} /> : <Text v="label" style={{ color: ink }}>{o.text}</Text>}
                   </Pressable>
                 );

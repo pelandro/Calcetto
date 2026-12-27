@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { activeCard, milestoneJustReached, nextMilestone, nextSurface, surfaceFor, type CardContext } from '@/domain/cards';
 import { explainOverall, headToHead, outcome } from '@/domain/explain';
 import { rank, RANKINGS } from '@/domain/rankings';
-import { addGoal, assignSide, removeGoal, resultProblem, runningScore, scoreOf, setAssist, type ResultDraft } from '@/domain/result';
+import { addGoal, assignSide, removeGoal, resultProblem, scoreOf, setAssist, type ResultDraft } from '@/domain/result';
 import { balancedSplit, randomSplit, strength, type Candidate } from '@/domain/teams';
 import type { HistoryEntry, Role, Stats } from '@/domain/types';
 import { isValidVote, voteAt, VOTE_SCALE } from '@/domain/votes';
@@ -113,7 +113,6 @@ describe('inserimento risultato', () => {
     d = addGoal(d, 'c', true);
     d = { ...d, unknown: { A: 0, B: 1 } };
     expect(scoreOf(d)).toEqual({ A: 2, B: 1 });
-    expect(runningScore(d.goals)).toEqual(['1-0', '2-0']);
     expect(scoreOf(removeGoal(d, 0))).toEqual({ A: 1, B: 1 });
   });
   it('spostare un giocatore trascina i suoi gol e scioglie gli assist impossibili', () => {

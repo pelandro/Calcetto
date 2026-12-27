@@ -14,15 +14,15 @@ const mark = ({ ink, line, bg }) => `
     <text x="512" y="762" text-anchor="middle" font-family="BS" font-size="700" fill="${ink}">3</text>
   </g>`;
 const svg = (inner, { bg = 'none', scale = 1 } = {}) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <defs><linearGradient id="g" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#17504C"/><stop offset="1" stop-color="#0B1E20"/></linearGradient></defs>
+  <defs><linearGradient id="g" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#3E72FF"/><stop offset="1" stop-color="#1238B4"/></linearGradient></defs>
   <rect width="1024" height="1024" fill="${bg}"/>
   <g transform="translate(512 512) scale(${scale}) translate(-512 -512)">${inner}</g></svg>`;
 
 const files = {
-  'icon.png': svg(mark({ ink: '#DDF247', line: '#F2F5E9', bg: '#123A3A' }), { bg: 'url(#g)' }),
-  'adaptive-foreground.png': svg(mark({ ink: '#DDF247', line: '#F2F5E9', bg: '#0B1E20' }), { scale: 0.66 }),
+  'icon.png': svg(mark({ ink: '#D3F545', line: '#FFFFFF', bg: '#2453DC' }), { bg: 'url(#g)' }),
+  'adaptive-foreground.png': svg(mark({ ink: '#D3F545', line: '#FFFFFF', bg: '#1D48CF' }), { scale: 0.66 }),
   'adaptive-mono.png': svg(`<circle cx="512" cy="512" r="330" fill="none" stroke="#fff" stroke-width="30"/><text x="512" y="762" text-anchor="middle" font-family="BS" font-size="700" fill="#fff">3</text>`, { scale: 0.66 }),
-  'splash.png': svg(mark({ ink: '#DDF247', line: '#F2F5E9', bg: '#0B1E20' }).replace('M0 512H1024', 'M60 512H964')),
+  'splash.png': svg(mark({ ink: '#D3F545', line: '#FFFFFF', bg: '#1D48CF' }).replace('M0 512H1024', 'M60 512H964')),
   'notification.png': svg(`<circle cx="512" cy="512" r="440" fill="none" stroke="#fff" stroke-width="60"/><text x="512" y="790" text-anchor="middle" font-family="BS" font-size="780" fill="#fff">3</text>`),
 };
 const sizes = { 'notification.png': 96 };

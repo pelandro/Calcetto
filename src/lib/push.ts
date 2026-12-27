@@ -28,6 +28,7 @@ export async function enablePush(): Promise<PushState> {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
       name: 'Partite e pagelle',
+      // eslint-disable-next-line import/namespace -- enum riesportato con export *, il plugin non lo vede
       importance: Notifications.AndroidImportance.HIGH,
       lightColor: '#DDF247',
     });

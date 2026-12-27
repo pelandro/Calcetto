@@ -6,11 +6,13 @@ const day = f({ weekday: 'long', day: 'numeric', month: 'long' });
 const weekday = f({ weekday: 'long' });
 const short = f({ day: 'numeric', month: 'short' });
 const full = f({ day: 'numeric', month: 'long', year: 'numeric' });
+const date = f({ day: 'numeric', month: 'long' });
 const time = f({ hour: '2-digit', minute: '2-digit' });
 
 export const fmtDay = (iso: string) => cap(day.format(new Date(iso)));
 export const fmtWeekday = (iso: string) => cap(weekday.format(new Date(iso)));
 export const fmtShort = (iso: string) => short.format(new Date(iso)).replace('.', '');
+export const fmtDate = (iso: string) => date.format(new Date(iso));
 export const fmtFull = (iso: string) => full.format(new Date(iso));
 export const fmtTime = (iso: string) => time.format(new Date(iso));
 
@@ -65,3 +67,6 @@ export function seasonNameFor(d = new Date()): string {
   const y = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1;
   return `${y}/${String((y + 1) % 100).padStart(2, '0')}`;
 }
+
+/** "Ale", "Ale e Bruno", "Ale, Bruno e Carlo" */
+export const joinNames = (n: string[]) => (n.length < 2 ? (n[0] ?? '') : `${n.slice(0, -1).join(', ')} e ${n[n.length - 1]}`);

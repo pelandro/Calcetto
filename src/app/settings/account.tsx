@@ -41,7 +41,7 @@ export default function Account() {
   return (
     <Screen>
       <Section title="Aspetto">
-        <Segmented<ThemeMode> value={mode} onChange={setMode} options={[{ value: 'dark', label: 'Notturna' }, { value: 'light', label: 'Di giorno' }, { value: 'system', label: 'Come il telefono' }]} />
+        <Segmented<ThemeMode> value={mode} onChange={setMode} options={[{ value: 'dark', label: 'Notturna' }, { value: 'light', label: 'Di giorno' }, { value: 'system', label: 'Automatico' }]} />
       </Section>
       <Section title="Account">
         <Text tone="dim">Sei dentro come {session?.user.email ?? 'utente'}.</Text>

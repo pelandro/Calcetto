@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { api } from '@/data/actions';
 import { inboxQuery } from '@/data/queries';
@@ -24,8 +24,9 @@ export default function Notifications() {
   const { leagues, league, selectLeague } = useSession();
   const { data, refetch } = useQuery(inboxQuery);
   // le nuove restano evidenziate finche' si guarda la schermata, anche se risultano gia' lette
-  const fresh = useRef(new Set<string>());
-  data?.forEach((n) => !n.read_at && fresh.current.add(n.id));
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
+  const news = (data ?? []).filter((n) => !n.read_at && !fresh.has(n.id));
+  if (news.length) setFresh(new Set([...fresh, ...news.map((n) => n.id)]));
   const unread = data?.some((n) => !n.read_at);
   useEffect(() => {
     if (unread) void api.markAllRead().then(() => refetch());
@@ -47,7 +48,7 @@ export default function Notifications() {
           {data.map((n) => (
             <Row
               key={n.id}
-              left={<View style={{ width: 24, alignItems: 'center' }}><Icon name={ICON[n.kind] ?? 'bell'} size={21} color={fresh.current.has(n.id) ? c.accentInk : c.faint} /></View>}
+              left={<View style={{ width: 24, alignItems: 'center' }}><Icon name={ICON[n.kind] ?? 'bell'} size={21} color={fresh.has(n.id) ? c.accentInk : c.faint} /></View>}
               title={n.title}
               subtitle={`${n.body}\n${timeAgo(n.created_at)}${leagues && leagues.length > 1 ? `, ${leagues.find((l) => l.id === n.league_id)?.name ?? ''}` : ''}`}
               subtitleLines={4}

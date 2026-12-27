@@ -5,9 +5,14 @@ import { Icon, type IconName } from './icons';
 import { Text } from './Text';
 
 /** Sezione con titolo e, a destra, un'eventuale azione o informazione. */
-export function Section({ title, right, children, gap = 12 }: { title?: string; right?: ReactNode; children: ReactNode; gap?: number }) {
+export function Section({ title, right, children, gap = 12, card }: {
+  title?: string; right?: ReactNode; children: ReactNode; gap?: number;
+  /** Titolo e contenuto dentro la stessa superficie: grafici e numeri. Le liste hanno gia' la loro. */
+  card?: boolean;
+}) {
+  const { c } = useTheme();
   return (
-    <View style={{ gap }}>
+    <View style={[{ gap }, card && [styles.card, { backgroundColor: c.surface }]]}>
       {title && (
         <View style={styles.sectionHead}>
           <Text v="heading" style={{ flex: 1 }}>{title}</Text>
@@ -27,7 +32,7 @@ export function Group({ children, style }: { children: ReactNode; style?: StyleP
     <View style={[styles.group, { backgroundColor: c.surface }, style]}>
       {items.map((child, i) => (
         <Fragment key={child.key ?? i}>
-          {i > 0 && <View style={{ height: StyleSheet.hairlineWidth, marginLeft: 16, backgroundColor: c.chalk }} />}
+          {i > 0 && <View style={{ height: StyleSheet.hairlineWidth, marginLeft: 18, backgroundColor: c.chalk }} />}
           {child}
         </Fragment>
       ))}
@@ -81,6 +86,7 @@ export function Row({ title, subtitle, icon, left, right, value, onPress, danger
 
 const styles = StyleSheet.create({
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 32 },
+  card: { borderRadius: radius.surface, padding: 20 },
   group: { borderRadius: radius.surface, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 58, paddingHorizontal: 16, paddingVertical: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 60, paddingHorizontal: 18, paddingVertical: 10 },
 });

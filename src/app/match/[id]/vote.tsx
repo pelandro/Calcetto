@@ -15,7 +15,7 @@ import { count } from '@/lib/format';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { useDraft } from '@/state/useDraft';
-import { useTheme } from '@/theme';
+import { radius, useTheme } from '@/theme';
 import { ActionBar, Button } from '@/ui/Button';
 import { Empty, Skeleton, useOnline, useToast } from '@/ui/feedback';
 import { Screen } from '@/ui/Screen';
@@ -63,10 +63,8 @@ function Ballot({ d, draft }: { d: MatchDetail; draft: ReturnType<typeof useDraf
   const given = Object.keys(votes).length;
   const missing = targets.length - given;
 
-  const latest = useRef(votes);
-  latest.current = votes;
-  const { save } = draft;
-  const vote = useCallback((id: string, v: number) => save({ ...latest.current, [id]: v }), [save]);
+  const { update } = draft;
+  const vote = useCallback((id: string, v: number) => update((d) => ({ ...d, [id]: v })), [update]);
 
   const send = useMutation<unknown, AppError, BallotVars>({
     mutationKey: BALLOT,
@@ -88,23 +86,25 @@ function Ballot({ d, draft }: { d: MatchDetail; draft: ReturnType<typeof useDraf
     const ids = targets.filter((id) => entry.get(id)?.team === s).sort((a, b) => name(a).localeCompare(name(b), 'it'));
     if (!ids.length) return null;
     return (
-      <View key={s} style={{ gap: 26 }}>
+      <View key={s} style={{ gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
           <TeamDot side={s} size={16} />
           <Text v="heading">{s === 'A' ? d.match.team_a_name : d.match.team_b_name}</Text>
           <Text v="small" tone="dim">{s === mySide ? 'La tua squadra' : 'Gli avversari'}</Text>
         </View>
-        {ids.map((id) => {
-          const m = member(id);
-          return m ? <VoteRail key={id} member={m} detail={detail(id)} value={votes[id]} onChange={vote} /> : null;
-        })}
+        <View style={{ backgroundColor: c.surface, borderRadius: radius.surface, paddingHorizontal: 18, paddingVertical: 20, gap: 28 }}>
+          {ids.map((id) => {
+            const m = member(id);
+            return m ? <VoteRail key={id} member={m} detail={detail(id)} value={votes[id]} onChange={vote} /> : null;
+          })}
+        </View>
       </View>
     );
   };
 
   return (
     <Screen
-      contentStyle={{ gap: 36 }}
+      contentStyle={{ gap: 30 }}
       footer={
         <ActionBar bottom={insets.bottom}>
           <View accessible accessibilityLabel={`${given} voti su ${targets.length}`} style={{ flexDirection: 'row', gap: 4 }}>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import type { HistoryEntry } from '@/domain/types';
 import { fmtAvg, fmtShort } from '@/lib/format';
 import { useTheme } from '@/theme';
@@ -39,7 +39,7 @@ export function RatingChart({ history, onOpen }: { history: HistoryEntry[]; onOp
         style={{ flexDirection: 'row', alignItems: 'baseline', gap: 14, flexWrap: 'wrap' }}>
         <Text v="strong">{fmtShort(selected.starts_at)}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.warm }} />
+          <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.faint }} />
           <Text v="small" tone="dim">Voto <Text v="smallStrong">{fmtAvg(selected.rating!)}</Text></Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -58,14 +58,17 @@ export function RatingChart({ history, onOpen }: { history: HistoryEntry[]; onOp
         {w > 0 && (
           <Svg width={w} height={H} style={{ pointerEvents: 'none' }}>
             {ticks.map((t) => (
-              <Line key={t} x1={PAD.left} x2={w - PAD.right} y1={y(t)} y2={y(t)} stroke={c.chalk} strokeWidth={1} />
+              <Line key={t} x1={PAD.left} x2={w - PAD.right} y1={y(t)} y2={y(t)} stroke={c.track} strokeWidth={1.5} strokeDasharray="0.1 9" strokeLinecap="round" />
             ))}
             <Line x1={x(index)} x2={x(index)} y1={PAD.top} y2={H - PAD.bottom} stroke={c.chalkStrong} strokeWidth={1} />
+            <Defs><LinearGradient id="area" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={c.accentInk} stopOpacity={0.2} /><Stop offset="1" stopColor={c.accentInk} stopOpacity={0} /></LinearGradient></Defs>
+            <Path d={`${path}V${H - PAD.bottom}H${PAD.left}Z`} fill="url(#area)" />
             <Path d={path} stroke={c.accentInk} strokeWidth={2} fill="none" strokeLinejoin="round" />
             {data.map((h, i) => (
               <G key={h.match_id}>
-                {i === index && <Circle cx={x(i)} cy={y(h.overall_after! / 10)} r={5} fill={c.accentInk} stroke={c.bg} strokeWidth={2} />}
-                <Circle cx={x(i)} cy={y(h.rating!)} r={i === index ? 6 : 4} fill={c.warm} stroke={c.bg} strokeWidth={2} />
+                {i === index && <Circle cx={x(i)} cy={y(h.overall_after! / 10)} r={11} fill={c.accentInk} opacity={0.22} />}
+                {i === index && <Circle cx={x(i)} cy={y(h.overall_after! / 10)} r={6} fill={c.accentInk} stroke={c.surface} strokeWidth={2} />}
+                <Circle cx={x(i)} cy={y(h.rating!)} r={i === index ? 6 : 4.5} fill={i === index ? c.text : c.faint} stroke={c.surface} strokeWidth={2} />
               </G>
             ))}
             <Rect width={w} height={H} fill="transparent" />

@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { roleOrder } from '@/domain/roles';
 import type { Match, RosterEntry, Side } from '@/domain/types';
 import { useLeagueData } from '@/state/league-data';
-import { useTheme } from '@/theme';
+import { radius, useTheme } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { Text } from '@/ui/Text';
 import { TeamDot } from './Score';
@@ -34,7 +34,7 @@ export function Lineups({ match, roster }: { match: Match; roster: RosterEntry[]
     </View>
   );
   return (
-    <View style={{ flexDirection: 'row', gap: 16, backgroundColor: c.surface, borderRadius: 18, padding: 16 }}>
+    <View style={{ flexDirection: 'row', gap: 16, backgroundColor: c.surface, borderRadius: radius.surface, padding: 18 }}>
       {side('A')}
       <View style={{ width: 1, backgroundColor: c.chalk }} />
       {side('B')}

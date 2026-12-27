@@ -73,7 +73,7 @@ function Navigation() {
     );
   }
 
-  const sheet = { presentation: 'formSheet', sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true, sheetCornerRadius: 24, headerShown: false, contentStyle: { backgroundColor: c.bg } } as const;
+  const sheet = { presentation: 'formSheet', sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true, sheetCornerRadius: 32, headerShown: false, contentStyle: { backgroundColor: c.bg } } as const;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <StatusBar style={isDark ? 'light' : 'dark'} />

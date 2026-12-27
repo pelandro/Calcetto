@@ -37,7 +37,7 @@ export const PlayerCard = memo(function PlayerCard({ player, stats, card, width,
   const value = overall !== undefined ? overall : (stats?.overall ?? null);
   const nameSize = Math.min(compact ? 62 : 54, (CARD_W - 54) / (Math.max(4, player.name.length) * LETTER));
   const photo = !!player.avatarUrl;
-  const t = (size: number, color = m.ink, family: string = font.display) =>
+  const t = (size: number, color = m.ink, family: string = font.jersey) =>
     ({ fontFamily: family, fontSize: size * k, lineHeight: size * k * 1.06, color, includeFontPadding: false }) as const;
   const cells: [string, string][] = [
     ['Media', stats?.avg_rating ? fmtFixed(stats.avg_rating, stats.avg_rating === 10 ? 1 : 2) : '–'],
@@ -72,7 +72,7 @@ export const PlayerCard = memo(function PlayerCard({ player, stats, card, width,
         <Text allowFontScaling={false} style={[t(compact ? 112 : 100), { letterSpacing: -1 * k }]}>{value === null ? '–' : roundOverall(value)}</Text>
         <Text allowFontScaling={false} style={[t(compact ? 44 : 32), { marginTop: -4 * k }]}>{player.role}</Text>
         {photo && player.number !== null && !compact && (
-          <Text allowFontScaling={false} style={[t(24, m.inkDim, font.displayBold), { marginTop: 3 * k }]}>{player.number}</Text>
+          <Text allowFontScaling={false} style={[t(24, m.inkDim, font.jerseyBold), { marginTop: 3 * k }]}>{player.number}</Text>
         )}
       </View>
 

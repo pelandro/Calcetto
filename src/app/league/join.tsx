@@ -42,7 +42,7 @@ export default function JoinLeague() {
     <Screen contentStyle={{ gap: 20 }}>
       <Field
         label="Codice d'invito" testID="code" value={input} onChangeText={setInput} autoCapitalize="characters" autoCorrect={false} maxLength={12} autoFocus={!params.code}
-        placeholder="ABCD-2345" style={{ fontFamily: font.display, fontSize: 28, letterSpacing: 2, minHeight: 64 }}
+        placeholder="ABCD-2345" style={{ fontFamily: font.display, fontSize: 28, letterSpacing: 1, minHeight: 64 }}
         hint="Otto fra lettere e numeri. Lo trova chi amministra la lega, in Gestione lega."
         error={(preview.error as Error | null)?.message ?? join.error?.message}
       />

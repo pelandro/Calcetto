@@ -48,7 +48,7 @@ export function Pagelle({ match, ratings, roster }: { match: Match; ratings: Rat
               </Text>
             </View>
             {r.rating !== null ? (
-              <Text tabular style={{ fontFamily: font.display, fontSize: 30, lineHeight: 34, color: voteColor(r.rating, c) }}>{r.rating === 10 ? '10' : fmtFixed(r.rating)}</Text>
+              <Text tabular style={{ fontFamily: font.display, fontSize: 24, lineHeight: 30, letterSpacing: -0.5, color: voteColor(r.rating, c) }}>{r.rating === 10 ? '10' : fmtFixed(r.rating)}</Text>
             ) : (
               <Text v="small" tone="dim">s.v.</Text>
             )}

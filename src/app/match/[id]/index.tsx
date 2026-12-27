@@ -9,12 +9,14 @@ import { PeopleList } from '@/components/match/PeopleList';
 import { RsvpButtons } from '@/components/match/Rsvp';
 import { Score } from '@/components/match/Score';
 import { Slots } from '@/components/match/Slots';
+import { When } from '@/components/match/When';
+import { Glass, onPitch, PitchHero } from '@/components/PitchHero';
 import { Ticket } from '@/components/Ticket';
 import { api, useAction } from '@/data/actions';
 import { attendance, hasStarted, isOver, useMatch } from '@/data/hooks';
 import type { MatchDetail } from '@/data/queries';
 import type { Match } from '@/domain/types';
-import { count, fmtDay, fmtFull, fmtTime, relativeDay, timeLeft } from '@/lib/format';
+import { count, fmtDay, fmtFull, fmtTime, joinNames, timeLeft } from '@/lib/format';
 import { inviteLink } from '@/state/invite';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
@@ -79,30 +81,30 @@ function Scheduled({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
 
   return (
     <>
-      <Ticket>
-        <View style={{ gap: 16 }}>
-          <View style={{ gap: 4 }}>
-            <Text v="hero" numberOfLines={1} adjustsFontSizeToFit>{relativeDay(m.starts_at)}, {fmtTime(m.starts_at)}</Text>
-            <Text tone="dim">{fmtDay(m.starts_at)}, {m.duration_min} minuti{m.series_id ? '. Si ripete' : ''}</Text>
+      <PitchHero minHeight={430}>
+          <View style={{ gap: 6, paddingLeft: 10, paddingTop: 8 }}>
+            <When iso={m.starts_at} color={onPitch.text} />
+            <Text v="small" style={{ color: onPitch.dim }}>{fmtDay(m.starts_at)}{'\n'}{m.duration_min} minuti{m.series_id ? ', si ripete' : ''}</Text>
           </View>
+          <Glass>
           <Pressable accessibilityRole="link" accessibilityLabel={`${m.venue}. Apri nelle mappe`} onPress={() => void openMaps(m)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10 }, pressed && { opacity: 0.6 }]}>
-            <Icon name="pin" size={20} color={c.accentInk} />
+            <Icon name="pin" size={20} color={c.accent} />
             <View style={{ flex: 1 }}>
-              <Text v="strong">{m.venue}</Text>
-              {m.address && <Text v="small" tone="dim">{m.address}</Text>}
+              <Text v="strong" style={{ color: onPitch.text }}>{m.venue}</Text>
+              {m.address && <Text v="small" style={{ color: onPitch.dim }}>{m.address}</Text>}
             </View>
           </Pressable>
-          {m.notes && <Text>{m.notes}</Text>}
           {over ? (
-            <Text v="small" tone="dim">La partita è finita, le risposte sono chiuse.</Text>
+            <Text v="small" style={{ color: onPitch.dim }}>La partita è finita, le risposte sono chiuse.</Text>
           ) : (
             <View style={{ gap: 8 }}>
-              <RsvpButtons matchId={m.id} value={who.mine?.response ?? null} />
-              {who.mine?.waitlisted && <Text v="small" tone="dim">Sei in lista d&apos;attesa. Se si libera un posto entri da solo e ti avvisiamo.</Text>}
+              <RsvpButtons matchId={m.id} value={who.mine?.response ?? null} onImage />
+              {who.mine?.waitlisted && <Text v="small" style={{ color: onPitch.dim }}>Sei in lista d&apos;attesa. Se si libera un posto entri da solo e ti avvisiamo.</Text>}
             </View>
           )}
-        </View>
-      </Ticket>
+          </Glass>
+      </PitchHero>
+      {m.notes && <Section card title="Note" gap={6}><Text tone="dim">{m.notes}</Text></Section>}
 
       {canManage && started && (
         <Button testID="record-result" icon="ball" title="Inserisci il risultato" onPress={() => router.push(`/match/${m.id}/result`)} />
@@ -115,7 +117,7 @@ function Scheduled({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
         </Section>
       )}
 
-      <Section title="Chi c'è">
+      <Section card title="Chi c'è">
         <View style={{ gap: 8 }}>
           <Slots going={who.squad.length} maybe={who.maybe.length} max={m.max_players} />
           <Text v="small" tone="dim">{attendanceLine(who, m.max_players)}</Text>
@@ -195,10 +197,10 @@ function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
             </View>
             <View style={{ gap: 7 }}>
               <View accessible accessibilityLabel={`Hanno votato ${done.length} su ${voters.length}`} style={{ flexDirection: 'row', gap: 4 }}>
-                {voters.map((v, i) => <View key={v.member_id} style={{ flex: 1, height: 10, borderRadius: 3, backgroundColor: i < done.length ? c.accentInk : c.raised }} />)}
+                {voters.map((v, i) => <View key={v.member_id} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i < done.length ? c.accentInk : c.raised }} />)}
               </View>
               <Text v="small" tone="dim">Hanno votato {done.length} su {voters.length}. Si chiude fra {timeLeft(m.voting_closes_at!)}.</Text>
-              {done.length < voters.length && <Text v="small" tone="dim">Mancano {voters.filter((v) => !v.done).map((v) => (v.member_id === me.id ? 'tu' : name(v.member_id))).join(', ')}.</Text>}
+              {done.length < voters.length && <Text v="small" tone="dim">{voters.length - done.length === 1 ? 'Manca' : 'Mancano'} {joinNames(voters.filter((v) => !v.done).sort((x) => (x.member_id === me.id ? 1 : -1)).map((v) => (v.member_id === me.id ? 'tu' : name(v.member_id))))}.</Text>}
             </View>
             {mustVote > 0 && <Button testID="go-vote" title="Fai le pagelle" onPress={() => router.push(`/match/${m.id}/vote`)} />}
           </View>
@@ -212,7 +214,7 @@ function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
       )}
 
       {(m.score_a ?? 0) + (m.score_b ?? 0) > 0 && (
-        <Section title="Gol">
+        <Section card title="Gol">
           <GoalList goals={d.goals} match={m} />
         </Section>
       )}

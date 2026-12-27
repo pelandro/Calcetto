@@ -20,10 +20,10 @@ const Ctx = createContext<Theme | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme();
-  const [mode, set] = useState<ThemeMode>('dark');
+  const [mode, set] = useState<ThemeMode>('system');
 
   useEffect(() => {
-    void AsyncStorage.getItem(KEY).then((v) => (v === 'light' || v === 'system') && set(v));
+    void AsyncStorage.getItem(KEY).then((v) => (v === 'light' || v === 'dark') && set(v));
   }, []);
 
   const setMode = useCallback((m: ThemeMode) => {
@@ -31,7 +31,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     void AsyncStorage.setItem(KEY, m);
   }, []);
 
-  const isDark = mode === 'system' ? system !== 'light' : mode === 'dark';
+  const isDark = mode === 'system' ? system === 'dark' : mode === 'dark';
   const c = isDark ? palettes.dark : palettes.light;
   useEffect(() => void SystemUI.setBackgroundColorAsync(c.bg), [c.bg]);
 

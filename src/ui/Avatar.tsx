@@ -15,7 +15,7 @@ export function AvatarView({ name, url, cacheKey, size, ring }: { name: string; 
       {url ? (
         <Image source={{ uri: url, cacheKey: cacheKey ?? undefined }} contentFit="cover" contentPosition="top" transition={120} style={StyleSheet.absoluteFill} />
       ) : (
-        <Text allowFontScaling={false} style={{ fontFamily: font.display, fontSize: size * 0.5, lineHeight: size * 0.62 }}>{name.charAt(0).toUpperCase()}</Text>
+        <Text allowFontScaling={false} style={{ fontFamily: font.display, fontSize: size * 0.42, lineHeight: size * 0.56 }}>{name.charAt(0).toUpperCase()}</Text>
       )}
     </View>
   );

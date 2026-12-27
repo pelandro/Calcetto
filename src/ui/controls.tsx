@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { tick } from '@/lib/haptics';
 import { radius, useTheme } from '@/theme';
 import { IconButton } from './Button';
@@ -11,7 +11,7 @@ export interface Option<T extends string> { value: T; label: string }
 export function Segmented<T extends string>({ options, value, onChange }: { options: Option<T>[]; value: T; onChange: (v: T) => void }) {
   const { c } = useTheme();
   return (
-    <View accessibilityRole="tablist" style={[styles.segmented, { backgroundColor: c.surface }]}>
+    <View accessibilityRole="tablist" style={[styles.segmented, { backgroundColor: c.well }]}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -24,7 +24,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
               tick();
               onChange(o.value);
             }}
-            style={[styles.segment, on && { backgroundColor: c.raised }]}>
+            style={[styles.segment, on && [styles.thumb, { backgroundColor: c.thumb }]]}>
             <Text v="smallStrong" tone={on ? 'text' : 'dim'} numberOfLines={1} maxFontSizeMultiplier={1.2}>{o.label}</Text>
           </Pressable>
         );
@@ -101,17 +101,19 @@ export function ToggleRow({ title, subtitle, value, onChange }: { title: string;
           tick();
           onChange(v);
         }}
-        trackColor={{ true: c.accent, false: c.raised }}
-        thumbColor={value ? c.onAccent : c.dim}
-        ios_backgroundColor={c.raised}
+        trackColor={{ true: c.primary, false: c.track }}
+        thumbColor="#FFFFFF"
+        ios_backgroundColor={c.track}
+        {...(Platform.OS === 'web' && { activeThumbColor: '#FFFFFF' })}
       />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  segmented: { flexDirection: 'row', borderRadius: radius.control, padding: 4 },
-  segment: { flex: 1, minHeight: 40, borderRadius: radius.control - 3, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  segmented: { flexDirection: 'row', borderRadius: radius.pill, padding: 4 },
+  segment: { flex: 1, minHeight: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  thumb: { boxShadow: '0 1px 4px rgba(10, 16, 30, 0.14)' },
   chip: { minHeight: 40, paddingHorizontal: 15, borderRadius: 20, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58, paddingHorizontal: 16, paddingVertical: 10 },

@@ -1,4 +1,4 @@
-import type { Goal, Role, Side } from './types';
+import type { Role, Side } from './types';
 
 export interface DraftGoal {
   team: Side;
@@ -52,17 +52,6 @@ export function assignSide(d: ResultDraft, id: string, side: Side | null): Resul
     return [{ ...g, team, assist_id }];
   });
   return { ...d, sides, goals };
-}
-
-/** Punteggio progressivo dopo ogni gol, per l'elenco. */
-export function runningScore(goals: Pick<Goal, 'team'>[]): string[] {
-  let a = 0;
-  let b = 0;
-  return goals.map((g) => {
-    if (g.team === 'A') a++;
-    else b++;
-    return `${a}-${b}`;
-  });
 }
 
 export function resultProblem(d: ResultDraft): string | null {

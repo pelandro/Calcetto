@@ -6,7 +6,7 @@ import { awardsQuery, statsQuery } from '@/data/queries';
 import { AWARD_NAME, AWARD_ORDER } from '@/domain/cards';
 import { rank, RANKINGS } from '@/domain/rankings';
 import type { Award, AwardKind } from '@/domain/types';
-import { count, fmtAvg } from '@/lib/format';
+import { count, fmtAvg, joinNames } from '@/lib/format';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { font } from '@/theme';
@@ -69,7 +69,7 @@ export default function SeasonScreen() {
             return rows.length ? (
               <Section key={key} title={def.label}>
                 <Group>
-                  {rows.map((r) => <Row key={r.stats.member_id} left={<><Text v="label" tone="faint" center style={{ width: 20 }}>{r.position}</Text><Avatar member={member(r.stats.member_id)} size={36} /></>} title={name(r.stats.member_id)} subtitle={def.detail(r.stats)} right={<Text tabular style={{ fontFamily: font.display, fontSize: 26, lineHeight: 30 }}>{def.format(r.value)}</Text>} onPress={() => router.push(`/player/${r.stats.member_id}`)} />)}
+                  {rows.map((r) => <Row key={r.stats.member_id} left={<><Text v="label" tone="faint" center style={{ width: 20 }}>{r.position}</Text><Avatar member={member(r.stats.member_id)} size={36} /></>} title={name(r.stats.member_id)} subtitle={def.detail(r.stats)} right={<Text tabular style={{ fontFamily: font.display, fontSize: 23, lineHeight: 30, letterSpacing: -0.4 }}>{def.format(r.value)}</Text>} onPress={() => router.push(`/player/${r.stats.member_id}`)} />)}
                 </Group>
               </Section>
             ) : null;
@@ -85,7 +85,8 @@ function AwardRow({ kind, list }: { kind: AwardKind; list: Award[] }) {
   return (
     <Row
       left={<Avatar member={member(list[0].member_id)} size={40} />}
-      title={list.map((a) => name(a.member_id)).join(', ')}
+      title={joinNames(list.map((a) => name(a.member_id)))}
+      titleLines={3}
       subtitle={AWARD_NAME[kind]}
       value={AWARD_VALUE[kind](Number(list[0].value))}
       chevron={false}

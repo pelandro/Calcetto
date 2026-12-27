@@ -38,9 +38,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <Pressable
             testID="toast"
             onPress={() => setToast(null)}
-            style={[styles.toast, { backgroundColor: toast.tone === 'ok' ? c.accent : c.dangerFill }]}>
-            <Icon name={toast.tone === 'ok' ? 'check' : 'close'} size={18} color={toast.tone === 'ok' ? c.onAccent : '#FFFFFF'} />
-            <Text v="smallStrong" style={{ flexShrink: 1, color: toast.tone === 'ok' ? c.onAccent : '#FFFFFF' }}>{toast.message}</Text>
+            style={[styles.toast, { backgroundColor: toast.tone === 'ok' ? c.text : c.dangerFill }]}>
+            <Icon name={toast.tone === 'ok' ? 'check' : 'close'} size={18} color={toast.tone === 'ok' ? c.bg : '#FFFFFF'} />
+            <Text v="smallStrong" style={{ flexShrink: 1, color: toast.tone === 'ok' ? c.bg : '#FFFFFF' }}>{toast.message}</Text>
           </Pressable>
         </Animated.View>
       )}
@@ -67,8 +67,8 @@ export function OfflineBanner() {
 export function Empty({ icon, title, body, action, onAction }: { icon: IconName; title: string; body: string; action?: string; onAction?: () => void }) {
   const { c } = useTheme();
   return (
-    <View style={[styles.empty, { borderColor: c.chalkStrong }]}>
-      <Icon name={icon} size={26} color={c.dim} />
+    <View style={[styles.empty, { backgroundColor: c.surface }]}>
+      <View style={[styles.emptyIcon, { backgroundColor: c.raised }]}><Icon name={icon} size={22} color={c.text} /></View>
       <View style={{ gap: 4 }}>
         <Text v="label">{title}</Text>
         <Text v="small" tone="dim">{body}</Text>
@@ -96,7 +96,8 @@ export function Skeleton({ height, width = '100%', round }: { height: number; wi
 
 const styles = StyleSheet.create({
   toastWrap: { position: 'absolute', left: 16, right: 16, alignItems: 'center', zIndex: 50 },
-  toast: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radius.control, maxWidth: 480 },
+  toast: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 24, maxWidth: 480 },
   offline: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingBottom: 8 },
-  empty: { borderWidth: 1.5, borderStyle: 'dashed', borderRadius: radius.surface, padding: 20, gap: 14 },
+  empty: { borderRadius: radius.surface, padding: 20, gap: 14 },
+  emptyIcon: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
 });

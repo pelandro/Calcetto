@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { PlayerCard } from '@/components/card/PlayerCard';
 import { Form } from '@/components/charts/Form';
+import { Gauge } from '@/components/charts/Gauge';
 import { RatingChart } from '@/components/charts/RatingChart';
 import { historyQuery } from '@/data/queries';
 import { AWARD_NAME, awardsOf, isProvisional, MILESTONE_LABEL, milestonesReached, nextMilestone, PROVISIONAL_BELOW, roundOverall } from '@/domain/cards';
@@ -75,7 +76,7 @@ export function PlayerProfile({ member: m, own }: { member: Member; own?: boolea
       ) : (
         <>
           {ordered.filter((h) => h.overall_after !== null).length > 1 && (
-            <Section title="Andamento">
+            <Section card title="Andamento" gap={16}>
               <RatingChart history={ordered} onOpen={(id) => router.push(`/match/${id}`)} />
             </Section>
           )}
@@ -99,17 +100,25 @@ function OverallNow({ stats, last, own }: { stats: Stats; last: HistoryEntry | u
   if (stats.overall === null) return <Text tone="dim">{own ? 'Non hai' : 'Non ha'} ancora ricevuto voti: l&apos;Overall nasce dalle pagelle.</Text>;
   const provisional = isProvisional(stats);
   return (
-    <View style={{ gap: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 14 }}>
-        <Text v="hero" tabular style={{ fontSize: 84, lineHeight: 84 }}>{roundOverall(stats.overall)}</Text>
-        <View style={{ flex: 1, paddingBottom: 9 }}>
-          <Text v="label">{provisional ? 'Overall provvisorio' : 'Overall'}</Text>
+    <Section card gap={16}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
+        <Gauge value={stats.overall}><Text v="hero" tabular allowFontScaling={false}>{roundOverall(stats.overall)}</Text></Gauge>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text v="heading">{provisional ? 'Overall provvisorio' : 'Overall'}</Text>
           <Text v="small" tone="dim">
             {provisional ? `${count(PROVISIONAL_BELOW - stats.rated, 'partita votata', 'partite votate')} e diventa definitivo` : stats.overall_delta !== null && Math.abs(stats.overall_delta) >= 0.05 ? `${fmtSigned(stats.overall_delta)} con l'ultima partita` : 'Fermo dopo l\'ultima partita'}
           </Text>
         </View>
       </View>
-      {stats.form.length > 0 && <View style={{ gap: 6 }}><Form values={stats.form} /><Text v="small" tone="dim">Ultime {stats.form.length} pagelle, media {fmtAvg(stats.form_avg!)}</Text></View>}
+      {stats.form.length > 0 && (
+        <View style={{ gap: 14 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+            <Text v="strong">{stats.form.length === 1 ? 'Ultima pagella' : `Ultime ${stats.form.length} pagelle`}</Text>
+            <Text v="heading" tabular>{fmtAvg(stats.form_avg!)}</Text>
+          </View>
+          <Form values={stats.form} />
+        </View>
+      )}
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
         <Text v="smallStrong" tone="accentInk">Come si calcola</Text>
         <View style={open && { transform: [{ rotate: '180deg' }] }}><Icon name="down" size={16} color={c.accentInk} /></View>
@@ -121,13 +130,14 @@ function OverallNow({ stats, last, own }: { stats: Stats; last: HistoryEntry | u
           <Text tone="dim">Gol e assist non lo cambiano: contano solo i voti di chi era in campo, così un portiere cresce quanto un attaccante.</Text>
         </View>
       )}
-    </View>
+    </Section>
   );
 }
 
 function Numbers({ role, s }: { role: Member['primary_role']; s: Stats }) {
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: 14 }}>
+      <Section card>
       <StatTable
         stats={[
           { label: 'Presenze', value: String(s.played) },
@@ -141,6 +151,7 @@ function Numbers({ role, s }: { role: Member['primary_role']; s: Stats }) {
           { label: 'Perse', value: String(s.losses) },
         ]}
       />
+      </Section>
       <Group>
         {roleHighlights(role, s).map((h) => <Row key={h.label} title={h.label} value={h.value} />)}
         {s.own_goals > 0 && <Row title="Autogol" value={String(s.own_goals)} />}

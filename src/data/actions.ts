@@ -1,5 +1,4 @@
-import type { UseMutationOptions } from '@tanstack/react-query';
-import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, type QueryClient, type UseMutationOptions } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import type { DraftGoal } from '@/domain/result';
 import type { MemberRole, Role, RosterEntry, Rsvp, Side } from '@/domain/types';
@@ -48,7 +47,6 @@ export const api = {
   cancelMatch: (id: string, reason: string, stopSeries: boolean) =>
     unwrap(rpc('cancel_match', { p_match: id, p_reason: reason, p_stop_series: stopSeries })),
   restoreMatch: (id: string) => unwrap(rpc('restore_match', { p_match: id })),
-  respondFor: (id: string, member: string, response: Rsvp) => unwrap(rpc('respond_to_match', { p_match: id, p_response: response, p_member: member })),
   saveTeams: (id: string, version: number, a: string[], b: string[], names: Record<Side, string>, roles: Record<string, Role>) =>
     unwrap(rpc('save_teams', { p_match: id, p_version: version, p_team_a: a, p_team_b: b, p_name_a: names.A, p_name_b: names.B, p_roles: roles })),
   saveResult: (id: string, version: number, request: string, score: Record<Side, number>, lineup: { member_id: string; team: Side; role: Role }[], goals: DraftGoal[]) =>
@@ -91,7 +89,8 @@ export function refresh(qc: QueryClient, leagueId?: string) {
 // ---------------------------------------------------------------- operazioni che sopravvivono all'offline
 // Entrambe sono idempotenti sul server: si possono ritentare anche dopo aver chiuso l'app.
 
-export interface RsvpVars { leagueId: string; matchId: string; memberId: string; response: Rsvp }
+/** onBehalf: risposta segnata da chi organizza per qualcun altro. */
+export interface RsvpVars { leagueId: string; matchId: string; memberId: string; response: Rsvp; onBehalf?: boolean }
 export interface BallotVars { leagueId: string; matchId: string; requestId: string; votes: Record<string, number> }
 
 export const RSVP = ['rsvp'] as const;
@@ -103,14 +102,15 @@ export function registerOfflineMutations(qc: QueryClient) {
   qc.setMutationDefaults(RSVP, {
     ...offlineRetry,
     scope: { id: 'rsvp' },
-    mutationFn: (v: RsvpVars) => unwrap(rpc('respond_to_match', { p_match: v.matchId, p_response: v.response })),
+    mutationFn: (v: RsvpVars) => unwrap(rpc('respond_to_match', { p_match: v.matchId, p_response: v.response, ...(v.onBehalf && { p_member: v.memberId }) })),
     onMutate: async (v: RsvpVars) => {
       await qc.cancelQueries({ queryKey: keys.league(v.leagueId) });
       const patch = (rows: RosterEntry[]) => optimisticRsvp(rows, v);
       qc.setQueryData<RosterEntry[]>(keys.upcomingRosters(v.leagueId), (d) => d && patch(d));
       qc.setQueryData<MatchDetail>(keys.match(v.leagueId, v.matchId), (d) => d && { ...d, roster: patch(d.roster) });
     },
-    onSettled: (_d, _e, v: RsvpVars) => refresh(qc, v.leagueId),
+    // con altre risposte in coda si rilegge solo alla fine, altrimenti quelle gia' mostrate tornerebbero indietro
+    onSettled: (_d, _e, v: RsvpVars) => { if (qc.isMutating({ mutationKey: RSVP }) === 1) refresh(qc, v.leagueId); },
   } as UseMutationOptions<unknown, AppError, RsvpVars> as never);
 
   qc.setMutationDefaults(BALLOT, {

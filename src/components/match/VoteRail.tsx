@@ -63,7 +63,7 @@ export const VoteRail = memo(function VoteRail({ member, detail, value, onChange
           <Text v="label" numberOfLines={1}>{member.name}</Text>
           <Text v="small" tone="dim" numberOfLines={1}>{value === undefined ? detail : voteWord(value)}</Text>
         </View>
-        <Text v="title" tabular style={{ color, minWidth: 62, textAlign: 'right' }}>{value === undefined ? '–' : value === 10 ? '10' : fmtFixed(value, 1)}</Text>
+        <Text v="title" tabular style={{ color, minWidth: 66, textAlign: 'right' }}>{value === undefined ? '–' : value === 10 ? '10' : fmtFixed(value, 1)}</Text>
       </View>
       <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
         <View testID={`rail-${member.name}`} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={styles.rail}>
@@ -72,7 +72,7 @@ export const VoteRail = memo(function VoteRail({ member, detail, value, onChange
             const whole = Number.isInteger(v);
             return (
               <View key={v} style={styles.stop}>
-                <View style={{ width: 7, borderRadius: 3.5, height: v === value ? 34 : whole ? 22 : 13, backgroundColor: on ? color : c.raised }} />
+                <View style={{ width: 7, borderRadius: 3.5, height: v === value ? 34 : whole ? 22 : 13, backgroundColor: on ? color : c.track }} />
               </View>
             );
           })}

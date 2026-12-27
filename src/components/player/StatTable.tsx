@@ -4,7 +4,7 @@ import { Text } from '@/ui/Text';
 
 export interface Stat { label: string; value: string }
 
-/** Numeri in griglia, senza riquadri: li separano le linee di gesso. */
+/** Numeri in griglia, separati da linee leggere. */
 export function StatTable({ stats, columns = 3 }: { stats: Stat[]; columns?: number }) {
   const { c } = useTheme();
   const rows: Stat[][] = [];
@@ -15,7 +15,7 @@ export function StatTable({ stats, columns = 3 }: { stats: Stat[]; columns?: num
         <View key={i} style={{ flexDirection: 'row', borderTopWidth: i ? 1 : 0, borderTopColor: c.chalk, paddingVertical: 12 }}>
           {row.map((s) => (
             <View key={s.label} accessible accessibilityLabel={`${s.label}: ${s.value}`} style={{ flex: 1, paddingRight: 8 }}>
-              <Text v="title" tabular numberOfLines={1} maxFontSizeMultiplier={1.2}>{s.value}</Text>
+              <Text v="title" tabular numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ fontSize: 28, lineHeight: 34 }}>{s.value}</Text>
               <Text v="small" tone="dim">{s.label}</Text>
             </View>
           ))}

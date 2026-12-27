@@ -1,5 +1,5 @@
 import { roundOverall } from './cards';
-import { fmtAvg } from '@/lib/format';
+import { fmtAvg, fmtFixed } from '@/lib/format';
 import type { Stats } from './types';
 
 export type RankingKey = 'overall' | 'avg' | 'form' | 'goals' | 'assists' | 'contrib' | 'mvps' | 'played' | 'wins';
@@ -19,8 +19,8 @@ const perMatch = (n: number, s: Stats) => `${fmtAvg(n / s.played)} a partita`;
 
 export const RANKINGS: RankingDef[] = [
   { key: 'overall', label: 'Overall', needsMinimum: true, value: (s) => s.overall, format: (v) => String(roundOverall(v)), detail: (s) => plural(s.rated, 'partita votata', 'partite votate') },
-  { key: 'avg', label: 'Media voto', needsMinimum: true, value: (s) => s.avg_rating, format: fmtAvg, detail: (s) => plural(s.rated, 'partita votata', 'partite votate') },
-  { key: 'form', label: 'Forma', needsMinimum: true, value: (s) => s.form_avg, format: fmtAvg, detail: () => 'Media delle ultime 5' },
+  { key: 'avg', label: 'Media voto', needsMinimum: true, value: (s) => s.avg_rating, format: (v) => fmtFixed(v), detail: (s) => plural(s.rated, 'partita votata', 'partite votate') },
+  { key: 'form', label: 'Forma', needsMinimum: true, value: (s) => s.form_avg, format: (v) => fmtFixed(v), detail: () => 'Media delle ultime 5' },
   { key: 'goals', label: 'Gol', needsMinimum: false, value: (s) => s.goals, format: String, detail: (s) => perMatch(s.goals, s) },
   { key: 'assists', label: 'Assist', needsMinimum: false, value: (s) => s.assists, format: String, detail: (s) => perMatch(s.assists, s) },
   { key: 'contrib', label: 'Gol + assist', needsMinimum: false, value: (s) => s.goals + s.assists, format: String, detail: (s) => `${s.goals} gol, ${s.assists} assist` },

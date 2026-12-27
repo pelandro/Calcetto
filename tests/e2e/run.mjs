@@ -1,0 +1,380 @@
+/**
+ * Giro completo con l'interfaccia vera contro lo stack Supabase locale.
+ * Due persone in due browser separati; altre due rispondono dalle stesse API dell'app.
+ *
+ *   npm run db:start && npm run test:e2e
+ *
+ * Gira sulla versione web dell'app: stesse schermate e stessa logica, ma non sostituisce la prova su telefono
+ * per notifiche push, fotocamera, condivisione e gesti di sistema.
+ */
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { extname, join } from 'node:path';
+import { createClient } from '@supabase/supabase-js';
+import pg from 'pg';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PLAYWRIGHT ?? 'playwright');
+const API = 'http://127.0.0.1:54321';
+const KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH'; // chiave pubblica standard dello stack locale
+const MAIL = 'http://127.0.0.1:54324';
+const DIST = 'dist/e2e';
+const SHOTS = process.env.SHOTS;
+const PASSWORD = 'calcetto-123';
+const run = randomUUID().slice(0, 6);
+const db = new pg.Pool({ connectionString: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres', max: 2 });
+const row = async (q, a) => (await db.query(q, a)).rows[0];
+
+if (!process.env.SKIP_BUILD || !existsSync(DIST)) {
+  console.log('Compilo la versione web…');
+  execFileSync('npx', ['expo', 'export', '-p', 'web', '--output-dir', DIST], { stdio: 'inherit', env: { ...process.env, EXPO_PUBLIC_SUPABASE_URL: API, EXPO_PUBLIC_SUPABASE_KEY: KEY } });
+}
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.ttf': 'font/ttf', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.css': 'text/css' };
+const server = createServer((req, res) => {
+  const path = join(DIST, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  const file = path.startsWith(DIST) && existsSync(path) && statSync(path).isFile() ? path : join(DIST, 'index.html');
+  res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file));
+}).listen(0);
+const BASE = `http://localhost:${server.address().port}`;
+
+const browser = await chromium.launch();
+const problems = [];
+let steps = 0;
+let last = Date.now();
+const step = async (name, fn) => {
+  try {
+    await fn();
+  } catch (e) {
+    for (const [who, p] of Object.entries(pages)) await p.screenshot({ path: join(DIST, `errore-${who}.png`) }).catch(() => {});
+    console.error(`\nFALLITO: ${name}\n${e.message}`);
+    process.exit(1);
+  }
+  steps++;
+  console.log(`ok  ${name} (${Date.now() - last} ms)`);
+  last = Date.now();
+};
+const must = (cond, message) => { if (!cond) throw new Error(message); };
+const until = async (fn, message) => {
+  for (let i = 0; i < 40; i++) {
+    if (await fn()) return;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(message);
+};
+const pages = {};
+
+async function person(name) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT', reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await context.newPage();
+  page.setDefaultTimeout(12_000);
+  page.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
+  page.on('dialog', (d) => void d.accept());
+  pages[name] = page;
+  const t = (id) => page.getByTestId(id).filter({ visible: true }).last();
+  return {
+    page, context, name, email: `${name.toLowerCase()}-${run}@test.local`, t,
+    tap: (id) => t(id).click(),
+    type: (id, v) => t(id).fill(v),
+    see: (text) => page.getByText(text).filter({ visible: true }).first().waitFor(),
+    go: (path) => page.goto(BASE + path),
+    shot: async (n) => { if (SHOTS) { mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: join(SHOTS, `${n}.png`) }); } },
+  };
+}
+const quiet = async (u, text) => must((await u.page.getByText(text).filter({ visible: true }).count()) === 0, `non dovrebbe comparire: ${text}`);
+
+async function signUp(u, role, number) {
+  await u.tap('to-sign-up');
+  await u.type('name', `${u.name} Rossi`);
+  await u.type('email', u.email);
+  await u.type('password', PASSWORD);
+  await u.shot('registrazione');
+  await u.tap('submit');
+  await u.type('nickname', u.name);
+  await u.type('number', number);
+  await u.tap(`role-${role}`);
+  await u.shot('onboarding');
+  await u.tap('save-profile');
+}
+
+const anna = await person('Anna');
+const beppe = await person('Beppe');
+let code, leagueId, matchId;
+const others = [];
+
+await step('Anna si registra e crea la sua carta', async () => {
+  await anna.go('/');
+  await anna.t('to-sign-up').waitFor();
+  await anna.shot('benvenuto');
+  await signUp(anna, 'CEN', '10');
+  await anna.t('create').waitFor();
+  await anna.shot('inizio');
+});
+
+await step('Anna crea la lega e riceve il codice', async () => {
+  await anna.tap('create');
+  await anna.type('league-name', `Lega ${run}`);
+  await anna.tap('submit');
+  code = (await anna.t('invite-code').textContent()).replace('-', '');
+  must(/^[A-Z0-9]{8}$/.test(code), `codice strano: ${code}`);
+  leagueId = (await row('select id from leagues where invite_code = $1', [code])).id;
+});
+
+await step('Beppe apre il link d\'invito senza account e finisce nella lega giusta', async () => {
+  await beppe.go(`/join/${code}`);
+  await beppe.see(/invito è salvato/);
+  await signUp(beppe, 'POR', '1');
+  await beppe.see(`Lega ${run}`);
+  await beppe.shot('invito');
+  await beppe.tap('submit');
+  await beppe.t('switch-league').waitFor();
+  must((await row('select count(*)::int n from league_members where league_id = $1', [leagueId])).n === 2, 'Beppe non è membro');
+});
+
+await step('Carla e Dino entrano dal codice', async () => {
+  await Promise.all(['Carla', 'Dino'].map(async (name, i) => {
+    const api = createClient(API, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data, error } = await api.auth.signUp({ email: `${name.toLowerCase()}-${run}@test.local`, password: PASSWORD, options: { data: { full_name: name } } });
+    if (error) throw error;
+    await api.from('profiles').update({ nickname: name, primary_role: i ? 'ATT' : 'DIF' }).eq('id', data.user.id);
+    const joined = await api.rpc('join_league', { p_code: code });
+    if (joined.error) throw joined.error;
+    others.push({ name, api, id: (await row('select id from league_members where user_id = $1', [data.user.id])).id });
+  }));
+});
+
+await step('Anna convoca una partita già iniziata; Beppe la vede comparire senza ricaricare', async () => {
+  await anna.go('/match/new');
+  const d = new Date(Date.now() - 10 * 60_000);
+  const pad = (n) => String(n).padStart(2, '0');
+  await anna.type('when', `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`);
+  await anna.type('venue', 'Campo Prova');
+  await anna.tap('submit');
+  await anna.t('rsvp-going').waitFor();
+  matchId = (await row('select id from matches where league_id = $1', [leagueId])).id;
+  await beppe.t('next-match').waitFor();
+});
+
+await step('Beppe risponde offline: la risposta parte da sola al ritorno della rete', async () => {
+  await beppe.context.setOffline(true);
+  await beppe.tap('rsvp-going');
+  await beppe.see(/parte appena torni online/);
+  must(!(await row('select 1 from match_participants where match_id = $1', [matchId])), 'non doveva essere arrivata');
+  await beppe.context.setOffline(false);
+  await anna.see(/1 su 10/);
+  const r = await row('select response from match_participants where match_id = $1', [matchId]);
+  must(r.response === 'going', 'risposta persa');
+});
+
+await step('Anna risponde per sé e per gli altri, e aggiunge un ospite', async () => {
+  await anna.tap('rsvp-going');
+  await anna.tap('open-roster');
+  // due tocchi uno dopo l'altro, senza aspettare: non se ne deve perdere nessuno
+  await anna.tap('set-going-Carla');
+  await anna.tap('set-going-Dino');
+  await until(async () => (await row("select count(*)::int n from match_participants where match_id = $1 and response = 'going'", [matchId])).n === 4, 'risposte perse');
+  await anna.go('/league/member');
+  await anna.type('guest-name', 'Zio');
+  await anna.tap('role-ATT');
+  await anna.tap('save-guest');
+  await anna.go(`/match/${matchId}/roster`);
+  await anna.tap('set-going-Zio');
+  await anna.go(`/match/${matchId}`);
+  await anna.see(/5 su 10/);
+});
+
+await step('Squadre equilibrate, pubblicate, visibili a Beppe', async () => {
+  await anna.tap('open-teams');
+  await anna.tap('balance');
+  await anna.shot('squadre');
+  await anna.tap('save-teams');
+  await anna.see('Squadre pubblicate');
+  await beppe.go(`/match/${matchId}`);
+  await beppe.see('Squadre');
+  const n = (await row('select count(*)::int n from match_participants where match_id = $1 and team is not null', [matchId])).n;
+  must(n === 5, `schierati ${n}`);
+});
+
+await step('Risultato: gol, assist, autogol; la bozza sopravvive alla chiusura dell\'app', async () => {
+  await anna.go(`/match/${matchId}/result`);
+  // squadre certe per il resto della prova: Anna, Dino e Zio contro Beppe e Carla
+  await anna.page.getByText('Chi ha giocato').click();
+  const side = async (n) => (await anna.t(`move-${n}`).getAttribute('aria-label')).includes('Chiari') ? 'A' : 'B';
+  for (const [n, want] of [['Anna', 'A'], ['Dino', 'A'], ['Zio', 'A'], ['Beppe', 'B'], ['Carla', 'B']]) if ((await side(n)) !== want) await anna.tap(`move-${n}`);
+  await anna.tap('to-goals');
+  await anna.tap('goal-Dino');
+  await anna.shot('assist');
+  await anna.tap('assist-Anna');
+  await anna.tap('goal-Dino');
+  await anna.tap('assist-none');
+  await anna.tap('goal-Carla');
+  await anna.tap('assist-Beppe');
+  await anna.tap('own-goal');
+  await anna.tap('goal-Beppe');
+  await anna.page.reload();
+  await anna.t('score-A').waitFor();
+  must((await anna.t('score-A').textContent()) === '3' && (await anna.t('score-B').textContent()) === '1', 'bozza persa');
+  await anna.tap('save-result');
+  await anna.t('go-vote').waitFor();
+  const m = await row('select score_a, score_b, status from matches where id = $1', [matchId]);
+  must(m.score_a === 3 && m.score_b === 1 && m.status === 'voting', JSON.stringify(m));
+});
+
+/** Tocca la barra nel punto del voto: 4 a sinistra, 10 a destra. */
+async function rate(u, name, score) {
+  const rail = u.t(`rail-${name}`);
+  await rail.scrollIntoViewIfNeeded();
+  const b = await rail.boundingBox();
+  await u.page.mouse.click(b.x + 12 + ((score - 4) / 6) * (b.width - 24), b.y + b.height / 2);
+}
+
+await step('Beppe vota: niente voto a se stesso, bozza salvata, un solo invio', async () => {
+  await beppe.tap('go-vote');
+  await beppe.t('rail-Anna').waitFor();
+  must((await beppe.page.getByTestId('rail-Beppe').count()) === 0, 'può votare se stesso');
+  await rate(beppe, 'Anna', 7.5);
+  await rate(beppe, 'Carla', 6);
+  await beppe.page.waitForTimeout(150);
+  await beppe.page.reload();
+  await beppe.see('Mancano 2 voti');
+  await beppe.shot('votazione');
+  await rate(beppe, 'Dino', 8);
+  await rate(beppe, 'Zio', 5.5);
+  await beppe.tap('send-votes');
+  await beppe.see('Voti inviati');
+  await beppe.go(`/match/${matchId}/vote`);
+  await beppe.see('Hai già votato');
+  const v = (await db.query('select target_id, score from votes where match_id = $1 order by score', [matchId])).rows.map((r) => Number(r.score));
+  must(JSON.stringify(v) === '[5.5,6,7.5,8]', JSON.stringify(v));
+});
+
+await step('A votazione aperta nessuna media è visibile', async () => {
+  await anna.go(`/match/${matchId}`);
+  await anna.see(/Hanno votato 1 su 4/);
+  await quiet(anna, 'Rivedi la tua');
+  must((await row('select count(*)::int n from match_ratings where match_id = $1', [matchId])).n === 0, 'medie già calcolate');
+});
+
+await step('Anna vota offline; con l\'ultima scheda le pagelle escono da sole per tutti', async () => {
+  const targets = (await db.query('select member_id from match_participants where match_id = $1 and played', [matchId])).rows.map((r) => r.member_id);
+  for (const o of others) {
+    const { error } = await o.api.rpc('submit_ballot', { p_match: matchId, p_request: randomUUID(), p_votes: targets.filter((x) => x !== o.id).map((member_id) => ({ member_id, score: 7 })) });
+    if (error) throw error;
+  }
+  await anna.tap('go-vote');
+  for (const [n, v] of [['Beppe', 6.5], ['Carla', 7], ['Dino', 9], ['Zio', 6]]) await rate(anna, n, v);
+  await beppe.go(`/match/${matchId}`);
+  await beppe.see(/Hanno votato 3 su 4/);
+  await anna.context.setOffline(true);
+  await anna.tap('send-votes');
+  await anna.see('Voti pronti');
+  await anna.context.setOffline(false);
+  await beppe.t('pagella-Dino').waitFor();
+  const r = await row('select r.rating, r.is_mvp from match_ratings r join members_view v on v.id = r.member_id where match_id = $1 and v.name = $2', [matchId, 'Dino']);
+  must(Number(r.rating) === 8 && r.is_mvp, JSON.stringify(r)); // Beppe 8, Carla 7, Anna 9
+  must(/8,00/.test(await beppe.t('pagella-Dino').textContent()), 'media sbagliata a schermo');
+  await beppe.shot('pagelle');
+});
+
+await step('La carta di Beppe si aggiorna con il suo Overall', async () => {
+  await beppe.go(`/match/${matchId}/reveal`);
+  await beppe.t('all-ratings').waitFor();
+  await beppe.see('6,83'); // 6,5 + 7 + 7
+  await beppe.see(/Il tuo Overall parte da 68/);
+  await beppe.shot('rivelazione');
+});
+
+await step('Due correzioni insieme: la seconda viene fermata, non sovrascrive', async () => {
+  await db.query("update league_members set role = 'organizer' from profiles p where p.id = user_id and league_id = $1 and p.nickname = 'Beppe'", [leagueId]);
+  await Promise.all([anna.go(`/match/${matchId}/result`), beppe.go(`/match/${matchId}/result`)]);
+  await Promise.all([anna.t('unknown-B').waitFor(), beppe.t('unknown-A').waitFor()]);
+  await anna.tap('unknown-B');
+  await beppe.context.setOffline(true); // Beppe non riceve l'aggiornamento dal vivo
+  await anna.tap('save-result');
+  await anna.see('Risultato corretto');
+  await beppe.tap('unknown-A');
+  await beppe.context.setOffline(false);
+  await beppe.tap('save-result');
+  await beppe.see(/cambiat|modificat/);
+  const m = await row('select score_a, score_b, status from matches where id = $1', [matchId]);
+  must(m.score_a === 3 && m.score_b === 2 && m.status === 'closed', JSON.stringify(m));
+});
+
+await step('Classifiche, profilo, carta, confronto, registro, stagioni si aprono con i dati giusti', async () => {
+  await anna.go('/rankings');
+  await anna.page.getByText('Gol', { exact: true }).filter({ visible: true }).first().click();
+  await anna.see('Dino');
+  const { id } = others.find((o) => o.name === 'Dino');
+  await anna.go(`/player/${id}`);
+  await anna.see('Overall provvisorio');
+  await anna.go(`/player/${id}/card`);
+  await anna.t('share-card').waitFor();
+  const [download] = await Promise.all([anna.page.waitForEvent('download'), anna.tap('share-card')]);
+  must(/\.png$/.test(download.suggestedFilename()), 'immagine non creata');
+  if (SHOTS) await download.saveAs(join(SHOTS, 'carta-condivisa.png'));
+  await anna.go('/league/log');
+  await anna.see('Risultato corretto da 3-1 a 3-2');
+  await anna.go('/league/seasons');
+  await anna.tap('close-season');
+  await anna.see(/Stagione 20/);
+  must((await row("select count(*)::int n from seasons where league_id = $1 and status = 'archived'", [leagueId])).n === 1, 'stagione non archiviata');
+});
+
+await step('Seconda lega: i dati non si mescolano', async () => {
+  await anna.go('/league/new');
+  await anna.type('league-name', `Altra ${run}`);
+  await anna.tap('submit');
+  await anna.t('invite-code').waitFor();
+  await anna.go('/home');
+  await anna.see(`Altra ${run}`);
+  await anna.see('Nessuna partita in programma');
+  await anna.tap('switch-league');
+  await anna.tap(`league-Lega ${run}`);
+  await anna.t('last-match').waitFor();
+});
+
+await step('Beppe recupera la password con il codice arrivato per email', async () => {
+  await beppe.go('/settings/account');
+  await beppe.tap('sign-out');
+  await beppe.tap('to-sign-in');
+  await beppe.page.getByText(/dimenticat/i).click();
+  await beppe.see(/ti mandiamo un codice/);
+  await beppe.type('email', beppe.email);
+  await beppe.tap('submit');
+  let otp;
+  for (let i = 0; i < 40 && !otp; i++) {
+    const list = await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:${beppe.email}`)}`)).json();
+    if (list.messages?.length) otp = /\b\d{6}\b/.exec((await (await fetch(`${MAIL}/api/v1/message/${list.messages[0].ID}`)).json()).Text)?.[0];
+    else await beppe.page.waitForTimeout(250);
+  }
+  must(otp, 'email non arrivata');
+  await beppe.type('code', otp);
+  await beppe.type('password', 'nuova-password-9');
+  await beppe.tap('submit');
+  await beppe.see('Password cambiata');
+  const again = await createClient(API, KEY, { auth: { persistSession: false } }).auth.signInWithPassword({ email: beppe.email, password: 'nuova-password-9' });
+  must(!again.error, 'la nuova password non funziona');
+});
+
+await step('Beppe elimina l\'account; agli altri resta la partita senza il suo nome', async () => {
+  await beppe.go('/settings/account');
+  await beppe.tap('open-delete');
+  await beppe.type('delete-word', 'elimina');
+  await beppe.tap('delete-account');
+  await beppe.t('to-sign-up').waitFor();
+  must(!(await row('select 1 from auth.users where email = $1', [beppe.email])), 'account ancora presente');
+  await anna.go(`/match/${matchId}`);
+  await anna.see(/Ex giocatore/);
+  await quiet(anna, 'Beppe');
+});
+
+await browser.close();
+server.close();
+await db.end();
+if (problems.length) {
+  console.error(`\nErrori JavaScript durante la prova:\n${[...new Set(problems)].join('\n')}`);
+  process.exit(1);
+}
+console.log(`\n${steps} passaggi riusciti.`);

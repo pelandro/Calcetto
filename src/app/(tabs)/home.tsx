@@ -15,7 +15,7 @@ import { count, fmtAvg, fmtDay, fmtSigned, formatCode, timeLeft } from '@/lib/fo
 import { useLeagueData } from '@/state/league-data';
 import { shareInvite } from '@/state/invite';
 import { useCurrentLeague, useSession } from '@/state/session';
-import { useTheme, voteColor } from '@/theme';
+import { radius, useTheme, voteColor } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { Button, IconButton } from '@/ui/Button';
 import { Empty, LoadError, Skeleton } from '@/ui/feedback';
@@ -26,7 +26,7 @@ import { Text } from '@/ui/Text';
 
 export default function Home() {
   const { c } = useTheme();
-  const { league, canManage } = useCurrentLeague();
+  const { league, me, canManage } = useCurrentLeague();
   const { leagues } = useSession();
   const qc = useQueryClient();
   const data = useLeagueData();
@@ -54,11 +54,13 @@ export default function Home() {
             accessibilityRole="button"
             accessibilityLabel={`${league.name}. Cambia lega`}
             onPress={() => router.push('/league/switch')}
-            style={({ pressed }) => [{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }, pressed && { opacity: 0.6 }]}>
-            <Text v="title" numberOfLines={1} style={{ flexShrink: 1 }}>{league.name}</Text>
-            <Icon name="down" size={22} color={c.dim} />
+            style={({ pressed }) => [{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }, pressed && { opacity: 0.6 }]}>
+            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}><Icon name="ball" size={24} color={c.onAccent} /></View>
+            <Text v="label" numberOfLines={1} style={{ flexShrink: 1 }}>{league.name}</Text>
+            <Icon name="down" size={18} color={c.dim} />
           </Pressable>
-          <IconButton testID="inbox" icon="bell" label="Notifiche" badge={inbox.some((n) => !n.read_at)} onPress={() => router.push('/notifications')} />
+          <IconButton testID="inbox" filled="surface" icon="bell" label="Notifiche" badge={inbox.some((n) => !n.read_at)} onPress={() => router.push('/notifications')} />
+          <Pressable testID="go-me" accessibilityRole="button" accessibilityLabel="Il tuo profilo" hitSlop={4} onPress={() => router.push('/me')} style={{ marginLeft: 8 }}><Avatar member={data.member(me.id)} size={44} /></Pressable>
         </>
       }>
       {data.error ? <LoadError onRetry={() => void qc.invalidateQueries()} /> : data.loading ? <HomeSkeleton /> : body()}
@@ -69,6 +71,7 @@ export default function Home() {
     const alone = data.active.length === 1;
     return (
       <>
+        <Text v="title" numberOfLines={1} adjustsFontSizeToFit>Ciao, {data.name(me.id)}</Text>
         {(toVote.length > 0 || toRecord.length > 0) && (
           <View style={{ gap: 10 }}>
             {toVote.map((b) => (
@@ -116,7 +119,7 @@ export default function Home() {
   }
 }
 
-/** Cosa aspetta proprio te. L'unico blocco pieno di giallo della schermata. */
+/** Cosa aspetta proprio te. L'unico blocco pieno di lime della schermata. */
 function Todo({ icon, title, body, onPress, testID }: { icon: 'star' | 'ball'; title: string; body: string; onPress: () => void; testID: string }) {
   const { c } = useTheme();
   return (
@@ -124,13 +127,12 @@ function Todo({ icon, title, body, onPress, testID }: { icon: 'star' | 'ball'; t
       testID={testID}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, backgroundColor: c.accent }, pressed && { opacity: 0.85 }]}>
-      <Icon name={icon} size={26} color={c.onAccent} />
+      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, paddingLeft: 20, borderRadius: radius.surface, backgroundColor: c.accent }, pressed && { opacity: 0.85 }]}>
       <View style={{ flex: 1 }}>
         <Text v="heading" tone="onAccent">{title}</Text>
         <Text v="small" tone="onAccent">{body}</Text>
       </View>
-      <Icon name="right" size={22} color={c.onAccent} />
+      <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.onAccent, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={22} color={c.accent} /></View>
     </Pressable>
   );
 }
@@ -144,8 +146,8 @@ function LastMatch({ id }: { id: string }) {
   const mvps = data.ratings.filter((r) => r.is_mvp);
   const mine = data.ratings.find((r) => r.member_id === me.id);
   return (
-    <Section title="L'ultima">
-      <Pressable testID="last-match" accessibilityRole="button" onPress={() => router.push(`/match/${id}`)} style={({ pressed }) => [{ backgroundColor: c.surface, borderRadius: 18, padding: 18, gap: 16 }, pressed && { opacity: 0.8 }]}>
+    <Section card title="L'ultima" gap={14}>
+      <Pressable testID="last-match" accessibilityRole="button" onPress={() => router.push(`/match/${id}`)} style={({ pressed }) => [{ gap: 16 }, pressed && { opacity: 0.8 }]}>
         <Score match={data.match} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           {mvps.length > 0 ? (
@@ -179,10 +181,10 @@ function MyCard() {
   if (!m) return null;
   const s = career.get(me.id);
   return (
-    <Section title="La tua carta">
+    <Section card title="La tua carta" gap={16}>
       <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
         <Pressable testID="my-card" accessibilityRole="button" onPress={() => router.push(`/player/${me.id}/card`)}>
-          <PlayerCard player={playerOf(m)} stats={s} card={cardOf(me.id)} width={Math.min(180, width * 0.42)} />
+          <PlayerCard player={playerOf(m)} stats={s} card={cardOf(me.id)} width={Math.min(170, width * 0.38)} />
         </Pressable>
         <View style={{ flex: 1, gap: 14 }}>
           <NextGoal stats={s} />
@@ -223,7 +225,7 @@ function NextGoal({ stats }: { stats: Stats | undefined }) {
 
 const HomeSkeleton = () => (
   <>
-    <Skeleton height={250} />
+    <Skeleton height={420} />
     <Skeleton height={140} />
     <View style={{ flexDirection: 'row', gap: 18 }}><Skeleton height={230} width={165} /><View style={{ flex: 1, gap: 12 }}><Skeleton height={60} /><Skeleton height={40} /></View></View>
   </>

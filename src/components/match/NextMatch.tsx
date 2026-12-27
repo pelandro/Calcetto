@@ -1,46 +1,44 @@
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { Attendance } from '@/data/hooks';
 import type { Match } from '@/domain/types';
-import { daysUntil, fmtDay, fmtTime, relativeDay } from '@/lib/format';
+import { fmtDate, fmtDay } from '@/lib/format';
 import { useLeagueData } from '@/state/league-data';
-import { useTheme } from '@/theme';
 import { AvatarStack } from '@/ui/Avatar';
 import { Icon } from '@/ui/icons';
 import { Text } from '@/ui/Text';
-import { Ticket } from '../Ticket';
+import { Glass, onPitch, PitchHero } from '../PitchHero';
 import { attendanceLine } from './attendance';
 import { RsvpButtons } from './Rsvp';
 import { Slots } from './Slots';
+import { When } from './When';
 
-/** La prossima partita, come un biglietto: quando, dove, quanti siamo, e la tua risposta. */
+/** La prossima partita: quando, dove, quanti siamo, e la tua risposta. */
 export function NextMatch({ match, who }: { match: Match; who: Attendance }) {
-  const { c } = useTheme();
   const { member } = useLeagueData();
-  const days = daysUntil(match.starts_at);
-  const near = days >= 0 && days < 7;
   return (
-    <Ticket>
-      <Pressable testID="next-match" accessibilityRole="button" accessibilityLabel={`Apri la partita di ${fmtDay(match.starts_at)}`} onPress={() => router.push(`/match/${match.id}`)} style={{ gap: 16 }}>
-        <View style={{ gap: 2 }}>
-          <Text v="hero" numberOfLines={1} adjustsFontSizeToFit>{near ? relativeDay(match.starts_at) : fmtDay(match.starts_at)}, {fmtTime(match.starts_at)}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Icon name="pin" size={15} color={c.dim} />
-            <Text tone="dim" numberOfLines={1} style={{ flex: 1 }}>{match.venue}{near ? `, ${fmtDay(match.starts_at).toLowerCase()}` : ''}</Text>
-          </View>
+    <PitchHero minHeight={420}>
+      <Pressable testID="next-match" accessibilityRole="button" accessibilityLabel={`Apri la partita di ${fmtDay(match.starts_at)}`} onPress={() => router.push(`/match/${match.id}`)} style={({ pressed }) => [styles.top, pressed && { opacity: 0.8 }]}>
+        <View style={{ flex: 1, gap: 6 }}>
+          <When iso={match.starts_at} color={onPitch.text} />
+          <Text v="small" numberOfLines={2} style={{ color: onPitch.dim }}>{fmtDate(match.starts_at)}{'\n'}{match.venue}</Text>
         </View>
-        <View style={{ gap: 9 }}>
-          <Slots going={who.squad.length} maybe={who.maybe.length} max={match.max_players} />
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 36 }}>
-            <Text v="small" tone="dim" style={{ flex: 1 }}>{attendanceLine(who, match.max_players)}</Text>
-            {who.squad.length > 0 && <AvatarStack members={who.squad.map((r) => member(r.member_id))} max={6} size={30} />}
-          </View>
-        </View>
+        <View style={styles.open}><Icon name="right" size={22} color="#12151B" /></View>
       </Pressable>
-      <View style={{ marginTop: 14, gap: 8 }}>
-        <RsvpButtons matchId={match.id} value={who.mine?.response ?? null} />
-        {who.mine?.waitlisted && <Text v="small" tone="dim">Sei in lista d&apos;attesa. Se si libera un posto entri da solo e ti avvisiamo.</Text>}
-      </View>
-    </Ticket>
+      <Glass>
+        <Slots going={who.squad.length} maybe={who.maybe.length} max={match.max_players} onImage />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 32 }}>
+          <Text v="smallStrong" style={{ flex: 1, color: onPitch.text }}>{attendanceLine(who, match.max_players, true)}</Text>
+          {who.squad.length > 0 && <AvatarStack members={who.squad.map((r) => member(r.member_id))} max={5} size={28} />}
+        </View>
+        <RsvpButtons matchId={match.id} value={who.mine?.response ?? null} onImage />
+        {who.mine?.waitlisted && <Text v="small" style={{ color: onPitch.dim }}>Sei in lista d&apos;attesa. Se si libera un posto entri da solo e ti avvisiamo.</Text>}
+      </Glass>
+    </PitchHero>
   );
 }
+
+const styles = StyleSheet.create({
+  top: { flexDirection: 'row', gap: 12, paddingLeft: 10, paddingTop: 8 },
+  open: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+});
