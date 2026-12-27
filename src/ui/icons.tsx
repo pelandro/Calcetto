@@ -1,0 +1,39 @@
+import {
+  ArrowLeftRight, Bell, CalendarPlus, Check, ChevronDown, ChevronRight, Clock, CloudOff, Copy, Crown, Dices, Flag, History, LogOut, MapPin,
+  Medal, Minus, Moon, Pencil, Plus, Repeat, Scale, Settings, Share2, Shield, Star, Sun, SunMoon, Trash2, Trophy, UserPlus, Users, X,
+} from 'lucide-react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
+import type { ComponentType } from 'react';
+
+interface IconProps { size?: number; color?: string }
+
+/** Pallone: il gol, ovunque compaia un gol. */
+const Ball = ({ size = 20, color = '#fff' }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Circle cx={12} cy={12} r={9.5} stroke={color} strokeWidth={1.8} fill="none" />
+    <Path d="M12 7.2l4.4 3.2-1.7 5.1H9.3l-1.7-5.1z" fill={color} />
+    <Path d="M12 7.2V2.8M16.4 10.4l4.3-1.5M14.7 15.5l2.7 3.8M9.3 15.5l-2.7 3.8M7.6 10.4L3.3 8.9" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+  </Svg>
+);
+
+/** Scarpino: l'assist. */
+const Boot = ({ size = 20, color = '#fff' }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M3 6.5c2.6 1.6 4.6 1.4 6.2-.5l4.6 5.4c1.4 1.6 6.9 1.7 7.2 5H3.6C2.6 13 3.4 9.800 3 6.500z" />
+    <Path d="M11.300 11.300l1.700-1.400M5 16.400v2.400M9.500 16.400v2.400M14 16.400v2.400M18.500 16.400v2.400" />
+  </Svg>
+);
+
+const map = {
+  ball: Ball, boot: Boot, swap: ArrowLeftRight, bell: Bell, calendarPlus: CalendarPlus, check: Check, down: ChevronDown, right: ChevronRight,
+  clock: Clock, offline: CloudOff, copy: Copy, crown: Crown, dice: Dices, flag: Flag, history: History, logout: LogOut, pin: MapPin, medal: Medal,
+  minus: Minus, moon: Moon, edit: Pencil, plus: Plus, repeat: Repeat, scale: Scale, settings: Settings, share: Share2, shield: Shield, star: Star,
+  sun: Sun, auto: SunMoon, trash: Trash2, trophy: Trophy, userPlus: UserPlus, users: Users, close: X,
+} satisfies Record<string, ComponentType<IconProps>>;
+
+export type IconName = keyof typeof map;
+
+export function Icon({ name, size = 20, color }: { name: IconName } & IconProps) {
+  const C = map[name] as ComponentType<IconProps & { strokeWidth?: number }>;
+  return <C size={size} color={color} strokeWidth={2} />;
+}

@@ -36,7 +36,7 @@ export async function signUp(name: string, role = 'CEN'): Promise<Player> {
 }
 
 /** Esegue e pretende successo. */
-export async function ok<T>(p: PromiseLike<{ data: T; error: any }>): Promise<T> {
+export async function ok<T = any>(p: PromiseLike<{ data: any; error: any }>): Promise<T> {
   const { data, error } = await p;
   if (error) throw new Error(`${error.hint ?? error.code}: ${error.message}`);
   return data;

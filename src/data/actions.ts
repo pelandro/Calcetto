@@ -1,0 +1,138 @@
+import type { UseMutationOptions } from '@tanstack/react-query';
+import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { randomUUID } from 'expo-crypto';
+import type { DraftGoal } from '@/domain/result';
+import type { MemberRole, Role, RosterEntry, Rsvp, Side } from '@/domain/types';
+import { type AppError, unwrap } from '@/lib/errors';
+import { supabase } from '@/lib/supabase';
+import { keys } from './keys';
+import type { MatchDetail } from './queries';
+
+export const newId = () => randomUUID();
+const rpc = supabase.rpc.bind(supabase);
+
+export interface MatchForm {
+  starts_at: string;
+  duration: number;
+  venue: string;
+  address: string;
+  max_players: number;
+  notes: string;
+}
+const matchArgs = (f: MatchForm) => ({
+  p_starts_at: f.starts_at, p_duration: f.duration, p_venue: f.venue, p_address: f.address, p_max_players: f.max_players, p_notes: f.notes,
+});
+
+/** Operazioni remote. Le regole stanno nel database: qui si passano solo i dati. */
+export const api = {
+  createLeague: (name: string, season: string) => unwrap(rpc('create_league', { p_name: name, p_season_name: season })),
+  previewInvite: async (code: string) => (await unwrap(rpc('preview_invite', { p_code: code })))[0],
+  joinLeague: (code: string) => unwrap(rpc('join_league', { p_code: code })),
+  leaveLeague: (id: string) => unwrap(rpc('leave_league', { p_league: id })),
+  deleteLeague: (id: string, name: string) => unwrap(rpc('delete_league', { p_league: id, p_confirm_name: name })),
+  updateLeague: (id: string, patch: { name?: string; ranking_min_matches?: number; voting_hours?: number; voting_min_hours?: number }) =>
+    unwrap(supabase.from('leagues').update(patch).eq('id', id)),
+  regenerateCode: (id: string) => unwrap(rpc('regenerate_invite_code', { p_league: id })),
+  setMemberRole: (id: string, role: MemberRole) => unwrap(rpc('set_member_role', { p_member: id, p_role: role })),
+  setMemberActive: (id: string, active: boolean) => unwrap(rpc('set_member_active', { p_member: id, p_active: active })),
+  saveGuest: (league: string, member: string | null, name: string, role: Role) =>
+    unwrap(rpc('save_guest', { p_league: league, p_member: member as string, p_name: name, p_role: role })),
+  guestClaim: (id: string) => unwrap(rpc('create_guest_claim', { p_member: id })),
+  closeSeason: (id: string, next: string) => unwrap(rpc('close_season', { p_season: id, p_new_name: next })),
+  renameSeason: (id: string, name: string) => unwrap(rpc('rename_season', { p_season: id, p_name: name })),
+
+  createMatch: (id: string, league: string, f: MatchForm, repeatWeeks: number | null) =>
+    unwrap(rpc('create_match', { p_id: id, p_league: league, ...matchArgs(f), p_repeat_weeks: repeatWeeks ?? undefined })),
+  updateMatch: (id: string, version: number, f: MatchForm, wholeSeries: boolean) =>
+    unwrap(rpc('update_match', { p_match: id, p_version: version, ...matchArgs(f), p_whole_series: wholeSeries })),
+  cancelMatch: (id: string, reason: string, stopSeries: boolean) =>
+    unwrap(rpc('cancel_match', { p_match: id, p_reason: reason, p_stop_series: stopSeries })),
+  restoreMatch: (id: string) => unwrap(rpc('restore_match', { p_match: id })),
+  respondFor: (id: string, member: string, response: Rsvp) => unwrap(rpc('respond_to_match', { p_match: id, p_response: response, p_member: member })),
+  saveTeams: (id: string, version: number, a: string[], b: string[], names: Record<Side, string>, roles: Record<string, Role>) =>
+    unwrap(rpc('save_teams', { p_match: id, p_version: version, p_team_a: a, p_team_b: b, p_name_a: names.A, p_name_b: names.B, p_roles: roles })),
+  saveResult: (id: string, version: number, request: string, score: Record<Side, number>, lineup: { member_id: string; team: Side; role: Role }[], goals: DraftGoal[]) =>
+    unwrap(rpc('save_result', {
+      p_match: id, p_version: version, p_request: request, p_score_a: score.A, p_score_b: score.B,
+      p_lineup: lineup, p_goals: goals as unknown as Record<string, string>[],
+    })),
+  closeVoting: (id: string) => unwrap(rpc('close_voting', { p_match: id })),
+  reopenVoting: (id: string, hours: number) => unwrap(rpc('reopen_voting', { p_match: id, p_hours: hours })),
+  voidBallot: (id: string, voter: string, reason: string) => unwrap(rpc('void_ballot', { p_match: id, p_voter: voter, p_reason: reason })),
+
+  updateProfile: (id: string, patch: Partial<{ full_name: string; nickname: string | null; avatar_path: string | null; jersey_number: number | null; primary_role: Role; secondary_role: Role | null; bio: string | null }>) =>
+    unwrap(supabase.from('profiles').update(patch).eq('id', id)),
+  updatePrefs: (id: string, patch: Partial<Record<'match_new' | 'match_changes' | 'reminders' | 'voting' | 'results', boolean>>) => unwrap(supabase.from('notification_prefs').update(patch).eq('user_id', id)),
+  markAllRead: () => unwrap(supabase.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null)),
+  deleteAccount: () => unwrap(rpc('delete_my_account')),
+};
+
+/** Esegue un'operazione e ricarica cio' che puo' essere cambiato. */
+export function useAction<A extends unknown[], R>(
+  fn: (...args: A) => Promise<R>,
+  opts: { leagueId?: string; onSuccess?: (r: R, args: A) => void; onError?: (e: AppError) => void } = {},
+) {
+  const qc = useQueryClient();
+  const m = useMutation<R, AppError, A>({
+    mutationFn: (args) => fn(...args),
+    onSuccess: (r, args) => opts.onSuccess?.(r, args),
+    onError: (e) => opts.onError?.(e),
+    onSettled: () => refresh(qc, opts.leagueId),
+  });
+  return { run: (...args: A) => m.mutate(args), busy: m.isPending, error: m.error, reset: m.reset };
+}
+
+export function refresh(qc: QueryClient, leagueId?: string) {
+  if (leagueId) void qc.invalidateQueries({ queryKey: keys.league(leagueId) });
+  void qc.invalidateQueries({ queryKey: keys.leagues });
+  void qc.invalidateQueries({ queryKey: keys.openBallots });
+}
+
+// ---------------------------------------------------------------- operazioni che sopravvivono all'offline
+// Entrambe sono idempotenti sul server: si possono ritentare anche dopo aver chiuso l'app.
+
+export interface RsvpVars { leagueId: string; matchId: string; memberId: string; response: Rsvp }
+export interface BallotVars { leagueId: string; matchId: string; requestId: string; votes: Record<string, number> }
+
+export const RSVP = ['rsvp'] as const;
+export const BALLOT = ['ballot'] as const;
+
+const offlineRetry = { networkMode: 'offlineFirst', retry: (n: number, e: unknown) => n < 5 && (e as AppError).code === 'offline', retryDelay: (n: number) => 1000 * 2 ** n } as const;
+
+export function registerOfflineMutations(qc: QueryClient) {
+  qc.setMutationDefaults(RSVP, {
+    ...offlineRetry,
+    scope: { id: 'rsvp' },
+    mutationFn: (v: RsvpVars) => unwrap(rpc('respond_to_match', { p_match: v.matchId, p_response: v.response })),
+    onMutate: async (v: RsvpVars) => {
+      await qc.cancelQueries({ queryKey: keys.league(v.leagueId) });
+      const patch = (rows: RosterEntry[]) => optimisticRsvp(rows, v);
+      qc.setQueryData<RosterEntry[]>(keys.upcomingRosters(v.leagueId), (d) => d && patch(d));
+      qc.setQueryData<MatchDetail>(keys.match(v.leagueId, v.matchId), (d) => d && { ...d, roster: patch(d.roster) });
+    },
+    onSettled: (_d, _e, v: RsvpVars) => refresh(qc, v.leagueId),
+  } as UseMutationOptions<unknown, AppError, RsvpVars> as never);
+
+  qc.setMutationDefaults(BALLOT, {
+    ...offlineRetry,
+    mutationFn: (v: BallotVars) =>
+      unwrap(rpc('submit_ballot', {
+        p_match: v.matchId, p_request: v.requestId,
+        p_votes: Object.entries(v.votes).map(([member_id, score]) => ({ member_id, score })),
+      })),
+    onSettled: (_d, _e, v: BallotVars) => refresh(qc, v.leagueId),
+  } as UseMutationOptions<unknown, AppError, BallotVars> as never);
+}
+
+/** Sposta subito la mia risposta; posti e lista d'attesa li conferma il server un attimo dopo. */
+function optimisticRsvp(rows: RosterEntry[], v: RsvpVars): RosterEntry[] {
+  const mine = rows.find((r) => r.match_id === v.matchId && r.member_id === v.memberId);
+  const rest = rows.filter((r) => r !== mine);
+  const going = v.response === 'going';
+  const next: RosterEntry = {
+    match_id: v.matchId, member_id: v.memberId, played_role: null, played: false,
+    ...mine, response: v.response, team: going ? (mine?.team ?? null) : null,
+    slot: null, in_squad: going, waitlisted: false,
+  };
+  return [...rest, next];
+}

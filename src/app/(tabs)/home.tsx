@@ -1,0 +1,230 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, useWindowDimensions, View } from 'react-native';
+import { PlayerCard } from '@/components/card/PlayerCard';
+import { Form } from '@/components/charts/Form';
+import { PushPrompt } from '@/components/home/PushPrompt';
+import { NextMatch } from '@/components/match/NextMatch';
+import { Score } from '@/components/match/Score';
+import { hasStarted, isOver, useMatch, useUpcomingAttendance } from '@/data/hooks';
+import { inboxQuery, openBallotsQuery } from '@/data/queries';
+import { CARD_NAME, isProvisional, MILESTONE_LABEL, nextMilestone, nextSurface, PROVISIONAL_BELOW, roundOverall } from '@/domain/cards';
+import type { Stats } from '@/domain/types';
+import { count, fmtAvg, fmtDay, fmtSigned, formatCode, timeLeft } from '@/lib/format';
+import { useLeagueData } from '@/state/league-data';
+import { shareInvite } from '@/state/invite';
+import { useCurrentLeague, useSession } from '@/state/session';
+import { useTheme, voteColor } from '@/theme';
+import { Avatar } from '@/ui/Avatar';
+import { Button, IconButton } from '@/ui/Button';
+import { Empty, LoadError, Skeleton } from '@/ui/feedback';
+import { Icon } from '@/ui/icons';
+import { Group, Row, Section } from '@/ui/List';
+import { Screen } from '@/ui/Screen';
+import { Text } from '@/ui/Text';
+
+export default function Home() {
+  const { c } = useTheme();
+  const { league, canManage } = useCurrentLeague();
+  const { leagues } = useSession();
+  const qc = useQueryClient();
+  const data = useLeagueData();
+  const inbox = useQuery(inboxQuery).data ?? [];
+  const ballots = useQuery(openBallotsQuery).data ?? [];
+  const attendanceOf = useUpcomingAttendance();
+  const [now] = useState(() => Date.now());
+
+  const scheduled = data.matches.filter((m) => m.status === 'scheduled');
+  const upcoming = scheduled.filter((m) => !isOver(m, now)).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const next = upcoming[0];
+  const toRecord = canManage ? scheduled.filter((m) => hasStarted(m, now)) : [];
+  const toVote = ballots.filter((b) => b.league_id === league.id);
+  const elsewhere = ballots.filter((b) => b.league_id !== league.id);
+  const last = data.matches.find((m) => m.status === 'closed');
+
+  return (
+    <Screen
+      refresh
+      title=""
+      header={
+        <>
+          <Pressable
+            testID="switch-league"
+            accessibilityRole="button"
+            accessibilityLabel={`${league.name}. Cambia lega`}
+            onPress={() => router.push('/league/switch')}
+            style={({ pressed }) => [{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }, pressed && { opacity: 0.6 }]}>
+            <Text v="title" numberOfLines={1} style={{ flexShrink: 1 }}>{league.name}</Text>
+            <Icon name="down" size={22} color={c.dim} />
+          </Pressable>
+          <IconButton testID="inbox" icon="bell" label="Notifiche" badge={inbox.some((n) => !n.read_at)} onPress={() => router.push('/notifications')} />
+        </>
+      }>
+      {data.error ? <LoadError onRetry={() => void qc.invalidateQueries()} /> : data.loading ? <HomeSkeleton /> : body()}
+    </Screen>
+  );
+
+  function body() {
+    const alone = data.active.length === 1;
+    return (
+      <>
+        {(toVote.length > 0 || toRecord.length > 0) && (
+          <View style={{ gap: 10 }}>
+            {toVote.map((b) => (
+              <Todo key={b.match_id} testID="todo-vote" icon="star" title="Fai le pagelle" body={`${count(b.missing, 'compagno', 'compagni')} da votare, ancora ${timeLeft(b.closes_at)}`} onPress={() => router.push(`/match/${b.match_id}/vote`)} />
+            ))}
+            {toRecord.map((m) => (
+              <Todo key={m.id} testID="todo-result" icon="ball" title="Com'è finita?" body={`${fmtDay(m.starts_at)}: inserisci il risultato`} onPress={() => router.push(`/match/${m.id}/result`)} />
+            ))}
+          </View>
+        )}
+
+        {next ? (
+          <NextMatch match={next} who={attendanceOf(next.id)} />
+        ) : (
+          <Empty
+            icon="calendarPlus"
+            title="Nessuna partita in programma"
+            body={canManage ? 'Scegli giorno e campo: i ragazzi ricevono la convocazione.' : 'Quando qualcuno ne organizza una, la trovi qui e ti avvisiamo.'}
+            action={canManage ? 'Organizza una partita' : undefined}
+            onAction={() => router.push('/match/new')}
+          />
+        )}
+
+        {alone && (
+          <Section title="Chiama gli altri">
+            <Text tone="dim">Per ora ci sei solo tu. Manda il codice {formatCode(league.invite_code)} nel gruppo.</Text>
+            <Button icon="share" title="Condividi l'invito" onPress={() => void shareInvite(league.name, league.invite_code)} />
+          </Section>
+        )}
+
+        <PushPrompt />
+        {last && <LastMatch id={last.id} />}
+        <MyCard />
+
+        {elsewhere.length > 0 && (
+          <Group>
+            {elsewhere.map((b) => {
+              const l = leagues?.find((x) => x.id === b.league_id);
+              return <Row key={b.match_id} icon="star" title={`Pagelle da fare in ${l?.name ?? 'un\'altra lega'}`} subtitle={`Ancora ${timeLeft(b.closes_at)}`} onPress={() => router.push('/league/switch')} />;
+            })}
+          </Group>
+        )}
+      </>
+    );
+  }
+}
+
+/** Cosa aspetta proprio te. L'unico blocco pieno di giallo della schermata. */
+function Todo({ icon, title, body, onPress, testID }: { icon: 'star' | 'ball'; title: string; body: string; onPress: () => void; testID: string }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, backgroundColor: c.accent }, pressed && { opacity: 0.85 }]}>
+      <Icon name={icon} size={26} color={c.onAccent} />
+      <View style={{ flex: 1 }}>
+        <Text v="heading" tone="onAccent">{title}</Text>
+        <Text v="small" tone="onAccent">{body}</Text>
+      </View>
+      <Icon name="right" size={22} color={c.onAccent} />
+    </Pressable>
+  );
+}
+
+function LastMatch({ id }: { id: string }) {
+  const { c } = useTheme();
+  const { me } = useCurrentLeague();
+  const { member, name } = useLeagueData();
+  const { data } = useMatch(id);
+  if (!data) return <Skeleton height={170} />;
+  const mvps = data.ratings.filter((r) => r.is_mvp);
+  const mine = data.ratings.find((r) => r.member_id === me.id);
+  return (
+    <Section title="L'ultima">
+      <Pressable testID="last-match" accessibilityRole="button" onPress={() => router.push(`/match/${id}`)} style={({ pressed }) => [{ backgroundColor: c.surface, borderRadius: 18, padding: 18, gap: 16 }, pressed && { opacity: 0.8 }]}>
+        <Score match={data.match} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          {mvps.length > 0 ? (
+            <>
+              <Avatar member={member(mvps[0].member_id)} size={44} ring={c.accent} />
+              <View style={{ flex: 1 }}>
+                <Text v="strong" numberOfLines={1}>{mvps.map((r) => name(r.member_id)).join(' e ')}</Text>
+                <Text v="small" tone="dim">MVP con {fmtAvg(mvps[0].rating!)}</Text>
+              </View>
+            </>
+          ) : (
+            <Text v="small" tone="dim" style={{ flex: 1 }}>Troppi pochi voti: nessuna pagella per questa partita.</Text>
+          )}
+          {mine && mine.rating !== null && (
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text v="heading" tabular style={{ color: voteColor(mine.rating, c) }}>{fmtAvg(mine.rating)}</Text>
+              <Text v="small" tone="dim">{mine.is_mvp ? 'Sei tu' : 'Il tuo voto'}</Text>
+            </View>
+          )}
+        </View>
+      </Pressable>
+    </Section>
+  );
+}
+
+function MyCard() {
+  const { me } = useCurrentLeague();
+  const { member, career, cardOf, playerOf } = useLeagueData();
+  const { width } = useWindowDimensions();
+  const m = member(me.id);
+  if (!m) return null;
+  const s = career.get(me.id);
+  return (
+    <Section title="La tua carta">
+      <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
+        <Pressable testID="my-card" accessibilityRole="button" onPress={() => router.push(`/player/${me.id}/card`)}>
+          <PlayerCard player={playerOf(m)} stats={s} card={cardOf(me.id)} width={Math.min(180, width * 0.42)} />
+        </Pressable>
+        <View style={{ flex: 1, gap: 14 }}>
+          <NextGoal stats={s} />
+          {s && s.form.length > 0 && (
+            <View style={{ gap: 6 }}>
+              <Text v="small" tone="dim">Ultime pagelle</Text>
+              <Form values={s.form} small />
+            </View>
+          )}
+          <Button small kind="secondary" title="Apri il profilo" onPress={() => router.push(`/player/${me.id}`)} style={{ alignSelf: 'flex-start' }} />
+        </View>
+      </View>
+    </Section>
+  );
+}
+
+/** Un solo obiettivo alla volta, il piu' vicino. */
+function NextGoal({ stats }: { stats: Stats | undefined }) {
+  if (!stats || isProvisional(stats)) {
+    const missing = PROVISIONAL_BELOW - (stats?.rated ?? 0);
+    return <Text>{stats?.rated ? <>Ancora <Text v="strong">{count(missing, 'partita votata', 'partite votate')}</Text> e l&apos;Overall diventa definitivo.</> : 'Gioca e fatti votare: il tuo Overall nasce dalle pagelle degli amici.'}</Text>;
+  }
+  const surface = nextSurface(stats.overall!);
+  const m = nextMilestone(stats);
+  return (
+    <View style={{ gap: 10 }}>
+      {stats.overall_delta !== null && Math.abs(stats.overall_delta) >= 0.05 && (
+        <Text>Overall <Text v="strong" tone={stats.overall_delta > 0 ? 'accentInk' : 'warm'}>{fmtSigned(stats.overall_delta)}</Text> con l&apos;ultima.</Text>
+      )}
+      {surface && surface.from - roundOverall(stats.overall!) <= 3 ? (
+        <Text>{surface.from - roundOverall(stats.overall!) === 1 ? 'Manca' : 'Mancano'} <Text v="strong">{count(surface.from - roundOverall(stats.overall!), 'punto', 'punti')}</Text> alla carta {CARD_NAME[surface.kind]}.</Text>
+      ) : m ? (
+        <Text>{m.missing === 1 ? 'Manca' : 'Mancano'} <Text v="strong">{m.missing}</Text> per arrivare a {m.value} {MILESTONE_LABEL[m.kind]}.</Text>
+      ) : null}
+    </View>
+  );
+}
+
+const HomeSkeleton = () => (
+  <>
+    <Skeleton height={250} />
+    <Skeleton height={140} />
+    <View style={{ flexDirection: 'row', gap: 18 }}><Skeleton height={230} width={165} /><View style={{ flex: 1, gap: 12 }}><Skeleton height={60} /><Skeleton height={40} /></View></View>
+  </>
+);

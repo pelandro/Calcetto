@@ -1,0 +1,77 @@
+import type { ReactNode } from 'react';
+import { useState } from 'react';
+import { RefreshControl, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useQueryClient } from '@tanstack/react-query';
+import { space, useTheme } from '@/theme';
+import { Text } from './Text';
+
+interface Props {
+  children: ReactNode;
+  /** Titolo grande nel contenuto, per le schede principali senza barra di navigazione. */
+  title?: string;
+  actions?: ReactNode;
+  /** Sostituisce titolo e azioni quando la testata e' interattiva. */
+  header?: ReactNode;
+  footer?: ReactNode;
+  refresh?: boolean;
+  contentStyle?: StyleProp<ViewStyle>;
+}
+
+export function Screen({ children, title, actions, header, footer, refresh, contentStyle }: Props) {
+  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
+  const qc = useQueryClient();
+  const [pulling, setPulling] = useState(false);
+  const isTab = title !== undefined;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <KeyboardAwareScrollView
+        contentInsetAdjustmentBehavior={isTab ? 'never' : 'automatic'}
+        keyboardShouldPersistTaps="handled"
+        bottomOffset={24}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          refresh ? (
+            <RefreshControl
+              refreshing={pulling}
+              tintColor={c.accentInk}
+              colors={[c.onAccent]}
+              progressBackgroundColor={c.accent}
+              progressViewOffset={isTab ? insets.top : 0}
+              onRefresh={() => {
+                setPulling(true);
+                void qc.invalidateQueries().finally(() => setPulling(false));
+              }}
+            />
+          ) : undefined
+        }
+        contentContainerStyle={[
+          styles.content,
+          isTab && { paddingTop: insets.top + 10 },
+          { paddingBottom: footer ? 24 : insets.bottom + (isTab ? 100 : 40) },
+          contentStyle,
+        ]}>
+        {isTab && (
+          <View style={styles.header}>
+            {header ?? (
+              <>
+                <Text v="title" style={{ flex: 1 }} numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
+                {actions}
+              </>
+            )}
+          </View>
+        )}
+        {children}
+      </KeyboardAwareScrollView>
+      {footer}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { paddingHorizontal: space.xl, paddingTop: 12, gap: space.xxl, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', minHeight: 48, marginBottom: -8 },
+});

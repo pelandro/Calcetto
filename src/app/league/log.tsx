@@ -1,0 +1,59 @@
+import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { auditQuery } from '@/data/queries';
+import type { AuditEntry } from '@/domain/types';
+import { count, fmtShort, timeAgo } from '@/lib/format';
+import { useLeagueData } from '@/state/league-data';
+import { useCurrentLeague } from '@/state/session';
+import { Empty, Skeleton } from '@/ui/feedback';
+import { Group, Row } from '@/ui/List';
+import { Screen } from '@/ui/Screen';
+import { Text } from '@/ui/Text';
+
+const PERMISSION: Record<string, string> = { admin: 'amministra', organizer: 'organizza', member: 'gioca' };
+
+export default function Log() {
+  const { league } = useCurrentLeague();
+  const { name, matches } = useLeagueData();
+  const { data } = useQuery(auditQuery(league.id));
+
+  const describe = (e: AuditEntry): string => {
+    const d = e.details as Record<string, string & string[]>;
+    const who = name(d.member_id);
+    switch (e.action) {
+      case 'match_updated': return d.changes?.length ? `Partita modificata: ${d.changes.join(', ')}` : 'Partita modificata';
+      case 'match_cancelled': return `Partita annullata${d.reason ? `: ${d.reason}` : ''}`;
+      case 'match_restored': return 'Partita ripristinata';
+      case 'result_saved': return `Risultato registrato: ${d.score}`;
+      case 'result_corrected': return d.from === d.to ? `Marcatori o formazioni corretti (${d.to})` : `Risultato corretto da ${d.from} a ${d.to}`;
+      case 'voting_closed': return `Pagelle pubblicate con ${count(Number(d.ballots), 'scheda', 'schede')}`;
+      case 'voting_reopened': return d.was === 'closed' ? 'Votazione riaperta' : 'Scadenza della votazione spostata';
+      case 'ballot_voided': return `Annullata la scheda di ${who}: ${d.reason}`;
+      case 'role_changed': return `${who} ora ${PERMISSION[d.to] ?? d.to}`;
+      case 'member_removed': return `${who} rimosso dalla lega`;
+      case 'member_restored': return `${who} riammesso nella lega`;
+      case 'member_left': return 'Ha lasciato la lega';
+      case 'season_closed': return `Archiviata la stagione ${d.season}, comincia ${d.new_season}`;
+      default: return e.action;
+    }
+  };
+
+  return (
+    <Screen refresh>
+      <Text tone="dim">Ogni correzione resta scritta qui e la vedono tutti.</Text>
+      {!data ? (
+        <Skeleton height={300} />
+      ) : !data.length ? (
+        <Empty icon="history" title="Ancora niente" body="Risultati, correzioni e cambi di permessi compariranno qui." />
+      ) : (
+        <Group>
+          {data.map((e) => {
+            const m = matches.find((x) => x.id === e.match_id);
+            const by = e.actor_id ? name(e.actor_id) : 'Automatico';
+            return <Row key={e.id} title={describe(e)} titleLines={3} subtitle={`${by}, ${timeAgo(e.created_at)}${m ? `. Partita del ${fmtShort(m.starts_at)}` : ''}`} onPress={m ? () => router.push(`/match/${m.id}`) : undefined} chevron={false} />;
+          })}
+        </Group>
+      )}
+    </Screen>
+  );
+}

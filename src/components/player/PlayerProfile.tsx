@@ -1,0 +1,189 @@
+import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, useWindowDimensions, View } from 'react-native';
+import { PlayerCard } from '@/components/card/PlayerCard';
+import { Form } from '@/components/charts/Form';
+import { RatingChart } from '@/components/charts/RatingChart';
+import { historyQuery } from '@/data/queries';
+import { AWARD_NAME, awardsOf, isProvisional, MILESTONE_LABEL, milestonesReached, nextMilestone, PROVISIONAL_BELOW, roundOverall } from '@/domain/cards';
+import { explainOverall, roleHighlights } from '@/domain/explain';
+import { ROLE_NAME } from '@/domain/roles';
+import type { HistoryEntry, Member, Season, Stats } from '@/domain/types';
+import { count, fmtAvg, fmtFixed, fmtSigned } from '@/lib/format';
+import { useLeagueData } from '@/state/league-data';
+import { useCurrentLeague } from '@/state/session';
+import { useTheme } from '@/theme';
+import { Button } from '@/ui/Button';
+import { Segmented } from '@/ui/controls';
+import { Skeleton } from '@/ui/feedback';
+import { Icon } from '@/ui/icons';
+import { Group, Row, Section } from '@/ui/List';
+import { Text } from '@/ui/Text';
+import { HistoryRow } from './HistoryRow';
+import { StatTable } from './StatTable';
+
+const joinRoles = (m: Member) => [ROLE_NAME[m.primary_role], m.secondary_role && ROLE_NAME[m.secondary_role].toLowerCase()].filter(Boolean).join(', anche ');
+
+/** Tutto su un giocatore: la carta, i numeri che contano per il suo ruolo, l'andamento, la bacheca. */
+export function PlayerProfile({ member: m, own }: { member: Member; own?: boolean }) {
+  const { width } = useWindowDimensions();
+  const { league, me } = useCurrentLeague();
+  const { career, current, cardOf, playerOf, seasons, season, archive } = useLeagueData();
+  const { data: history } = useQuery(historyQuery(league.id, m.id));
+  const [scope, setScope] = useState<'season' | 'career'>('season');
+  const all = career.get(m.id);
+  const s = scope === 'season' ? current.get(m.id) : all;
+  const ordered = [...(history ?? [])].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const recent = [...ordered].reverse();
+  const lastRated = recent.find((h) => h.status === 'closed');
+
+  return (
+    <>
+      <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
+        <Pressable testID="open-card" accessibilityRole="button" accessibilityHint="Apre la carta a tutto schermo" onPress={() => router.push(`/player/${m.id}/card`)} style={({ pressed }) => pressed && { opacity: 0.8, transform: [{ scale: 0.98 }] }}>
+          <PlayerCard player={playerOf(m)} stats={all} card={cardOf(m.id)} width={Math.min(190, width * 0.45)} />
+        </Pressable>
+        <View style={{ flex: 1, gap: 10 }}>
+          <View>
+            {!own && <Text v="title" numberOfLines={2} adjustsFontSizeToFit>{m.name}</Text>}
+            {m.full_name && (own || m.full_name !== m.name) && <Text v={own ? 'strong' : 'body'} tone={own ? 'text' : 'dim'}>{m.full_name}</Text>}
+            <Text v="small" tone="dim">{joinRoles(m)}{m.is_guest ? '. Ospite' : m.status !== 'active' ? '. Non è più nella lega' : ''}</Text>
+          </View>
+          {m.bio && <Text v="small">{m.bio}</Text>}
+          <View style={{ alignItems: 'flex-start', gap: 8 }}>
+            <Button small kind="secondary" title="Apri la carta" onPress={() => router.push(`/player/${m.id}/card`)} />
+            {!own && m.id !== me.id && <Button testID="compare" small kind="plain" icon="swap" title="Confronta con te" onPress={() => router.push({ pathname: '/compare', params: { a: me.id, b: m.id } })} style={{ paddingHorizontal: 0 }} />}
+          </View>
+        </View>
+      </View>
+
+      {!all ? (
+        <Text tone="dim">{own ? 'I tuoi numeri compaiono dopo la prima partita registrata.' : `${m.name} non ha ancora giocato in questa lega.`}</Text>
+      ) : (
+        <>
+          <OverallNow stats={all} last={lastRated} own={own} />
+          <View style={{ gap: 14 }}>
+            <Segmented value={scope} onChange={setScope} options={[{ value: 'season', label: season ? `Stagione ${season.name}` : 'Stagione' }, { value: 'career', label: 'Carriera' }]} />
+            {s ? <Numbers role={m.primary_role} s={s} /> : <Text tone="dim">Nessuna partita in questa stagione.</Text>}
+          </View>
+        </>
+      )}
+
+      {!history ? (
+        all && <Skeleton height={200} />
+      ) : (
+        <>
+          {ordered.filter((h) => h.overall_after !== null).length > 1 && (
+            <Section title="Andamento">
+              <RatingChart history={ordered} onOpen={(id) => router.push(`/match/${id}`)} />
+            </Section>
+          )}
+          {all && <Trophies id={m.id} stats={all} archive={archive} />}
+          {seasons.length > 1 && <Path history={ordered} seasons={seasons} />}
+          {recent.length > 0 && (
+            <Section title="Partite" right={recent.length > 5 && <Button testID="all-matches" small kind="plain" title={`Tutte e ${recent.length}`} onPress={() => router.push(`/player/${m.id}/matches`)} style={{ paddingHorizontal: 0 }} />}>
+              <Group>{recent.slice(0, 5).map((h) => <HistoryRow key={h.match_id} h={h} />)}</Group>
+            </Section>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+/** L'Overall spiegato: quanto e' affidabile, come si muove, e perche' e' cambiato l'ultima volta. */
+function OverallNow({ stats, last, own }: { stats: Stats; last: HistoryEntry | undefined; own?: boolean }) {
+  const { c } = useTheme();
+  const [open, setOpen] = useState(false);
+  if (stats.overall === null) return <Text tone="dim">{own ? 'Non hai' : 'Non ha'} ancora ricevuto voti: l&apos;Overall nasce dalle pagelle.</Text>;
+  const provisional = isProvisional(stats);
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 14 }}>
+        <Text v="hero" tabular style={{ fontSize: 84, lineHeight: 84 }}>{roundOverall(stats.overall)}</Text>
+        <View style={{ flex: 1, paddingBottom: 9 }}>
+          <Text v="label">{provisional ? 'Overall provvisorio' : 'Overall'}</Text>
+          <Text v="small" tone="dim">
+            {provisional ? `${count(PROVISIONAL_BELOW - stats.rated, 'partita votata', 'partite votate')} e diventa definitivo` : stats.overall_delta !== null && Math.abs(stats.overall_delta) >= 0.05 ? `${fmtSigned(stats.overall_delta)} con l'ultima partita` : 'Fermo dopo l\'ultima partita'}
+          </Text>
+        </View>
+      </View>
+      {stats.form.length > 0 && <View style={{ gap: 6 }}><Form values={stats.form} /><Text v="small" tone="dim">Ultime {stats.form.length} pagelle, media {fmtAvg(stats.form_avg!)}</Text></View>}
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
+        <Text v="smallStrong" tone="accentInk">Come si calcola</Text>
+        <View style={open && { transform: [{ rotate: '180deg' }] }}><Icon name="down" size={16} color={c.accentInk} /></View>
+      </Pressable>
+      {open && (
+        <View style={{ gap: 8 }}>
+          {last && last.overall_after !== null && <Text v="strong">{own ? '' : 'Ultima partita: '}{explainOverall(last.rating, last.overall_before, last.overall_after).replace('tuo', own ? 'tuo' : 'suo')}</Text>}
+          <Text tone="dim">È la media dei voti ricevuti, moltiplicata per dieci: chi viaggia sul 7 vale 70. Le partite recenti pesano di più, e dopo dodici partite un voto conta la metà.</Text>
+          <Text tone="dim">Gol e assist non lo cambiano: contano solo i voti di chi era in campo, così un portiere cresce quanto un attaccante.</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function Numbers({ role, s }: { role: Member['primary_role']; s: Stats }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <StatTable
+        stats={[
+          { label: 'Presenze', value: String(s.played) },
+          { label: 'Media voto', value: s.avg_rating !== null ? fmtFixed(s.avg_rating) : '–' },
+          { label: 'MVP', value: String(s.mvps) },
+          { label: 'Gol', value: String(s.goals) },
+          { label: 'Assist', value: String(s.assists) },
+          { label: 'Gol + assist', value: String(s.goals + s.assists) },
+          { label: 'Vinte', value: String(s.wins) },
+          { label: 'Pareggiate', value: String(s.draws) },
+          { label: 'Perse', value: String(s.losses) },
+        ]}
+      />
+      <Group>
+        {roleHighlights(role, s).map((h) => <Row key={h.label} title={h.label} value={h.value} />)}
+        {s.own_goals > 0 && <Row title="Autogol" value={String(s.own_goals)} />}
+      </Group>
+    </View>
+  );
+}
+
+function Trophies({ id, stats, archive }: { id: string; stats: Stats; archive: ReturnType<typeof useLeagueData>['archive'] }) {
+  const { c } = useTheme();
+  const awards = archive.flatMap((a) => awardsOf(a.awards, id).map((kind) => ({ kind, season: a.season })));
+  const best = new Map(milestonesReached(stats).map((m) => [m.kind, m]));
+  const next = nextMilestone(stats);
+  if (!awards.length && !best.size && !next) return null;
+  return (
+    <Section title="Bacheca">
+      <Group>
+        {awards.map((a) => <Row key={`${a.season.id}${a.kind}`} left={<Icon name="trophy" size={22} color={c.accentInk} />} title={AWARD_NAME[a.kind]} subtitle={`Stagione ${a.season.name}`} onPress={() => router.push(`/season/${a.season.id}`)} />)}
+        {[...best.values()].map((m) => <Row key={m.kind} left={<Icon name="medal" size={22} color={c.text} />} title={`${m.value} ${MILESTONE_LABEL[m.kind]}`} subtitle={`Ora a quota ${stats[m.kind]}`} />)}
+        {next && <Row left={<Icon name="flag" size={22} color={c.faint} />} title={`${next.value} ${MILESTONE_LABEL[next.kind]}`} subtitle={`${next.missing === 1 ? 'Manca' : 'Mancano'} ${next.missing}`} />}
+      </Group>
+    </Section>
+  );
+}
+
+/** Una riga per stagione: il percorso negli anni. */
+function Path({ history, seasons }: { history: HistoryEntry[]; seasons: Season[] }) {
+  const rows = seasons.flatMap((season) => {
+    const list = history.filter((h) => h.season_id === season.id);
+    if (!list.length) return [];
+    const rated = list.filter((h) => h.rating !== null);
+    const end = [...rated].reverse().find((h) => h.overall_after !== null)?.overall_after;
+    return [{
+      season,
+      end,
+      text: `${count(list.length, 'partita', 'partite')}, ${list.reduce((a, h) => a + h.goals, 0)} gol, ${list.reduce((a, h) => a + h.assists, 0)} assist${rated.length ? `, media ${fmtAvg(rated.reduce((a, h) => a + h.rating!, 0) / rated.length)}` : ''}`,
+    }];
+  });
+  if (rows.length < 2) return null;
+  return (
+    <Section title="Stagione per stagione">
+      <Group>{rows.map((r) => <Row key={r.season.id} title={r.season.name} subtitle={r.text} right={<Text v="heading" tabular>{r.end ? roundOverall(r.end) : '–'}</Text>} onPress={() => router.push(`/season/${r.season.id}`)} />)}</Group>
+      <Text v="small" tone="dim">A destra l&apos;Overall con cui è finita la stagione.</Text>
+    </Section>
+  );
+}

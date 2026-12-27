@@ -1,0 +1,68 @@
+import Constants from 'expo-constants';
+import * as Device from 'expo-device';
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
+import { AsyncStorage } from './storage';
+import { supabase } from './supabase';
+
+const KEY = 'tt.push-token';
+const native = Platform.OS !== 'web';
+
+if (native) {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({ shouldPlaySound: false, shouldSetBadge: false, shouldShowBanner: true, shouldShowList: true }),
+  });
+}
+
+export type PushState = 'granted' | 'denied' | 'undetermined' | 'unavailable';
+
+export async function pushState(): Promise<PushState> {
+  if (!native || !Device.isDevice) return 'unavailable';
+  const p = await Notifications.getPermissionsAsync();
+  return p.granted ? 'granted' : p.canAskAgain ? 'undetermined' : 'denied';
+}
+
+/** Chiede il permesso (se serve) e registra il telefono. */
+export async function enablePush(): Promise<PushState> {
+  if ((await pushState()) === 'unavailable') return 'unavailable';
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync('default', {
+      name: 'Partite e pagelle',
+      importance: Notifications.AndroidImportance.HIGH,
+      lightColor: '#DDF247',
+    });
+  }
+  const { granted, canAskAgain } = await Notifications.requestPermissionsAsync();
+  if (!granted) return canAskAgain ? 'undetermined' : 'denied';
+  await syncPushToken();
+  return 'granted';
+}
+
+/** A ogni avvio: i token possono cambiare. Non chiede mai permessi. */
+export async function syncPushToken() {
+  const projectId: string | undefined = Constants.expoConfig?.extra?.eas?.projectId;
+  if (!projectId || (await pushState()) !== 'granted') return;
+  try {
+    const { data } = await Notifications.getExpoPushTokenAsync({ projectId });
+    const { error } = await supabase.rpc('register_push_token', { p_token: data, p_platform: Platform.OS });
+    if (!error) await AsyncStorage.setItem(KEY, data);
+  } catch (e) {
+    // senza rete o senza credenziali push l'app funziona comunque: si riprova al prossimo avvio
+    console.warn('Registrazione push non riuscita', e);
+  }
+}
+
+export async function unregisterPush() {
+  const token = await AsyncStorage.getItem(KEY);
+  if (!token) return;
+  await supabase.rpc('unregister_push_token', { p_token: token });
+  await AsyncStorage.removeItem(KEY);
+}
+
+/** Percorso da aprire quando si tocca una notifica. */
+export function routeFor(n: { kind?: unknown; match_id?: unknown }): string {
+  if (typeof n.match_id !== 'string') return n.kind === 'season_closed' ? '/league/seasons' : '/';
+  if (n.kind === 'voting_open' || n.kind === 'voting_reminder') return `/match/${n.match_id}/vote`;
+  if (n.kind === 'results_published') return `/match/${n.match_id}/reveal`;
+  return `/match/${n.match_id}`;
+}

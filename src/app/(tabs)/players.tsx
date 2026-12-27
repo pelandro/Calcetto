@@ -1,0 +1,65 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, useWindowDimensions, View } from 'react-native';
+import { PlayerCard } from '@/components/card/PlayerCard';
+import { ROLE_NAME, ROLES, roleOrder } from '@/domain/roles';
+import type { Role } from '@/domain/types';
+import { count } from '@/lib/format';
+import { shareInvite } from '@/state/invite';
+import { useLeagueData } from '@/state/league-data';
+import { useCurrentLeague } from '@/state/session';
+import { Button } from '@/ui/Button';
+import { Chips } from '@/ui/controls';
+import { Skeleton } from '@/ui/feedback';
+import { Screen } from '@/ui/Screen';
+import { Text } from '@/ui/Text';
+
+type Sort = 'overall' | 'role' | 'name';
+
+export default function Players() {
+  const { league } = useCurrentLeague();
+  const { active, career, playerOf, cardOf, loading } = useLeagueData();
+  const { width } = useWindowDimensions();
+  const [sort, setSort] = useState<Sort | Role>('overall');
+
+  const byOverall = (a: string, b: string) => (career.get(b)?.overall ?? -1) - (career.get(a)?.overall ?? -1);
+  const isRole = (ROLES as string[]).includes(sort);
+  const list = active
+    .filter((m) => !isRole || m.primary_role === sort || m.secondary_role === sort)
+    .sort((a, b) =>
+      sort === 'name' ? a.name.localeCompare(b.name, 'it') : sort === 'role' ? roleOrder(a.primary_role) - roleOrder(b.primary_role) || byOverall(a.id, b.id) : byOverall(a.id, b.id) || a.name.localeCompare(b.name, 'it'),
+    );
+
+  const inner = Math.min(width, 640) - 40;
+  const columns = inner > 520 ? 4 : inner > 300 ? 3 : 2;
+  const w = Math.floor((inner - (columns - 1) * 12) / columns);
+
+  return (
+    <Screen
+      refresh
+      title="Giocatori"
+      contentStyle={{ gap: 20 }}
+      actions={<Button testID="invite" small kind="secondary" icon="userPlus" title="Invita" onPress={() => void shareInvite(league.name, league.invite_code)} />}>
+      <Chips
+        value={sort}
+        onChange={setSort}
+        options={[
+          { value: 'overall', label: 'Per Overall' }, { value: 'role', label: 'Per ruolo' }, { value: 'name', label: 'Per nome' },
+          ...ROLES.map((r) => ({ value: r, label: ROLE_NAME[r] })),
+        ]}
+      />
+      {loading ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>{Array.from({ length: 9 }, (_, i) => <Skeleton key={i} height={w * 1.42} width={w} />)}</View>
+      ) : (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+          {list.map((m) => (
+            <Pressable key={m.id} testID={`player-${m.name}`} accessibilityRole="button" onPress={() => router.push(`/player/${m.id}`)} style={({ pressed }) => pressed && { opacity: 0.75, transform: [{ scale: 0.97 }] }}>
+              <PlayerCard compact player={playerOf(m)} stats={career.get(m.id)} card={cardOf(m.id)} width={w} />
+            </Pressable>
+          ))}
+        </View>
+      )}
+      {!loading && <Text v="small" tone="dim">{list.length ? count(list.length, 'giocatore', 'giocatori') : 'Nessuno gioca in questo ruolo.'}</Text>}
+    </Screen>
+  );
+}

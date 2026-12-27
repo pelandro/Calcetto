@@ -1,0 +1,50 @@
+import { Image } from 'expo-image';
+import { StyleSheet, View } from 'react-native';
+import type { Member } from '@/domain/types';
+import { useLeagueData } from '@/state/league-data';
+import { font, useTheme } from '@/theme';
+import { Text } from './Text';
+
+export function AvatarView({ name, url, cacheKey, size, ring }: { name: string; url?: string; cacheKey?: string | null; size: number; ring?: string }) {
+  const { c } = useTheme();
+  return (
+    <View
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+      style={[styles.box, { width: size, height: size, borderRadius: size / 2, backgroundColor: c.raised }, ring ? { borderWidth: 2, borderColor: ring } : null]}>
+      {url ? (
+        <Image source={{ uri: url, cacheKey: cacheKey ?? undefined }} contentFit="cover" contentPosition="top" transition={120} style={StyleSheet.absoluteFill} />
+      ) : (
+        <Text allowFontScaling={false} style={{ fontFamily: font.display, fontSize: size * 0.5, lineHeight: size * 0.62 }}>{name.charAt(0).toUpperCase()}</Text>
+      )}
+    </View>
+  );
+}
+
+export function Avatar({ member, size = 40, ring }: { member: Member | undefined; size?: number; ring?: string }) {
+  const { avatarUrl } = useLeagueData();
+  return <AvatarView name={member?.name ?? '?'} url={avatarUrl(member)} cacheKey={member?.avatar_path} size={size} ring={ring} />;
+}
+
+/** Facce sovrapposte, con il conto di chi non ci sta. */
+export function AvatarStack({ members, max = 7, size = 32 }: { members: (Member | undefined)[]; max?: number; size?: number }) {
+  const { c } = useTheme();
+  const shown = members.slice(0, members.length > max ? max - 1 : max);
+  const rest = members.length - shown.length;
+  return (
+    <View style={{ flexDirection: 'row' }}>
+      {shown.map((m, i) => (
+        <View key={m?.id ?? i} style={{ marginLeft: i ? -size * 0.26 : 0, borderRadius: size, borderWidth: 2, borderColor: c.surface }}>
+          <Avatar member={m} size={size} />
+        </View>
+      ))}
+      {rest > 0 && (
+        <View style={[styles.box, { marginLeft: -size * 0.26, width: size + 4, height: size + 4, borderRadius: size, backgroundColor: c.raised, borderWidth: 2, borderColor: c.surface }]}>
+          <Text v="tiny" allowFontScaling={false}>+{rest}</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({ box: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' } });

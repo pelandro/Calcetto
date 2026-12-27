@@ -1,0 +1,198 @@
+export type Role = 'POR' | 'DIF' | 'CEN' | 'ATT' | 'JOL';
+export type MemberRole = 'admin' | 'organizer' | 'member';
+export type Side = 'A' | 'B';
+export type Rsvp = 'going' | 'maybe' | 'out';
+export type MatchStatus = 'scheduled' | 'voting' | 'closed' | 'cancelled';
+export type AwardKind =
+  | 'best_player' | 'top_scorer' | 'top_assist' | 'most_mvp' | 'most_present' | 'most_consistent' | 'best_keeper';
+
+export interface Profile {
+  id: string;
+  full_name: string;
+  nickname: string | null;
+  avatar_path: string | null;
+  jersey_number: number | null;
+  primary_role: Role | null;
+  secondary_role: Role | null;
+  bio: string | null;
+  onboarded_at: string | null;
+}
+
+export interface League {
+  id: string;
+  name: string;
+  invite_code: string;
+  timezone: string;
+  ranking_min_matches: number;
+  voting_hours: number;
+  voting_min_hours: number;
+  min_ballots: number;
+}
+
+export interface Member {
+  id: string;
+  league_id: string;
+  user_id: string | null;
+  role: MemberRole;
+  status: 'active' | 'left' | 'removed';
+  joined_at: string;
+  is_guest: boolean;
+  name: string;
+  full_name: string | null;
+  avatar_path: string | null;
+  jersey_number: number | null;
+  primary_role: Role;
+  secondary_role: Role | null;
+  bio: string | null;
+}
+
+export interface Season {
+  id: string;
+  league_id: string;
+  name: string;
+  status: 'active' | 'archived';
+  started_at: string;
+  ended_at: string | null;
+}
+
+export interface Match {
+  id: string;
+  league_id: string;
+  season_id: string;
+  series_id: string | null;
+  starts_at: string;
+  duration_min: number;
+  venue: string;
+  address: string | null;
+  max_players: number;
+  notes: string | null;
+  status: MatchStatus;
+  cancel_reason: string | null;
+  team_a_name: string;
+  team_b_name: string;
+  score_a: number | null;
+  score_b: number | null;
+  voting_opened_at: string | null;
+  voting_closes_at: string | null;
+  voting_closed_at: string | null;
+  version: number;
+}
+
+export interface RosterEntry {
+  match_id: string;
+  member_id: string;
+  response: Rsvp | null;
+  team: Side | null;
+  played_role: Role | null;
+  played: boolean;
+  slot: number | null;
+  in_squad: boolean;
+  waitlisted: boolean;
+}
+
+export interface Goal {
+  match_id: string;
+  seq: number;
+  team: Side;
+  scorer_id: string;
+  assist_id: string | null;
+  own_goal: boolean;
+}
+
+export interface Rating {
+  match_id: string;
+  member_id: string;
+  rating: number | null;
+  votes_count: number;
+  rank: number | null;
+  is_mvp: boolean;
+  overall_before: number | null;
+  overall_after: number | null;
+}
+
+export interface VotingStatus {
+  member_id: string;
+  can_vote: boolean;
+  done: boolean;
+  i_must_vote: boolean;
+}
+
+export interface RoleStats {
+  played: number;
+  wins: number;
+  clean_sheets: number;
+  conceded: number;
+  rated: number;
+  avg_rating: number | null;
+}
+
+export interface Stats {
+  member_id: string;
+  played: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  goals: number;
+  assists: number;
+  own_goals: number;
+  mvps: number;
+  rated: number;
+  avg_rating: number | null;
+  last_rating: number | null;
+  form_avg: number | null;
+  form: number[];
+  rating_stddev: number | null;
+  overall: number | null;
+  overall_delta: number | null;
+  clean_sheets: number;
+  conceded: number;
+  roles: Partial<Record<Role, RoleStats>>;
+}
+
+export interface HistoryEntry {
+  match_id: string;
+  season_id: string;
+  starts_at: string;
+  venue: string;
+  team: Side;
+  played_role: Role;
+  team_a_name: string;
+  team_b_name: string;
+  score_a: number;
+  score_b: number;
+  status: MatchStatus;
+  goals: number;
+  assists: number;
+  rating: number | null;
+  votes_count: number | null;
+  rank: number | null;
+  is_mvp: boolean;
+  overall_before: number | null;
+  overall_after: number | null;
+}
+
+export interface Award {
+  kind: AwardKind;
+  member_id: string;
+  value: number;
+}
+
+export interface AuditEntry {
+  id: number;
+  match_id: string | null;
+  actor_id: string | null;
+  action: string;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface AppNotification {
+  id: string;
+  league_id: string | null;
+  match_id: string | null;
+  kind: string;
+  title: string;
+  body: string;
+  created_at: string;
+  read_at: string | null;
+}

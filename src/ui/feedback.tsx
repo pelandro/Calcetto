@@ -1,0 +1,102 @@
+import { onlineManager } from '@tanstack/react-query';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { FadeInUp, FadeOutUp, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { success, warning } from '@/lib/haptics';
+import { radius, useTheme } from '@/theme';
+import { Button } from './Button';
+import { Icon, type IconName } from './icons';
+import { Text } from './Text';
+
+// ---------------------------------------------------------------- toast
+
+type Tone = 'ok' | 'error';
+const ToastCtx = createContext<(message: string, tone?: Tone) => void>(() => {});
+export const useToast = () => useContext(ToastCtx);
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
+  const [toast, setToast] = useState<{ id: number; message: string; tone: Tone } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const show = useCallback((message: string, tone: Tone = 'ok') => {
+    if (tone === 'ok') success();
+    else warning();
+    AccessibilityInfo.announceForAccessibility(message);
+    setToast({ id: Date.now(), message, tone });
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setToast(null), tone === 'ok' ? 2600 : 4800);
+  }, []);
+
+  return (
+    <ToastCtx.Provider value={show}>
+      {children}
+      {toast && (
+        <Animated.View key={toast.id} entering={FadeInUp.duration(180)} exiting={FadeOutUp.duration(160)} style={[styles.toastWrap, { top: insets.top + 8, pointerEvents: 'box-none' }]}>
+          <Pressable
+            testID="toast"
+            onPress={() => setToast(null)}
+            style={[styles.toast, { backgroundColor: toast.tone === 'ok' ? c.accent : c.dangerFill }]}>
+            <Icon name={toast.tone === 'ok' ? 'check' : 'close'} size={18} color={toast.tone === 'ok' ? c.onAccent : '#FFFFFF'} />
+            <Text v="smallStrong" style={{ flexShrink: 1, color: toast.tone === 'ok' ? c.onAccent : '#FFFFFF' }}>{toast.message}</Text>
+          </Pressable>
+        </Animated.View>
+      )}
+    </ToastCtx.Provider>
+  );
+}
+
+// ---------------------------------------------------------------- stati
+
+export const useOnline = () => useSyncExternalStore((cb) => onlineManager.subscribe(cb), () => onlineManager.isOnline(), () => true);
+
+export function OfflineBanner() {
+  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
+  if (useOnline()) return null;
+  return (
+    <View accessibilityLiveRegion="polite" style={[styles.offline, { backgroundColor: c.raised, paddingTop: insets.top + 6 }]}>
+      <Icon name="offline" size={16} color={c.text} />
+      <Text v="smallStrong">Sei offline. Vedi gli ultimi dati salvati.</Text>
+    </View>
+  );
+}
+
+export function Empty({ icon, title, body, action, onAction }: { icon: IconName; title: string; body: string; action?: string; onAction?: () => void }) {
+  const { c } = useTheme();
+  return (
+    <View style={[styles.empty, { borderColor: c.chalkStrong }]}>
+      <Icon name={icon} size={26} color={c.dim} />
+      <View style={{ gap: 4 }}>
+        <Text v="label">{title}</Text>
+        <Text v="small" tone="dim">{body}</Text>
+      </View>
+      {action && onAction && <Button small title={action} onPress={onAction} style={{ alignSelf: 'flex-start' }} />}
+    </View>
+  );
+}
+
+export function LoadError({ onRetry }: { onRetry: () => void }) {
+  return <Empty icon="offline" title="Non riesco a caricare" body="Controlla la connessione e riprova." action="Riprova" onAction={onRetry} />;
+}
+
+/** Segnaposto con l'ingombro del contenuto che sta arrivando. */
+export function Skeleton({ height, width = '100%', round }: { height: number; width?: number | `${number}%`; round?: boolean }) {
+  const { c } = useTheme();
+  const still = useReducedMotion();
+  const o = useSharedValue(1);
+  useEffect(() => {
+    if (!still) o.value = withRepeat(withTiming(0.45, { duration: 800 }), -1, true);
+  }, [o, still]);
+  const style = useAnimatedStyle(() => ({ opacity: o.value }));
+  return <Animated.View accessibilityLabel="Caricamento" style={[{ height, width, borderRadius: round ? height / 2 : radius.surface, backgroundColor: c.surface }, style]} />;
+}
+
+const styles = StyleSheet.create({
+  toastWrap: { position: 'absolute', left: 16, right: 16, alignItems: 'center', zIndex: 50 },
+  toast: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radius.control, maxWidth: 480 },
+  offline: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingBottom: 8 },
+  empty: { borderWidth: 1.5, borderStyle: 'dashed', borderRadius: radius.surface, padding: 20, gap: 14 },
+});
