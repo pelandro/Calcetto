@@ -1,0 +1,165 @@
+import { afterAll, describe, expect, it } from 'vitest';
+import { db, getMatch, inHours, makeLeague, makeMatch, newClient, ok, password, playMatch, refused, saveResult, signUp, sql } from './helpers';
+
+afterAll(() => db.end());
+
+describe('overall, statistiche e stagioni', () => {
+  it('calcola l\'Overall come da formula, in ordine di data, anche inserendo partite in ritardo', async () => {
+    const { admin, players, leagueId } = await makeLeague(4);
+    const [a] = players;
+    const votes = [8, 5, 7];
+    const hoursAgo = [100, 10, 50]; // la seconda registrata e' in realta' l'ultima
+    for (let i = 0; i < 3; i++)
+      await playMatch(admin, leagueId, players.slice(0, 2), players.slice(2), [1, 0], (t) => (t === a ? votes[i] : 6), [], hoursAgo[i]);
+    const h = await ok<any[]>(a.api.rpc('get_member_history', { p_member: a.memberId }));
+    expect(h.map((x) => x.rating)).toEqual([8, 7, 5]);
+    const d = 0.5 ** (1 / 12);
+    const expected = (xs: number[]) => {
+      const w = xs.map((_, i) => d ** (xs.length - 1 - i));
+      return 10 * (xs.reduce((s, x, i) => s + x * w[i], 0) / w.reduce((s, x) => s + x, 0));
+    };
+    expect(h[0].overall_before).toBeNull();
+    [[8], [8, 7], [8, 7, 5]].forEach((xs, i) => expect(h[i].overall_after).toBeCloseTo(expected(xs), 1));
+    expect(h[2].overall_before).toBe(h[1].overall_after);
+    const [s] = (await ok<any[]>(a.api.rpc('get_league_stats', { p_league: leagueId }))).filter((x) => x.member_id === a.memberId);
+    expect(s).toMatchObject({ played: 3, rated: 3, last_rating: 5, form_avg: 6.67, form: [8, 7, 5], wins: 3, overall: h[2].overall_after });
+  });
+
+  it('chi non ha giocato non ha statistiche ne\' Overall inventati', async () => {
+    const { admin, leagueId } = await makeLeague(2);
+    expect(await ok(admin.api.rpc('get_league_stats', { p_league: leagueId }))).toEqual([]);
+  });
+
+  it('cambiare ruolo non riscrive il passato', async () => {
+    const { admin, players, leagueId } = await makeLeague(4);
+    const [a] = players;
+    await ok(a.api.from('profiles').update({ primary_role: 'POR' }).eq('id', a.userId));
+    await playMatch(admin, leagueId, players.slice(0, 2), players.slice(2), [1, 0], () => 7, [], 20);
+    await ok(a.api.from('profiles').update({ primary_role: 'ATT' }).eq('id', a.userId));
+    await playMatch(admin, leagueId, players.slice(0, 2), players.slice(2), [1, 2], () => 6, [], 10);
+    const s = (await ok<any[]>(a.api.rpc('get_league_stats', { p_league: leagueId }))).find((x) => x.member_id === a.memberId);
+    expect(s.roles.POR).toMatchObject({ played: 1, clean_sheets: 1, avg_rating: 7, wins: 1 });
+    expect(s.roles.ATT).toMatchObject({ played: 1, clean_sheets: 0, conceded: 2, avg_rating: 6 });
+  });
+
+  it('chiude la stagione, assegna i premi, azzera la nuova e conserva la carriera', async () => {
+    const { admin, players, leagueId, seasonId } = await makeLeague(4, { ranking_min_matches: 1 });
+    const [a, b, c] = players;
+    const g = (p: any, x: any = null) => ({ team: 'A', scorer_id: p.memberId, assist_id: x?.memberId ?? null, own_goal: false });
+    const id = await playMatch(admin, leagueId, [a, b], [c, players[3]], [3, 0], (t) => (t === a ? 8 : 6), [g(a, b), g(a), g(b)]);
+    const future = await makeMatch(admin, leagueId, { p_starts_at: inHours(30) });
+    const open = await makeMatch(admin, leagueId);
+    await ok(saveResult(admin, open, [a, b], [c], [0, 0]) as any);
+    expect(await refused(admin.api.rpc('close_season', { p_season: seasonId, p_new_name: '2027/28' }))).toBe('voting_open');
+    await ok(admin.api.rpc('cancel_match', { p_match: open, p_reason: 'errore' }));
+
+    const next = await ok<string>(admin.api.rpc('close_season', { p_season: seasonId, p_new_name: '2027/28' }));
+    const awards = await ok<any[]>(b.api.rpc('get_season_awards', { p_season: seasonId }));
+    const who = (k: string) => awards.filter((x) => x.kind === k).map((x) => x.member_id);
+    expect(who('best_player')).toEqual([a.memberId]);
+    expect(who('top_scorer')).toEqual([a.memberId]);
+    expect(who('top_assist')).toEqual([b.memberId]);
+    expect(who('most_present')).toHaveLength(4);
+    expect(who('best_keeper')).toEqual([]);
+    expect((await getMatch(admin, future)).season_id).toBe(next);
+    expect(await ok(admin.api.rpc('get_league_stats', { p_league: leagueId, p_season: next }))).toEqual([]);
+    const career = await ok<any[]>(admin.api.rpc('get_league_stats', { p_league: leagueId }));
+    expect(career.find((s) => s.member_id === a.memberId)).toMatchObject({ goals: 2, mvps: 1 });
+
+    // un errore scoperto a stagione archiviata si corregge e i premi seguono
+    await ok(saveResult(admin, id, [a, b], [c, players[3]], [3, 0], [g(b), g(b), g(b)]) as any);
+    const fixed = await ok<any[]>(b.api.rpc('get_season_awards', { p_season: seasonId }));
+    expect(fixed.filter((x) => x.kind === 'top_scorer').map((x) => x.member_id)).toEqual([b.memberId]);
+    expect(await refused(admin.api.rpc('close_season', { p_season: seasonId, p_new_name: 'x' }))).toBe('already_closed');
+  });
+
+  it('annullare una partita votata la toglie da statistiche e Overall; ripristinarla la rimette', async () => {
+    const { admin, players, leagueId } = await makeLeague(4);
+    const id = await playMatch(admin, leagueId, players.slice(0, 2), players.slice(2), [1, 0], () => 7);
+    await ok(admin.api.rpc('cancel_match', { p_match: id, p_reason: 'doppione' }));
+    expect(await ok(admin.api.rpc('get_league_stats', { p_league: leagueId }))).toEqual([]);
+    await ok(admin.api.rpc('restore_match', { p_match: id }));
+    expect((await ok<any[]>(admin.api.rpc('get_league_stats', { p_league: leagueId })))[0]).toMatchObject({ overall: 70, rated: 1 });
+  });
+});
+
+describe('sincronizzazione e notifiche', () => {
+  it('avvisa in tempo reale gli altri telefoni della lega, e solo quelli', async () => {
+    const { admin, players: [, b], leagueId } = await makeLeague(2);
+    const stranger = await signUp('Spia');
+    const heard: string[] = [];
+    const listen = (p: any, name: string) => new Promise<string>((resolve) => {
+      p.api.channel(`league:${leagueId}`, { config: { private: true } })
+        .on('broadcast', { event: 'changed' }, () => heard.push(name))
+        .subscribe((s: string) => { if (s !== 'CLOSED') resolve(s); });
+    });
+    for (const p of [b, stranger]) await p.api.realtime.setAuth((await p.api.auth.getSession()).data.session!.access_token);
+    expect(await listen(b, 'amico')).toBe('SUBSCRIBED');
+    expect(await listen(stranger, 'spia')).not.toBe('SUBSCRIBED');
+    await makeMatch(admin, leagueId, { p_starts_at: inHours(9) });
+    for (let i = 0; i < 40 && !heard.length; i++) await new Promise((r) => setTimeout(r, 100));
+    expect(heard).toEqual(['amico']);
+    await b.api.removeAllChannels(); await stranger.api.removeAllChannels();
+  });
+
+  it('crea le notifiche giuste, rispetta le preferenze e non ripete i promemoria', async () => {
+    const { admin, players: [, b, c], leagueId } = await makeLeague(3);
+    for (const p of [b, c]) await ok(p.api.rpc('register_push_token', { p_token: `ExponentPushToken[${p.userId}]`, p_platform: 'ios' }));
+    await ok(c.api.from('notification_prefs').update({ match_new: false }).eq('user_id', c.userId));
+    const id = await makeMatch(admin, leagueId, { p_starts_at: inHours(20) });
+    const push = async (p: any) => (await sql('select push_state from public.notifications where user_id = $1 and match_id = $2 and kind = $3', [p.userId, id, 'match_created'])).map((r) => r.push_state);
+    expect(await push(b)).toEqual(['pending']);
+    expect(await push(c)).toEqual(['skipped']); // resta nella casella, ma non suona
+    expect(await push(admin)).toEqual([]); // chi crea non si avvisa da solo
+
+    await ok(b.api.rpc('respond_to_match', { p_match: id, p_response: 'going' }));
+    await sql(`update public.matches set created_at = now() - interval '1 day' where id = $1`, [id]);
+    await sql('select private.run_jobs()'); await sql('select private.run_jobs()');
+    const reminded = async (p: any, kind: string) => ok<any[]>(p.api.from('notifications').select('title').eq('kind', kind));
+    expect(await reminded(b, 'rsvp_reminder')).toHaveLength(0);
+    expect(await reminded(c, 'rsvp_reminder')).toHaveLength(1);
+    await sql(`update public.matches set starts_at = now() + interval '2 hours' where id = $1`, [id]);
+    await sql('select private.run_jobs()'); await sql('select private.run_jobs()');
+    expect(await reminded(b, 'match_reminder')).toHaveLength(1);
+    expect(await reminded(c, 'match_reminder')).toHaveLength(0);
+    // nessuno legge le notifiche altrui
+    expect((await ok<any[]>(c.api.from('notifications').select('user_id'))).every((n) => n.user_id === c.userId)).toBe(true);
+    await sql(`update public.notifications set push_state = 'skipped' where push_state = 'pending'`);
+  });
+
+  it('sollecita solo chi non ha votato', async () => {
+    const { admin, players, leagueId } = await makeLeague(4);
+    const id = await makeMatch(admin, leagueId);
+    await ok(saveResult(admin, id, players.slice(0, 2), players.slice(2), [1, 0]) as any);
+    await ok(players[1].api.rpc('submit_ballot', { p_match: id, p_request: crypto.randomUUID(), p_votes: players.filter((p) => p !== players[1]).map((p) => ({ member_id: p.memberId, score: 7 })) }));
+    await sql(`update public.matches set voting_closes_at = now() + interval '3 hours' where id = $1`, [id]);
+    await sql('select private.run_jobs()'); await sql('select private.run_jobs()');
+    const n = await sql(`select user_id from public.notifications where match_id = $1 and kind = 'voting_reminder'`, [id]);
+    expect(n.map((x) => x.user_id).sort()).toEqual([players[0], players[2], players[3]].map((p) => p.userId).sort());
+  });
+
+  it('gestisce l\'esito delle push: elimina i telefoni spariti e ritenta gli errori di rete', async () => {
+    const p = await signUp('Push');
+    const token = `ExponentPushToken[x-${p.userId}]`;
+    await ok(p.api.rpc('register_push_token', { p_token: token, p_platform: 'android' }));
+    const [n] = await sql(`insert into public.notifications (user_id, kind, title, body, push_state, push_attempts) values ($1,'match_created','t','b','sent',1) returning id`, [p.userId]);
+    const respond = async (req: number, status: number | null, body: unknown) => {
+      await sql(`insert into private.push_batches (request_id, kind, tokens, notification_ids) values ($1,'send',$2,$3)`, [req, [token], [n.id]]);
+      await sql('insert into net._http_response (id, status_code, content) values ($1,$2,$3)', [req, status, JSON.stringify(body)]);
+      await sql('select private.collect_push_results()');
+    };
+    const base = 900_000_000 + Math.floor(Math.random() * 1e8);
+    await respond(base, 503, {});
+    expect((await sql('select push_state from public.notifications where id = $1', [n.id]))[0].push_state).toMatch(/pending|sent/);
+    await respond(base + 1, 200, { data: [{ status: 'error', details: { error: 'DeviceNotRegistered' } }] });
+    expect(await sql('select 1 from public.push_tokens where token = $1', [token])).toEqual([]);
+  });
+
+  it('la sessione resta valida sullo stesso account da due dispositivi', async () => {
+    const { players: [a], leagueId } = await makeLeague(1);
+    const second = newClient();
+    await ok(second.auth.signInWithPassword({ email: a.email, password }) as any);
+    const id = await makeMatch(a, leagueId, { p_starts_at: inHours(9) });
+    expect((await ok<any>(second.from('matches').select().eq('id', id).single())).venue).toBe('Campo Test');
+  });
+});
