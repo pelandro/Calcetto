@@ -44,7 +44,14 @@ Solo chi ha giocato vota, tutti tranne se stesso, una scheda completa, da 4 a 10
 
 Se una correzione toglie dal campo un giocatore, i voti che ha **ricevuto** smettono di contare e tornano se lo si rimette. Quelli che ha **dato** restano: cancellarli farebbe muovere le medie degli altri e si capirebbe che cosa aveva scritto. Chi viene aggiunto a pagelle già uscite resta «senza voto» finché non si riapre la votazione.
 
-**Anonimato.** Nessuno può leggere la tabella dei voti, neppure chi amministra la lega dall'app. Si vede chi ha votato, non cosa. Due limiti onesti: chi possiede il progetto Supabase può vedere i voti dal pannello; se una votazione viene riaperta e arriva una sola scheda nuova, confrontando le medie prima e dopo si può intuire quel voto.
+**Chi legge i voti.** La tabella dei voti non è leggibile da nessuno: si passa da `get_match_votes`, che risponde solo a pagelle uscite. In Gestione lega si sceglie fra due regole:
+
+- **Anonimi** (all'inizio): i giocatori vedono le medie, solo gli admin vedono chi ha dato quale voto. Il vice no.
+- **Palesi**: a pagelle uscite lo vede tutta la lega.
+
+A votazione aperta non lo vede nessuno, nemmeno gli admin: di solito votano anche loro. La regola si fissa quando si apre la votazione, è scritta accanto al pulsante che invia i voti, e ogni cambio resta nel registro. Ogni scheda ricorda che cosa è stato promesso a chi l'ha inviata (`ballots.visibility`): quelle arrivate prima di questa regola, o da una versione dell'app che prometteva il segreto, non le vede nessuno.
+
+Limiti onesti: chi possiede il progetto Supabase può vedere i voti dal pannello; se una votazione viene riaperta e arriva una sola scheda nuova, confrontando le medie prima e dopo si può intuire quel voto; se in una partita resta segreta una sola scheda, un admin può ricavarla per differenza dalla media.
 
 ## Ospiti che si iscrivono
 
@@ -53,7 +60,7 @@ Con il codice personale l'ospite diventa titolare del proprio profilo. Se si era
 ## Sicurezza
 
 - Row Level Security su tutte le tabelle: si vede solo ciò che appartiene alle proprie leghe.
-- Tre ruoli: giocatore, organizzatore (partite, squadre, risultati), amministratore (membri, stagioni, votazioni). Una lega non resta mai senza amministratore.
+- Quattro ruoli, assegnati dagli admin: giocatore; organizzatore (partite, squadre, risultati); vice admin (in più giocatori, inviti, stagioni, votazioni); admin (in più ruoli, regole, lettura dei voti, eliminazione della lega). Un vice non può rimuovere un admin né un altro vice. Una lega non resta mai senza admin.
 - Nell'app c'è solo la chiave pubblica. La sessione sta nel portachiavi del telefono.
 - Le foto sono in un archivio privato, visibili ai compagni tramite indirizzi temporanei.
 - Eliminando l'account spariscono profilo, foto, accesso e dispositivi. Le partite restano agli altri con il nome «Ex giocatore».

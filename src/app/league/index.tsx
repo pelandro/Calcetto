@@ -4,36 +4,35 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Ticket } from '@/components/Ticket';
 import { api, useAction } from '@/data/actions';
-import type { Member, MemberRole } from '@/domain/types';
+import { canEditMember, MEMBER_ROLES, ROLE_LABEL } from '@/domain/permissions';
+import type { Member, VoteVisibility } from '@/domain/types';
 import { count, formatCode } from '@/lib/format';
 import { shareInvite } from '@/state/invite';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { Avatar } from '@/ui/Avatar';
 import { Button, IconButton } from '@/ui/Button';
-import { Stepper } from '@/ui/controls';
+import { Segmented, Stepper } from '@/ui/controls';
 import { confirm } from '@/ui/dialog';
-import { Field } from '@/ui/Field';
+import { Field, Labeled } from '@/ui/Field';
 import { useToast } from '@/ui/feedback';
 import { Group, Row, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 
-export const MEMBER_ROLE: Record<MemberRole, string> = { admin: 'Amministra', organizer: 'Organizza', member: 'Gioca' };
-
 export default function LeagueSettings() {
-  const { league, me, isAdmin, canManage } = useCurrentLeague();
+  const { league, me, isAdmin, canGovern, canManage } = useCurrentLeague();
   const { active, members, seasons, season } = useLeagueData();
   const toast = useToast();
   const onError = (e: Error) => toast(e.message, 'error');
   const regenerate = useAction(() => api.regenerateCode(league.id), { leagueId: league.id, onSuccess: () => toast('Codice nuovo pronto'), onError });
   const leave = useAction(() => api.leaveLeague(league.id), { leagueId: league.id, onSuccess: () => { toast('Hai lasciato la lega'); router.dismissTo('/'); }, onError });
 
-  const order: MemberRole[] = ['admin', 'organizer', 'member'];
-  const people = active.filter((m) => !m.is_guest).sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role) || a.name.localeCompare(b.name, 'it'));
+  const rank = (m: Member) => MEMBER_ROLES.findIndex((r) => r.role === m.role);
+  const people = active.filter((m) => !m.is_guest).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'it'));
   const guests = active.filter((m) => m.is_guest);
   const removed = members.filter((m) => m.status === 'removed');
-  const open = (m: Member) => (m.id === me.id || (!isAdmin && !(canManage && m.is_guest)) ? router.push(`/player/${m.id}`) : router.push({ pathname: '/league/member', params: { id: m.id } }));
+  const open = (m: Member) => (m.id === me.id || !canEditMember(me.role, m) ? router.push(`/player/${m.id}`) : router.push({ pathname: '/league/member', params: { id: m.id } }));
 
   return (
     <Screen refresh>
@@ -47,7 +46,7 @@ export default function LeagueSettings() {
             </View>
           </View>
           <Button testID="share-invite" icon="share" title="Invita nel gruppo" onPress={() => void shareInvite(league.name, league.invite_code)} />
-          {isAdmin && (
+          {canGovern && (
             <Button small kind="plain" style={{ marginVertical: -8 }} title="Cambia codice" busy={regenerate.busy} onPress={() => confirm('Cambiare il codice?', 'Quello vecchio smette di funzionare. Chi è già dentro resta dentro.', 'Cambia codice', () => regenerate.run())} />
           )}
         </View>
@@ -55,9 +54,9 @@ export default function LeagueSettings() {
 
       <Section title="Giocatori" right={<Text v="small" tone="dim">{count(people.length, 'iscritto', 'iscritti')}</Text>}>
         <Group>
-          {people.map((m) => <Row key={m.id} testID={`member-${m.name}`} left={<Avatar member={m} size={38} />} title={m.id === me.id ? `${m.name} (tu)` : m.name} value={m.role === 'member' ? undefined : MEMBER_ROLE[m.role]} onPress={() => open(m)} />)}
+          {people.map((m) => <Row key={m.id} testID={`member-${m.name}`} left={<Avatar member={m} size={38} />} title={m.id === me.id ? `${m.name} (tu)` : m.name} value={m.role === 'member' ? undefined : ROLE_LABEL[m.role]} onPress={() => open(m)} />)}
         </Group>
-        {isAdmin && <Text v="small" tone="dim">Chi organizza crea partite, squadre e risultati. Chi amministra può anche gestire giocatori, stagioni e votazioni.</Text>}
+        {isAdmin && <Text v="small" tone="dim">Tocca un nome per cambiare il ruolo o togliere qualcuno dalla lega.</Text>}
       </Section>
 
       <Section title="Ospiti">
@@ -69,7 +68,7 @@ export default function LeagueSettings() {
         )}
       </Section>
 
-      {isAdmin && removed.length > 0 && (
+      {canGovern && removed.length > 0 && (
         <Section title="Rimossi">
           <Group>{removed.map((m) => <Row key={m.id} left={<Avatar member={m} size={38} />} title={m.name} onPress={() => open(m)} />)}</Group>
         </Section>
@@ -95,8 +94,9 @@ function Rules() {
   const [min, setMin] = useState(league.ranking_min_matches);
   const [hours, setHours] = useState(league.voting_hours);
   const [early, setEarly] = useState(league.voting_min_hours);
-  const dirty = name.trim() !== league.name || min !== league.ranking_min_matches || hours !== league.voting_hours || early !== league.voting_min_hours;
-  const save = useAction(() => api.updateLeague(league.id, { name: name.trim(), ranking_min_matches: min, voting_hours: hours, voting_min_hours: Math.min(early, hours) }), {
+  const [votes, setVotes] = useState<VoteVisibility>(league.vote_visibility ?? 'admins');
+  const dirty = name.trim() !== league.name || min !== league.ranking_min_matches || hours !== league.voting_hours || early !== league.voting_min_hours || votes !== (league.vote_visibility ?? 'admins');
+  const save = useAction(() => api.updateLeague(league.id, { name: name.trim(), ranking_min_matches: min, voting_hours: hours, voting_min_hours: Math.min(early, hours), vote_visibility: votes }), {
     leagueId: league.id, onSuccess: () => toast('Regole salvate'), onError: (e) => toast(e.message, 'error'),
   });
   const line = (title: string, body: string, control: React.ReactNode) => (
@@ -116,6 +116,11 @@ function Rules() {
         {line('Durata della votazione', 'Poi si pubblica da sola. Vale dalle prossime partite.', <Stepper label="Durata della votazione" value={hours} min={6} max={168} step={6} format={(v) => `${v} h`} onChange={setHours} />)}
         {line('Chiusura a mano', 'Prima di quanto tempo nessuno può chiudere la votazione.', <Stepper label="Attesa minima" value={early} min={0} max={hours} step={6} format={(v) => `${v} h`} onChange={setEarly} />)}
       </Group>
+      <Labeled
+        label="Voti delle pagelle"
+        hint={`${votes === 'everyone' ? 'A pagelle uscite tutti vedono chi ha dato quale voto.' : 'I giocatori vedono solo le medie. Chi ha dato quale voto lo vedono solo gli admin.'} Vale dalle prossime partite, e chi vota lo legge prima di inviare.`}>
+        <Segmented value={votes} onChange={setVotes} options={[{ value: 'admins', label: 'Anonimi' }, { value: 'everyone', label: 'Palesi' }]} />
+      </Labeled>
       {dirty && <Button testID="save-rules" title="Salva le regole" busy={save.busy} disabled={name.trim().length < 2} onPress={() => save.run()} />}
     </Section>
   );

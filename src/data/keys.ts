@@ -12,6 +12,7 @@ export const keys = {
   matches: (id: string) => ['league', id, 'matches'] as const,
   upcomingRosters: (id: string) => ['league', id, 'upcoming-rosters'] as const,
   match: (id: string, match: string) => ['league', id, 'match', match] as const,
+  votes: (id: string, match: string) => ['league', id, 'votes', match] as const,
   stats: (id: string, season: string | null) => ['league', id, 'stats', season ?? 'career'] as const,
   history: (id: string, member: string) => ['league', id, 'history', member] as const,
   awards: (id: string, season: string) => ['league', id, 'awards', season] as const,

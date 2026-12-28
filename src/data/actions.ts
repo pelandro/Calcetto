@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient, type QueryClient, type UseMutationOptions } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import type { DraftGoal } from '@/domain/result';
-import type { MemberRole, Role, RosterEntry, Rsvp, Side } from '@/domain/types';
+import type { MemberRole, Role, RosterEntry, Rsvp, Side, VoteVisibility } from '@/domain/types';
 import { type AppError, unwrap } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { keys, keysFor } from './keys';
@@ -30,7 +30,7 @@ export const api = {
   joinLeague: (code: string) => unwrap(rpc('join_league', { p_code: code })),
   leaveLeague: (id: string) => unwrap(rpc('leave_league', { p_league: id })),
   deleteLeague: (id: string, name: string) => unwrap(rpc('delete_league', { p_league: id, p_confirm_name: name })),
-  updateLeague: (id: string, patch: { name?: string; ranking_min_matches?: number; voting_hours?: number; voting_min_hours?: number }) =>
+  updateLeague: (id: string, patch: { name?: string; ranking_min_matches?: number; voting_hours?: number; voting_min_hours?: number; vote_visibility?: VoteVisibility }) =>
     unwrap(supabase.from('leagues').update(patch).eq('id', id)),
   regenerateCode: (id: string) => unwrap(rpc('regenerate_invite_code', { p_league: id })),
   setMemberRole: (id: string, role: MemberRole) => unwrap(rpc('set_member_role', { p_member: id, p_role: role })),
@@ -97,7 +97,8 @@ export function refresh(qc: QueryClient, leagueId?: string, scope?: string, matc
 
 /** onBehalf: risposta segnata da chi organizza per qualcun altro. */
 export interface RsvpVars { leagueId: string; matchId: string; memberId: string; response: Rsvp; onBehalf?: boolean }
-export interface BallotVars { leagueId: string; matchId: string; requestId: string; votes: Record<string, number> }
+/** visibility: cio' che ha letto chi vota. Assente nelle schede rimaste in coda da una versione precedente, che restano segrete. */
+export interface BallotVars { leagueId: string; matchId: string; requestId: string; votes: Record<string, number>; visibility?: VoteVisibility }
 
 export const RSVP = ['rsvp'] as const;
 export const BALLOT = ['ballot'] as const;
@@ -125,6 +126,7 @@ export function registerOfflineMutations(qc: QueryClient) {
       unwrap(rpc('submit_ballot', {
         p_match: v.matchId, p_request: v.requestId,
         p_votes: Object.entries(v.votes).map(([member_id, score]) => ({ member_id, score })),
+        p_visibility: v.visibility,
       })),
     onSettled: (_d, _e, v: BallotVars) => refresh(qc, v.leagueId),
   } as UseMutationOptions<unknown, AppError, BallotVars> as never);

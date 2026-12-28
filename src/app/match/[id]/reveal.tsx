@@ -69,7 +69,7 @@ export default function Reveal() {
               <View style={{ gap: 6 }}>
                 {mine.is_mvp && <Text v="heading" center tone="good">MVP della partita</Text>}
                 <Text center>{explainOverall(mine.rating, before, after)}</Text>
-                {mine.rating === null && <Text v="small" tone="dim" center>Servono almeno {count(league.min_ballots, 'scheda', 'schede')} per una media anonima.</Text>}
+                {mine.rating === null && <Text v="small" tone="dim" center>Servono almeno {count(league.min_ballots, 'scheda', 'schede')} per avere una media.</Text>}
               </View>
               <Button testID="all-ratings" title="Vedi tutte le pagelle" onPress={all} />
             </Animated.View>

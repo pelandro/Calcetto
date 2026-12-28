@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { auditQuery } from '@/data/queries';
-import type { AuditEntry } from '@/domain/types';
+import { ROLE_LABEL } from '@/domain/permissions';
+import type { AuditEntry, MemberRole } from '@/domain/types';
 import { count, fmtShort, timeAgo } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { useLeagueData } from '@/state/league-data';
@@ -10,8 +11,6 @@ import { Empty, Loading, Skeleton } from '@/ui/feedback';
 import { Group, Row } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
-
-const PERMISSION: Record<string, string> = { admin: 'amministra', organizer: 'organizza', member: 'gioca' };
 
 export default function Log() {
   const { league } = useCurrentLeague();
@@ -35,7 +34,8 @@ export default function Log() {
       case 'voting_closed': return `Pagelle pubblicate con ${count(Number(d.ballots), 'scheda', 'schede')}`;
       case 'voting_reopened': return d.was === 'closed' ? 'Votazione riaperta' : 'Scadenza della votazione spostata';
       case 'ballot_voided': return `Annullata la scheda di ${who}: ${d.reason}`;
-      case 'role_changed': return `${who} ora ${PERMISSION[d.to] ?? d.to}`;
+      case 'role_changed': return `${who} ora è ${(ROLE_LABEL[d.to as unknown as MemberRole] ?? String(d.to)).toLowerCase()}`;
+      case 'vote_visibility': return String(d.to) === 'everyone' ? 'Voti palesi dalle prossime partite' : 'Voti anonimi dalle prossime partite';
       case 'member_removed': return `${who} rimosso dalla lega`;
       case 'member_restored': return `${who} riammesso nella lega`;
       case 'member_left': return 'Ha lasciato la lega';

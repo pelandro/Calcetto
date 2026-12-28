@@ -9,6 +9,7 @@ import { RatingChart } from '@/components/charts/RatingChart';
 import { historyQuery } from '@/data/queries';
 import { AWARD_NAME, awardsOf, isProvisional, MILESTONE_LABEL, milestonesReached, nextMilestone, PROVISIONAL_BELOW, roundOverall } from '@/domain/cards';
 import { explainOverall, roleHighlights } from '@/domain/explain';
+import { ROLE_LABEL } from '@/domain/permissions';
 import { ROLE_NAME } from '@/domain/roles';
 import type { HistoryEntry, Member, Season, Stats } from '@/domain/types';
 import { count, fmtAvg, fmtFixed, fmtSigned } from '@/lib/format';
@@ -30,7 +31,7 @@ const joinRoles = (m: Member) => [ROLE_NAME[m.primary_role], m.secondary_role &&
 /** Tutto su un giocatore: la carta, i numeri che contano per il suo ruolo, l'andamento, la bacheca. */
 export function PlayerProfile({ member: m, own }: { member: Member; own?: boolean }) {
   const { width } = useWindowDimensions();
-  const { league, me } = useCurrentLeague();
+  const { league, me, isAdmin } = useCurrentLeague();
   const { career, current, cardOf, playerOf, seasons, season, archive } = useLeagueData();
   const query = useQuery(historyQuery(league.id, m.id));
   const history = query.data;
@@ -58,6 +59,7 @@ export function PlayerProfile({ member: m, own }: { member: Member; own?: boolea
             <Button small kind="secondary" title="Apri la carta" onPress={() => router.push(`/player/${m.id}/card`)} />
             {m.id === me.id && <Button testID="edit-profile" small kind="plain" icon="edit" title={width < 360 ? 'Modifica' : 'Modifica il profilo'} onPress={() => router.push('/settings/profile')} style={{ paddingHorizontal: 0 }} />}
             {m.id !== me.id && <Button testID="compare" small kind="plain" icon="swap" title="Confronta con te" onPress={() => router.push({ pathname: '/compare', params: { a: me.id, b: m.id } })} style={{ paddingHorizontal: 0 }} />}
+            {isAdmin && m.id !== me.id && !m.is_guest && m.status === 'active' && <Button testID="edit-role" small kind="plain" icon="shield" title={width < 360 ? ROLE_LABEL[m.role] : `Ruolo: ${ROLE_LABEL[m.role].toLowerCase()}`} onPress={() => router.push({ pathname: '/league/member', params: { id: m.id } })} style={{ paddingHorizontal: 0 }} />}
           </View>
         </View>
       </View>

@@ -2,7 +2,7 @@ import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import type { Debt } from '@/domain/messages';
 import type {
-  AppNotification, AuditEntry, Award, Goal, HistoryEntry, League, Match, Member, Profile, Rating, RosterEntry, Season, Stats, VotingStatus,
+  AppNotification, AuditEntry, Award, Goal, HistoryEntry, League, Match, Member, Profile, Rating, RosterEntry, Season, Stats, Vote, VotingStatus,
 } from '@/domain/types';
 import { unwrap } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
@@ -45,7 +45,7 @@ export const seasonsQuery = (leagueId: string) =>
   });
 
 /** Solo le colonne che l'app usa: l'elenco delle partite e' la lettura piu' pesante e si ripete a ogni aggiornamento. */
-const MATCH = 'id, league_id, season_id, series_id, starts_at, duration_min, venue, address, max_players, notes, fee_cents, status, cancel_reason, team_a_name, team_b_name, score_a, score_b, voting_opened_at, voting_closes_at, voting_closed_at, version' as const;
+const MATCH = 'id, league_id, season_id, series_id, starts_at, duration_min, venue, address, max_players, notes, fee_cents, status, cancel_reason, team_a_name, team_b_name, score_a, score_b, voting_opened_at, voting_closes_at, voting_closed_at, vote_visibility, version' as const;
 
 export const matchesQuery = (leagueId: string) =>
   queryOptions({
@@ -85,6 +85,13 @@ export const matchQuery = (leagueId: string, matchId: string) =>
       ]);
       return { match, roster, goals, ratings, voting } as unknown as MatchDetail;
     },
+  });
+
+/** Chi ha dato quale voto. Il database risponde solo a chi puo' saperlo; sul telefono non si salva. */
+export const votesQuery = (leagueId: string, matchId: string) =>
+  queryOptions({
+    queryKey: keys.votes(leagueId, matchId),
+    queryFn: async () => (await unwrap(supabase.rpc('get_match_votes', { p_match: matchId }))) satisfies Vote[],
   });
 
 export const statsQuery = (leagueId: string, seasonId: string | null) =>

@@ -4,9 +4,9 @@
 
 | Verifica | Esito |
 | --- | --- |
-| Regole e permessi sul database vero (`npm run test:db`) | 57 su 57 |
-| Calcoli dell'app (`npm test`) | 30 su 30 |
-| Giro completo con l'interfaccia (`npm run test:e2e`) | 22 passaggi su 22 |
+| Regole e permessi sul database vero (`npm run test:db`) | 64 su 64 |
+| Calcoli dell'app (`npm test`) | 36 su 36 |
+| Giro completo con l'interfaccia (`npm run test:e2e`) | 25 passaggi su 25 |
 | TypeScript, lint, `expo-doctor` | Nessun errore, 20 controlli su 20 |
 | Pacchetti JavaScript iOS e Android | Generati |
 | Compilazione nativa Android | Riuscita: APK arm64 di 39 MB, non ancora avviato su un telefono |
@@ -14,9 +14,9 @@
 | Contrasto dei testi, chiaro e scuro | Almeno 4,5:1 |
 | Copia di sicurezza cifrata, provata sul database locale | Ripristinata su un database vuoto: stessi account, partite, voti e Overall |
 
-**Il giro completo** usa due browser separati contro un Supabase locale: iscrizione, profilo, lega, invito aperto senza account, convocazione che compare all'altro senza ricaricare, risposta offline, ospite, squadre, risultato con autogol, bozza dopo la chiusura e dopo una modifica della partita, confermato rimasto senza squadra, due modifiche insieme, ospite unito a un iscritto, voto offline, pubblicazione automatica, carta, due correzioni insieme, quote e conti, risultato da mandare nel gruppo, immagine da condividere, cambio stagione, due leghe, password dimenticata, eliminazione dell'account.
+**Il giro completo** usa due browser separati contro un Supabase locale: iscrizione, profilo, lega, invito aperto senza account, convocazione che compare all'altro senza ricaricare, risposta offline, ospite, squadre, risultato con autogol, bozza dopo la chiusura e dopo una modifica della partita, confermato rimasto senza squadra, due modifiche insieme, ospite unito a un iscritto, voto offline, pubblicazione automatica, carta, voti letti da un admin e nascosti agli altri, nomina di un vice, voti palesi, due correzioni insieme, quote e conti, risultato da mandare nel gruppo, immagine da condividere, cambio stagione, due leghe, password dimenticata, eliminazione dell'account.
 
-**I test sul database** coprono anche dieci conferme nello stesso istante, lista d'attesa, partite ricorrenti con cambio dell'ora, votazione scaduta con schede mancanti, giocatore che lascia la lega a votazione aperta, correzioni dopo la pubblicazione, cambio di ruolo, ultimo amministratore, permessi fra leghe, sulle quote e sulle foto, promemoria senza doppioni. `reliability.test.ts` contiene un test per ogni problema trovato nella revisione di dicembre 2026: posti e squadre dopo un forfait, avvisi, voti dopo una correzione, unione degli ospiti, stagioni con risultati mancanti, date impossibili.
+**I test sul database** coprono anche dieci conferme nello stesso istante, lista d'attesa, partite ricorrenti con cambio dell'ora, votazione scaduta con schede mancanti, giocatore che lascia la lega a votazione aperta, correzioni dopo la pubblicazione, cambio di ruolo, limiti del vice, chi può leggere i voti e quando, ultimo amministratore, permessi fra leghe, sulle quote e sulle foto, promemoria senza doppioni. `reliability.test.ts` contiene un test per ogni problema trovato nella revisione di dicembre 2026: posti e squadre dopo un forfait, avvisi, voti dopo una correzione, unione degli ospiti, stagioni con risultati mancanti, date impossibili.
 
 ## Da provare sui telefoni
 

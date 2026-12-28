@@ -255,6 +255,7 @@ await step('Beppe vota: niente voto a se stesso, bozza salvata, un solo invio', 
   await beppe.page.waitForTimeout(150);
   await beppe.page.reload();
   await beppe.see('Mancano 2 voti');
+  must(/solo gli admin/.test(await beppe.t('vote-promise').textContent()), 'non dice chi vedrà i voti');
   await beppe.shot('votazione');
   await rate(beppe, 'Dino', 8);
   await rate(beppe, 'Zio', 5.5);
@@ -300,6 +301,49 @@ await step('La carta di Beppe si aggiorna con il suo Overall', async () => {
   await beppe.see('6,83'); // 6,5 + 7 + 7
   await beppe.see(/Il tuo Overall parte da 68/);
   await beppe.shot('rivelazione');
+});
+
+await step('Anna, che amministra, legge chi ha dato quale voto; Beppe no, e chi votava con la promessa del segreto resta anonimo', async () => {
+  await anna.go(`/match/${matchId}`);
+  await anna.tap('open-votes');
+  const dino = await anna.t('votes-Dino').textContent();
+  must(/Anna9,0(?!0)/.test(dino) && /Beppe8,0(?!0)/.test(dino) && !/Carla/.test(dino), `voti sbagliati: ${dino}`);
+  await anna.see(/Manca qualche scheda/);
+  await anna.shot('voti-ricevuti');
+  await anna.page.getByText('Voti dati', { exact: true }).click();
+  must(/Dino8,0/.test(await anna.t('votes-Beppe').textContent()), 'voti dati sbagliati');
+  await anna.page.waitForTimeout(1800);
+  must(!(await anna.page.evaluate(() => JSON.stringify(localStorage))).includes('"votes","'), 'voti nominativi salvati sul telefono');
+  await beppe.go(`/match/${matchId}`);
+  await beppe.t('pagella-Dino').waitFor();
+  must((await beppe.t('open-votes').count()) === 0, 'Beppe vede la voce dei voti');
+  await beppe.go(`/match/${matchId}/votes`);
+  await beppe.see('Voti anonimi');
+});
+
+await step('Anna nomina Beppe vice dal suo profilo, e rende palesi i voti: resta scritto nel registro', async () => {
+  const { id } = await row("select id from members_view where league_id = $1 and name = 'Beppe'", [leagueId]);
+  await anna.go(`/player/${id}`);
+  await anna.tap('edit-role');
+  await anna.shot('ruoli');
+  await anna.tap('role-vice');
+  await anna.see('Ruolo aggiornato');
+  must((await row('select role from league_members where id = $1', [id])).role === 'vice', 'ruolo non salvato');
+  await beppe.go('/league');
+  await beppe.t('go-seasons').waitFor();
+  must((await beppe.t('rename-league').count()) === 0 && (await beppe.t('open-delete-league').count()) === 0, 'il vice vede regole o eliminazione');
+  await beppe.tap('member-Carla');
+  await beppe.see('I ruoli li decidono gli admin');
+  await beppe.t('remove-member').waitFor();
+  await anna.go('/league');
+  await anna.page.getByText('Palesi', { exact: true }).click();
+  await anna.shot('regola-voti');
+  await anna.tap('save-rules');
+  await anna.see('Regole salvate');
+  must((await row('select vote_visibility v from leagues where id = $1', [leagueId])).v === 'everyone', 'regola non salvata');
+  await anna.go('/league/log');
+  await anna.see('Voti palesi dalle prossime partite');
+  await anna.see('Beppe ora è vice admin');
 });
 
 await step('Due correzioni insieme: la seconda viene fermata, non sovrascrive', async () => {

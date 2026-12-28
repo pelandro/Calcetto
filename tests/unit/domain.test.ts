@@ -5,12 +5,13 @@ import { keysFor } from '@/data/keys';
 import { explainOverall, headToHead, outcome } from '@/domain/explain';
 import { rebase, sameFields } from '@/domain/form';
 import { callMessage, debtsMessage, resultMessage } from '@/domain/messages';
+import { canEditMember, canSeeVotes, permissionsOf, visibilityOf } from '@/domain/permissions';
 import { rank, RANKING_GROUPS, rankingLabel, RANKINGS } from '@/domain/rankings';
 import { addGoal, assignSide, leftOut, removeGoal, resultProblem, resultStamp, scoreOf, setAssist, takenOff, type ResultDraft } from '@/domain/result';
 import { balancedSplit, randomSplit, strength, type Candidate } from '@/domain/teams';
 import type { Goal, HistoryEntry, Match, Rating, Role, RosterEntry, Side, Stats } from '@/domain/types';
 import { venuesOf } from '@/domain/venues';
-import { isValidVote, voteAt, VOTE_SCALE } from '@/domain/votes';
+import { groupVotes, isValidVote, voteAt, VOTE_SCALE } from '@/domain/votes';
 import { fmtAvg, fmtSigned, formatCode, relativeDay, seasonNameFor, timeLeft } from '@/lib/format';
 import { fmtEuro, parseEuro } from '@/lib/money';
 import { faceColors, palettes, voteColor } from '@/theme/tokens';
@@ -278,5 +279,35 @@ describe('posti sul campo', () => {
     expect(s.filter((x) => 'abcd'.includes(x.id ?? '?')).every((x) => x.x > 0.5)).toBe(true);
     expect(s.filter((x) => x.id === 'e' || x.id === 'f').every((x) => x.x < 0.5)).toBe(true);
     expect(s.filter((x) => x.state === 'going')).toHaveLength(6);
+  });
+});
+
+describe('ruoli e voti leggibili', () => {
+  it('ogni ruolo puo\' solo cio\' che gli spetta', () => {
+    expect(permissionsOf('admin')).toEqual({ isAdmin: true, canGovern: true, canManage: true });
+    expect(permissionsOf('vice')).toEqual({ isAdmin: false, canGovern: true, canManage: true });
+    expect(permissionsOf('organizer')).toEqual({ isAdmin: false, canGovern: false, canManage: true });
+    expect(permissionsOf('member')).toEqual({ isAdmin: false, canGovern: false, canManage: false });
+    const person = (role: 'admin' | 'vice' | 'organizer' | 'member', is_guest = false) => ({ role, is_guest });
+    expect(['admin', 'vice', 'organizer', 'member'].map((r) => canEditMember('vice', person(r as 'admin')))).toEqual([false, false, true, true]);
+    expect(canEditMember('admin', person('admin'))).toBe(true);
+    expect(canEditMember('organizer', person('member'))).toBe(false);
+    expect(canEditMember('organizer', person('member', true))).toBe(true);
+  });
+
+  it('mostra i voti solo a pagelle uscite e solo a chi puo\'; nel dubbio restano segreti', () => {
+    const m = (vote_visibility: Match['vote_visibility'], status: Match['status'] = 'closed') => ({ vote_visibility, status });
+    expect(canSeeVotes(m('admins'), true)).toBe(true);
+    expect(canSeeVotes(m('admins'), false)).toBe(false);
+    expect(canSeeVotes(m('everyone'), false)).toBe(true);
+    expect(canSeeVotes(m('everyone', 'voting'), true)).toBe(false);
+    expect(canSeeVotes(m('secret'), true)).toBe(false);
+    expect(visibilityOf({} as Match)).toBe('secret'); // dati salvati da una versione precedente
+  });
+
+  it('raccoglie i voti per chi li ha ricevuti e per chi li ha dati', () => {
+    const votes = [{ voter_id: 'a', target_id: 'b', score: 6 }, { voter_id: 'c', target_id: 'b', score: 7 }, { voter_id: 'a', target_id: 'c', score: 8 }];
+    expect(groupVotes(votes, 'target', String)).toEqual([{ id: 'c', avg: 8, votes: [{ id: 'a', score: 8 }] }, { id: 'b', avg: 6.5, votes: [{ id: 'c', score: 7 }, { id: 'a', score: 6 }] }]);
+    expect(groupVotes(votes, 'voter', String).map((g) => [g.id, g.avg])).toEqual([['a', 7], ['c', 7]]);
   });
 });

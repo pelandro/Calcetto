@@ -11,6 +11,7 @@ import { Ticket } from '@/components/Ticket';
 import { api, useAction } from '@/data/actions';
 import { attendance, hasStarted, isOver, payersOf, useMatch } from '@/data/hooks';
 import type { MatchDetail } from '@/data/queries';
+import { canSeeVotes, VOTE_PROMISE, visibilityOf } from '@/domain/permissions';
 import { callMessage, resultMessage } from '@/domain/messages';
 import type { Match } from '@/domain/types';
 import { addToCalendar, canAddToCalendar } from '@/lib/calendar';
@@ -31,7 +32,7 @@ import { Text } from '@/ui/Text';
 
 export default function MatchScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { canManage, isAdmin } = useCurrentLeague();
+  const { canManage, canGovern } = useCurrentLeague();
   const query = useMatch(id);
   const { data } = query;
   if (!data) return <Screen><Loading of={query}><Skeleton height={220} /><Skeleton height={300} /></Loading></Screen>;
@@ -47,7 +48,7 @@ export default function MatchScreen() {
         }}
       />
       {m.status === 'scheduled' && <Scheduled d={data} canManage={canManage} />}
-      {m.status === 'cancelled' && <Cancelled m={m} canRestore={m.score_a === null ? canManage : isAdmin} />}
+      {m.status === 'cancelled' && <Cancelled m={m} canRestore={m.score_a === null ? canManage : canGovern} />}
       {(m.status === 'voting' || m.status === 'closed') && <Played d={data} canManage={canManage} />}
     </Screen>
   );
@@ -182,7 +183,7 @@ function Cancelled({ m, canRestore }: { m: Match; canRestore: boolean }) {
 
 function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
   const { c } = useTheme();
-  const { me, league } = useCurrentLeague();
+  const { me, league, isAdmin } = useCurrentLeague();
   const { name } = useLeagueData();
   const { width } = useWindowDimensions();
   const now = useNow();
@@ -208,7 +209,7 @@ function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
               <Text v="heading">{mustVote ? 'Tocca a te' : iVoted ? 'Voti inviati' : 'Si vota'}</Text>
               <Text tone="dim">
                 {mustVote
-                  ? `Dai un voto a ${count(mustVote, 'compagno', 'compagni')}. Nessuno saprà cosa hai scritto.`
+                  ? `Dai un voto a ${count(mustVote, 'compagno', 'compagni')}. ${VOTE_PROMISE[visibilityOf(m)]}`
                   : iVoted
                     ? 'Le medie restano nascoste finché non hanno votato tutti.'
                     : 'Votano solo quelli che hanno giocato.'}
@@ -229,6 +230,11 @@ function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
       {!voting && (
         <Section title="Pagelle" right={iPlayed && <Button small kind="plain" title="Rivedi la tua" onPress={() => router.push(`/match/${m.id}/reveal`)} style={{ paddingHorizontal: 0 }} />}>
           <Pagelle match={m} ratings={d.ratings} roster={d.roster} />
+          {canSeeVotes(m, isAdmin) && (
+            <Group>
+              <Row testID="open-votes" icon="eye" title="Chi ha dato quale voto" subtitle={visibilityOf(m) === 'everyone' ? 'Voti palesi' : 'Lo vedono solo gli admin'} onPress={() => router.push(`/match/${m.id}/votes`)} />
+            </Group>
+          )}
         </Section>
       )}
 

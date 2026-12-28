@@ -52,11 +52,13 @@ interface RowProps {
   chevron?: boolean;
   titleLines?: number;
   subtitleLines?: number;
+  /** Voce di una scelta: dice anche a chi non vede quale e' attiva. */
+  selected?: boolean;
   testID?: string;
   accessibilityLabel?: string;
 }
 
-export function Row({ title, subtitle, icon, left, right, value, onPress, danger, titleLines = 1, subtitleLines = 2, chevron = !!onPress && !right, testID, accessibilityLabel }: RowProps) {
+export function Row({ title, subtitle, icon, left, right, value, onPress, danger, titleLines = 1, subtitleLines = 2, chevron = !!onPress && !right, selected, testID, accessibilityLabel }: RowProps) {
   const { c } = useTheme();
   const body = (
     <>
@@ -75,6 +77,7 @@ export function Row({ title, subtitle, icon, left, right, value, onPress, danger
     <Pressable
       testID={testID}
       accessibilityRole="button"
+      accessibilityState={selected === undefined ? undefined : { selected }}
       accessibilityLabel={accessibilityLabel ?? [title, value, subtitle].filter(Boolean).join(', ')}
       onPress={onPress}
       android_ripple={{ color: c.chalk }}

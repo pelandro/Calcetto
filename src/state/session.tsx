@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { keys } from '@/data/keys';
 import { leaguesQuery, profileQuery, type LeagueEntry } from '@/data/queries';
 import { useLiveUpdates } from '@/data/realtime';
+import { permissionsOf } from '@/domain/permissions';
 import type { Profile } from '@/domain/types';
 import { persister } from '@/lib/query';
 import { unregisterPush } from '@/lib/push';
@@ -97,7 +98,7 @@ export function useSession() {
 export function useCurrentLeague() {
   const { lastLeague: league } = useSession();
   if (!league) throw new Error('Nessuna lega attiva');
-  return { league, me: league.me, isAdmin: league.me.role === 'admin', canManage: league.me.role !== 'member' };
+  return { league, me: league.me, ...permissionsOf(league.me.role) };
 }
 
 export const invalidateProfile = (qc: ReturnType<typeof useQueryClient>) => qc.invalidateQueries({ queryKey: keys.profile });
