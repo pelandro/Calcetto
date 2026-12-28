@@ -6,7 +6,7 @@ const alias = { '@': path.resolve(import.meta.dirname, 'src') };
 export default defineConfig({
   test: {
     projects: [
-      { resolve: { alias }, test: { name: 'unit', include: ['tests/unit/**/*.test.ts'] } },
+      { resolve: { alias }, test: { name: 'unit', include: ['tests/unit/**/*.test.{ts,mjs}'] } },
       {
         resolve: { alias },
         // I test del backend parlano con lo stack Supabase locale (npm run db:start).

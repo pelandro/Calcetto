@@ -1,93 +1,159 @@
 name: Prova iOS
-# Compila l'app per iPhone, la usa in un simulatore e salva le schermate. Non usa chiavi Apple.
+# Usa l'app in un simulatore iPhone e salva le schermate. Non usa chiavi Apple.
+# Parte solo se cambia qualcosa che tocca l'avvio, l'accesso o la parte nativa (scripts/cosa-provare.mjs).
 
 on:
+  pull_request:
   workflow_dispatch:
+  # Su main l'app e' gia' provata: si tiene solo pronta la parte nativa, che le pull request successive riusano.
   push:
-    paths:
-      - .github/workflows/ios-prova.yml
-      - .maestro/**
-      - scripts/ios-simulatore.sh
-      - src/app/_layout.tsx
-      - src/lib/**
-      - src/state/**
-      - app.config.ts
-      - package-lock.json
+    branches: [main]
+    paths: [package-lock.json, app.config.ts, 'assets/**.png', scripts/ios-compila.sh]
 
 permissions:
   contents: read
 
-concurrency:
-  group: ios-prova-${{ github.ref }}
-  cancel-in-progress: true
+env:
+  EXPO_NO_TELEMETRY: '1'
 
 jobs:
-  simulatore:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - portachiavi: attivo
-            tema: light
-            firma: 'CODE_SIGN_IDENTITY=-'
-          # Senza firma iOS nega il portachiavi: l'app deve aprirsi lo stesso.
-          - portachiavi: negato
-            tema: dark
-            firma: 'CODE_SIGNING_ALLOWED=NO'
-    name: Portachiavi ${{ matrix.portachiavi }}
+  scelta:
+    name: Cosa provare
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      prova: ${{ github.event_name != 'push' && steps.scelta.outputs.iphone == 'true' && (steps.attivo.outputs.cache-hit != 'true' || steps.negato.outputs.cache-hit != 'true') }}
+      impronta: ${{ steps.scelta.outputs.iphone_impronta }}
+      nativa: ios-nativa-${{ steps.scelta.outputs.nativa_impronta }}
+      nativa_pronta: ${{ steps.nativa.outputs.cache-hit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: scelta
+        run: node scripts/cosa-provare.mjs
+      # Una prova gia' superata con gli stessi identici file non si ripete.
+      - uses: actions/cache/restore@v5
+        id: attivo
+        if: github.event_name == 'pull_request'
+        with: { path: .superata, key: 'superata-iphone-attivo-${{ steps.scelta.outputs.iphone_impronta }}', lookup-only: true }
+      - uses: actions/cache/restore@v5
+        id: negato
+        if: github.event_name == 'pull_request'
+        with: { path: .superata, key: 'superata-iphone-negato-${{ steps.scelta.outputs.iphone_impronta }}', lookup-only: true }
+      - uses: actions/cache/restore@v5
+        id: nativa
+        with: { path: app-nativa, key: 'ios-nativa-${{ steps.scelta.outputs.nativa_impronta }}', lookup-only: true }
+
+  # Un quarto d'ora di Mac: si fa una volta sola, e un nuovo commit che non la cambia aspetta questa invece di rifarla.
+  nativa:
+    name: Compila la parte nativa
+    needs: scelta
+    if: (needs.scelta.outputs.prova == 'true' || github.event_name == 'push') && needs.scelta.outputs.nativa_pronta != 'true'
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 60
+    concurrency:
+      group: ${{ github.ref }}-${{ needs.scelta.outputs.nativa }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v5
+        id: pronta
+        with: { path: app-nativa, key: '${{ needs.scelta.outputs.nativa }}', lookup-only: true }
+      - uses: actions/setup-node@v7
+        if: steps.pronta.outputs.cache-hit != 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.pronta.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+      - if: steps.pronta.outputs.cache-hit != 'true'
+        run: scripts/ios-compila.sh
+      - uses: actions/cache/save@v5
+        if: steps.pronta.outputs.cache-hit != 'true'
+        with: { path: app-nativa, key: '${{ needs.scelta.outputs.nativa }}' }
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: xcodebuild
+          path: xcodebuild-*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  javascript:
+    name: Compila il codice dell'app
+    needs: scelta
+    if: needs.scelta.outputs.prova == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       # Indirizzo finto: qui si controlla che l'app compili e si apra, non i dati.
       EXPO_PUBLIC_SUPABASE_URL: https://prova.invalid
       EXPO_PUBLIC_SUPABASE_KEY: sb_publishable_prova
-      EXPO_NO_TELEMETRY: '1'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-      # Se dell'app non e' cambiato niente si riusa quella gia' compilata.
-      - uses: actions/cache@v5
-        id: app
+      - run: npm ci --no-audit --no-fund
+      # Gli stessi due passaggi che fa Xcode.
+      - run: |
+          mkdir codice
+          npx expo export:embed --platform ios --dev false --minify false --reset-cache --entry-file node_modules/expo-router/entry.js \
+            --bundle-output main.js --assets-dest codice
+          node_modules/hermes-compiler/hermesc/linux64-bin/hermesc -emit-binary -w -O -out codice/main.jsbundle main.js
+      - uses: actions/upload-artifact@v7
         with:
-          path: app-compilata
-          key: ios-${{ matrix.portachiavi }}-${{ hashFiles('src/**', 'assets/**', 'app.config.ts', 'package-lock.json') }}
-      - if: steps.app.outputs.cache-hit != 'true'
-        run: npm ci --no-audit --no-fund
-      - if: steps.app.outputs.cache-hit != 'true'
-        run: npx expo prebuild --platform ios --no-install
-      - name: Librerie native
-        if: steps.app.outputs.cache-hit != 'true'
-        working-directory: ios
-        run: pod install
-      - name: Compila
-        if: steps.app.outputs.cache-hit != 'true'
-        run: |
-          set -o pipefail
-          scheme=$(basename ios/*.xcworkspace .xcworkspace)
-          xcodebuild build -workspace "ios/$scheme.xcworkspace" -scheme "$scheme" -configuration Release \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
-            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO ${{ matrix.firma }} > xcodebuild.log 2>&1 || {
-              grep -E "error:|fatal error|BUILD FAILED" xcodebuild.log | sort -u | head -8 | while read -r l; do echo "::error::$l"; done
-              tail -60 xcodebuild.log; exit 1; }
-          mkdir -p app-compilata
-          ditto build/Build/Products/Release-iphonesimulator/*.app app-compilata/App.app
+          name: codice-ios
+          path: codice
+          retention-days: 1
+
+  simulatore:
+    name: Portachiavi ${{ matrix.portachiavi }}
+    needs: [scelta, nativa, javascript]
+    # la parte nativa e' saltata quando c'e' gia'; se invece e' stata annullata non c'e' niente da provare
+    if: ${{ !cancelled() && needs.javascript.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.nativa.result) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { portachiavi: attivo, tema: light }
+          # Senza firma iOS nega il portachiavi: l'app deve aprirsi lo stesso.
+          - { portachiavi: negato, tema: dark }
+    runs-on: macos-26
+    timeout-minutes: 45
+    # solo qui un commit nuovo ferma la prova di quello vecchio
+    concurrency:
+      group: ios-simulatore-${{ github.ref }}-${{ matrix.portachiavi }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v7
+      # Il primo avvio dura minuti: comincia subito, mentre arriva il resto.
+      - run: scripts/ios-simulatore.sh accendi
+      - uses: actions/cache/restore@v5
+        with: { path: app-nativa, key: '${{ needs.scelta.outputs.nativa }}', fail-on-cache-miss: true }
+      - uses: actions/download-artifact@v8
+        with:
+          name: codice-ios
+          path: codice
       - name: Strumento per usare l'app
         run: curl -fsSL https://get.maestro.mobile.dev | bash
       - name: Usa l'app nel simulatore
         env:
           TEMA: ${{ matrix.tema }}
-        run: scripts/ios-simulatore.sh app-compilata/App.app
+        run: scripts/ios-simulatore.sh usa ${{ matrix.portachiavi }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: prova-ios-${{ matrix.portachiavi }}
           path: |
             schermate
-            xcodebuild.log
             app.log
             maestro
+            maestro-primo
           if-no-files-found: ignore
           retention-days: 7
+      - run: touch .superata
+      - uses: actions/cache/save@v5
+        with: { path: .superata, key: 'superata-iphone-${{ matrix.portachiavi }}-${{ needs.scelta.outputs.impronta }}' }
