@@ -302,6 +302,29 @@ await step('Due correzioni insieme: la seconda viene fermata, non sovrascrive', 
   must(m.score_a === 3 && m.score_b === 2 && m.status === 'closed', JSON.stringify(m));
 });
 
+await step('Quota: Anna segna chi ha pagato, Beppe lo vede, i conti tornano; il risultato va nel gruppo', async () => {
+  await beppe.go(`/match/${matchId}`);
+  await beppe.t('share-match').waitFor();
+  await beppe.tap('share-match');
+  await until(async () => /3-2/.test(await beppe.page.evaluate(() => navigator.clipboard.readText())), 'il testo del risultato non e\' negli appunti');
+  await anna.go(`/match/${matchId}`);
+  await anna.tap('go-fee');
+  await anna.type('fee', 'sei');
+  must(await anna.t('save-fee').isDisabled(), 'un importo sbagliato non si salva');
+  await anna.type('fee', '6,5');
+  await anna.tap('save-fee');
+  await anna.tap('paid-Beppe');
+  await anna.shot('quote');
+  await beppe.see(/Hai pagato, pagata da 1 su/i); // arriva dal vivo
+  const players = (await row('select count(*)::int n from match_participants where match_id = $1 and played', [matchId])).n;
+  await anna.tap('go-debts');
+  await anna.see(new RegExp(`Mancano ${String((players - 1) * 6.5).replace('.', ',')}`));
+  await quiet(anna, 'Beppe');
+  await anna.tap('debt-Dino'); // la conferma si accetta da sola
+  await until(async () => (await row('select count(*)::int n from match_participants where match_id = $1 and paid_at is not null', [matchId])).n === 2, 'il conto di Dino non risulta saldato');
+  await anna.shot('conti');
+});
+
 await step('Classifiche, profilo, carta, confronto, registro, stagioni si aprono con i dati giusti', async () => {
   await anna.go('/rankings');
   await anna.page.getByText('Gol', { exact: true }).filter({ visible: true }).first().click();

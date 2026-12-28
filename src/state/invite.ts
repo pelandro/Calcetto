@@ -1,6 +1,6 @@
-import { Platform, Share } from 'react-native';
 import { env } from '@/lib/env';
 import { formatCode } from '@/lib/format';
+import { shareText } from '@/lib/share';
 import { AsyncStorage } from '@/lib/storage';
 
 const KEY = 'tt.pending-invite';
@@ -17,6 +17,5 @@ export function shareInvite(leagueName: string, code: string, guestName?: string
     ? `${guestName}, il tuo profilo in «${leagueName}» su Ognissanti FC è pronto, con le partite che hai già giocato.`
     : `Entra in «${leagueName}» su Ognissanti FC: convocazioni, pagelle e la tua carta giocatore.`;
   const message = `${intro}\n\nCodice: ${formatCode(code)}\n${inviteLink(code)}`;
-  if (Platform.OS === 'web') return navigator.clipboard?.writeText(message);
-  return Share.share({ message });
+  return shareText(message);
 }

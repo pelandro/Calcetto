@@ -79,6 +79,7 @@ export default function LeagueSettings() {
 
       <Group>
         <Row testID="go-seasons" icon="trophy" title="Stagioni" subtitle={season ? `In corso ${season.name}${seasons.length > 1 ? `, ${count(seasons.length - 1, 'archiviata', 'archiviate')}` : ''}` : undefined} onPress={() => router.push('/league/seasons')} />
+        <Row testID="go-money" icon="wallet" title="Conti" subtitle="Chi deve ancora pagare la quota" onPress={() => router.push('/league/money')} />
         <Row testID="go-log" icon="history" title="Registro modifiche" subtitle="Correzioni, riaperture, permessi" onPress={() => router.push('/league/log')} />
         <Row testID="leave" icon="logout" danger chevron={false} title="Lascia la lega" onPress={() => confirm('Lasciare la lega?', 'Le partite che hai giocato restano nello storico. Puoi rientrare con il codice.', 'Lascia', () => leave.run())} />
       </Group>

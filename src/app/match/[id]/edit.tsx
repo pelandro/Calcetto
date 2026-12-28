@@ -40,7 +40,7 @@ export default function EditMatch() {
       <MatchFormView
         // se qualcun altro la modifica nel frattempo, il modulo riparte dai dati nuovi
         key={m.version}
-        initial={{ starts_at: m.starts_at, duration: m.duration_min, venue: m.venue, address: m.address ?? '', max_players: m.max_players, notes: m.notes ?? '' }}
+        initial={{ starts_at: m.starts_at, duration: m.duration_min, venue: m.venue, address: m.address ?? '', max_players: m.max_players, notes: m.notes ?? '', fee_cents: m.fee_cents }}
         venues={[]}
         submitLabel="Salva modifiche"
         busy={save.busy}

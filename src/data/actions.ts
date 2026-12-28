@@ -17,9 +17,10 @@ export interface MatchForm {
   address: string;
   max_players: number;
   notes: string;
+  fee_cents: number | null;
 }
 const matchArgs = (f: MatchForm) => ({
-  p_starts_at: f.starts_at, p_duration: f.duration, p_venue: f.venue, p_address: f.address, p_max_players: f.max_players, p_notes: f.notes,
+  p_starts_at: f.starts_at, p_duration: f.duration, p_venue: f.venue, p_address: f.address, p_max_players: f.max_players, p_notes: f.notes, p_fee_cents: f.fee_cents ?? undefined,
 });
 
 /** Operazioni remote. Le regole stanno nel database: qui si passano solo i dati. */
@@ -54,6 +55,8 @@ export const api = {
       p_match: id, p_version: version, p_request: request, p_score_a: score.A, p_score_b: score.B,
       p_lineup: lineup, p_goals: goals as unknown as Record<string, string>[],
     })),
+  setFee: (id: string, cents: number | null) => unwrap(rpc('set_match_fee', { p_match: id, p_fee_cents: cents as number })),
+  settle: (member: string) => unwrap(rpc('settle_debts', { p_member: member })),
   closeVoting: (id: string) => unwrap(rpc('close_voting', { p_match: id })),
   reopenVoting: (id: string, hours: number) => unwrap(rpc('reopen_voting', { p_match: id, p_hours: hours })),
   voidBallot: (id: string, voter: string, reason: string) => unwrap(rpc('void_ballot', { p_match: id, p_voter: voter, p_reason: reason })),
@@ -127,6 +130,23 @@ export function registerOfflineMutations(qc: QueryClient) {
   } as UseMutationOptions<unknown, AppError, BallotVars> as never);
 }
 
+/** Segna chi ha pagato. La spunta compare subito: al campo se ne toccano dieci di fila. */
+export function useSetPaid(leagueId: string, matchId: string, onError: (e: AppError) => void) {
+  const qc = useQueryClient();
+  const key = keys.match(leagueId, matchId);
+  return useMutation<unknown, AppError, { ids: string[]; paid: boolean }>({
+    mutationKey: ['paid'],
+    scope: { id: 'paid' },
+    mutationFn: ({ ids, paid }) => unwrap(rpc('set_paid', { p_match: matchId, p_members: ids, p_paid: paid })),
+    onMutate: async ({ ids, paid }) => {
+      await qc.cancelQueries({ queryKey: key });
+      qc.setQueryData<MatchDetail>(key, (d) => d && { ...d, roster: d.roster.map((r) => (ids.includes(r.member_id) ? { ...r, paid_at: paid ? new Date().toISOString() : null } : r)) });
+    },
+    onError,
+    onSettled: () => { if (qc.isMutating({ mutationKey: ['paid'] }) === 1) refresh(qc, leagueId); },
+  }).mutate;
+}
+
 /** Sposta subito la mia risposta; posti e lista d'attesa li conferma il server un attimo dopo. */
 function optimisticRsvp(rows: RosterEntry[], v: RsvpVars): RosterEntry[] {
   const mine = rows.find((r) => r.match_id === v.matchId && r.member_id === v.memberId);
@@ -135,7 +155,7 @@ function optimisticRsvp(rows: RosterEntry[], v: RsvpVars): RosterEntry[] {
   const next: RosterEntry = {
     match_id: v.matchId, member_id: v.memberId, played_role: null, played: false,
     ...mine, response: v.response, team: going ? (mine?.team ?? null) : null,
-    slot: null, in_squad: going, waitlisted: false,
+    slot: null, in_squad: going, waitlisted: false, paid_at: mine?.paid_at ?? null,
   };
   return [...rest, next];
 }

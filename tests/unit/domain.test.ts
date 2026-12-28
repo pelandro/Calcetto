@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { activeCard, milestoneJustReached, nextMilestone, nextSurface, surfaceFor, type CardContext } from '@/domain/cards';
 import { explainOverall, headToHead, outcome } from '@/domain/explain';
+import { callMessage, debtsMessage, resultMessage } from '@/domain/messages';
 import { rank, RANKINGS } from '@/domain/rankings';
 import { addGoal, assignSide, removeGoal, resultProblem, scoreOf, setAssist, type ResultDraft } from '@/domain/result';
 import { balancedSplit, randomSplit, strength, type Candidate } from '@/domain/teams';
-import type { HistoryEntry, Role, Stats } from '@/domain/types';
+import type { Goal, HistoryEntry, Match, Rating, Role, RosterEntry, Side, Stats } from '@/domain/types';
 import { isValidVote, voteAt, VOTE_SCALE } from '@/domain/votes';
 import { fmtAvg, fmtSigned, formatCode, relativeDay, seasonNameFor, timeLeft } from '@/lib/format';
+import { fmtEuro, parseEuro } from '@/lib/money';
 
 const stats = (o: Partial<Stats>): Stats => ({
   member_id: 'x', played: 10, wins: 5, draws: 1, losses: 4, goals: 0, assists: 0, own_goals: 0, mvps: 0, rated: 10,
@@ -146,4 +148,40 @@ describe('spiegazioni e formati', () => {
     expect(timeLeft(new Date(now.getTime() + 5 * 3600e3).toISOString(), now.getTime())).toBe('5 ore');
     expect([seasonNameFor(new Date(2027, 6, 31)), seasonNameFor(new Date(2027, 7, 1)), seasonNameFor(new Date(2099, 9, 1))]).toEqual(['2026/27', '2027/28', '2099/00']);
   });
+});
+
+describe('quote', () => {
+  it('capisce gli importi come si scrivono', () => {
+    expect(['6', '6,5', '6.50 €', ' 12 ', '', '0'].map(parseEuro)).toEqual([600, 650, 650, 1200, null, null]);
+    expect(['sei', '6,555', '-3', '1000', '6,5,0'].map(parseEuro)).toEqual([undefined, undefined, undefined, undefined, undefined]);
+  });
+  it('li mostra senza decimali inutili', () => expect([600, 650, 5].map(fmtEuro)).toEqual(['6 €', '6,50 €', '0,05 €']));
+});
+
+describe('messaggi per il gruppo', () => {
+  const m = { starts_at: '2026-12-31T20:00:00Z', venue: 'Parri', max_players: 4, fee_cents: 600, team_a_name: 'Chiari', team_b_name: 'Scuri', status: 'scheduled', score_a: 3, score_b: 1 } as Match;
+  const row = (member_id: string, team: Side | null) => ({ member_id, team, in_squad: true }) as RosterEntry;
+  const name = (id: string) => id;
+  const base = { league: 'Giovedì', match: m, name, link: 'LINK' };
+  it('convocazione: dice quanti mancano e dove rispondere', () => {
+    const t = callMessage({ ...base, roster: [row('Ale', null), row('Bea', null), row('Ciro', null)] });
+    expect(t).toContain('Siamo in 3 su 4, manca 1.');
+    expect(t).toContain('Quota: 6 € a testa.');
+    expect(t).toMatch(/LINK$/);
+  });
+  it('a squadre fatte le elenca e non chiede piu\' di rispondere', () => {
+    const t = callMessage({ ...base, roster: [row('Ale', 'A'), row('Bea', 'B'), row('Ciro', 'A'), row('Dino', 'B')] });
+    expect(t).toContain('Chiari: Ale, Ciro\nScuri: Bea, Dino');
+    expect(t).not.toContain('LINK');
+  });
+  it('risultato: marcatori, autogol dalla parte giusta e MVP', () => {
+    const g = (team: Side, scorer_id: string, own_goal = false) => ({ team, scorer_id, own_goal }) as Goal;
+    const goals = [g('A', 'Ale'), g('A', 'Ale'), g('A', 'Bea', true), g('B', 'Dino')];
+    const t = resultMessage({ league: 'Giovedì', match: { ...m, status: 'closed' }, goals, ratings: [{ member_id: 'Ale', rating: 8.25, is_mvp: true } as Rating], name });
+    expect(t.split('\n').slice(1)).toEqual(['Chiari 3-1 Scuri', 'Gol Chiari: Ale 2, autogol di Bea', 'Gol Scuri: Dino', 'MVP: Ale con 8,25']);
+  });
+  it('a pagelle aperte non anticipa niente', () => {
+    expect(resultMessage({ league: 'G', match: { ...m, status: 'voting' }, goals: [], ratings: [], name })).toMatch(/votate!$/);
+  });
+  it('conti', () => expect(debtsMessage('G', [{ member_id: 'Teo', matches: 2, cents: 1150 }], name)).toBe('G, quote da saldare:\nTeo 11,50 € (2 partite)'));
 });

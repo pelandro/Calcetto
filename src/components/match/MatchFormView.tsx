@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import type { MatchForm } from '@/data/actions';
+import { fmtEuro, parseEuro } from '@/lib/money';
 import { radius, useTheme } from '@/theme';
 import { Button } from '@/ui/Button';
 import { Segmented, Stepper } from '@/ui/controls';
@@ -17,6 +18,8 @@ export function MatchFormView({ initial, venues, submitLabel, busy, error, onSub
   const { c } = useTheme();
   const [f, setF] = useState(initial);
   const [notes, setNotes] = useState(!!initial.notes);
+  const [fee, setFee] = useState(initial.fee_cents ? fmtEuro(initial.fee_cents).replace(' €', '') : '');
+  const cents = parseEuro(fee);
   const set = (p: Partial<MatchForm>) => setF((v) => ({ ...v, ...p }));
   const known = venues.filter((v) => v.venue !== f.venue).slice(0, 3);
   return (
@@ -44,16 +47,17 @@ export function MatchFormView({ initial, venues, submitLabel, busy, error, onSub
           </View>
           <Stepper label="Giocatori" value={f.max_players} min={4} max={30} onChange={(max_players) => set({ max_players })} />
         </View>
+        <Field label="Quota a testa in euro" testID="fee" value={fee} onChangeText={setFee} keyboardType="decimal-pad" maxLength={6} placeholder="Facoltativa, per esempio 6" error={cents === undefined ? 'Scrivi un importo, per esempio 6 oppure 6,50.' : undefined} />
         {extra}
         {notes ? (
-          <Field label="Note" value={f.notes} onChangeText={(v) => set({ notes: v })} multiline maxLength={500} placeholder="Per esempio: 6 euro a testa, portate le pettorine." />
+          <Field label="Note" value={f.notes} onChangeText={(v) => set({ notes: v })} multiline maxLength={500} placeholder="Per esempio: portate le pettorine, si entra dal retro." />
         ) : (
           <Button small kind="plain" icon="plus" title="Aggiungi una nota" onPress={() => setNotes(true)} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />
         )}
       </View>
       <View style={{ gap: 10 }}>
         {error && <Text v="small" tone="danger" accessibilityLiveRegion="polite">{error}</Text>}
-        <Button testID="submit" title={submitLabel} busy={busy} disabled={!f.venue.trim()} onPress={() => onSubmit(f)} />
+        <Button testID="submit" title={submitLabel} busy={busy} disabled={!f.venue.trim() || cents === undefined} onPress={() => onSubmit({ ...f, fee_cents: cents ?? null })} />
       </View>
     </>
   );

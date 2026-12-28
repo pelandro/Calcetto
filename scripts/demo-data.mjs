@@ -107,14 +107,17 @@ const old = await ok(admin.api.from('seasons').select().eq('league_id', league).
 await ok(admin.api.rpc('close_season', { p_season: old.id, p_new_name: '2026/27' }));
 await db.query("update public.seasons set started_at = now() - interval '265 days', ended_at = now() - interval '150 days' where id = $1", [old.id]);
 await db.query("update public.seasons set started_at = now() - interval '100 days' where league_id = $1 and status = 'active'", [league]);
-for (let i = 0; i < 9; i++) { const at = daysAgo(87 - i * 10); await play(await newMatch(at, venues[i % 4 === 3 ? 1 : 0]), at); }
+for (let i = 0; i < 9; i++) { const at = daysAgo(87 - i * 10); await play(await newMatch(at, venues[i % 4 === 3 ? 1 : 0], { p_fee_cents: 600 }), at); }
+// quasi tutti hanno pagato: restano due o tre conti in sospeso
+await db.query(`update public.match_participants p set paid_at = m.starts_at from public.matches m
+  where m.id = p.match_id and m.league_id = $1 and m.fee_cents is not null and p.member_id <> all ($2)`, [league, [players[9].id, players[4].id]]);
 
 // una partita annullata, una con le pagelle ancora aperte, due in programma
 const called = await newMatch(daysAgo(17), venues[1]);
 await ok(admin.api.rpc('cancel_match', { p_match: called, p_reason: 'Campo allagato' }));
 const openAt = daysAgo(1);
-await play(await newMatch(openAt, venues[0]), openAt, { abstain: [admin, players[4], players[9]] });
-const next = await newMatch(daysAgo(-3), venues[0], { p_repeat_weeks: 1, p_notes: 'Sei euro a testa. Chi ha le pettorine le porti.' });
+await play(await newMatch(openAt, venues[0], { p_fee_cents: 650 }), openAt, { abstain: [admin, players[4], players[9]] });
+const next = await newMatch(daysAgo(-3), venues[0], { p_repeat_weeks: 1, p_fee_cents: 600, p_notes: 'Chi ha le pettorine le porti.' });
 const answers = ['going', 'going', 'going', 'maybe', 'going', 'going', 'out', 'going', 'going', 'maybe'];
 for (let i = 1; i < players.length; i++) await ok(players[i].api.rpc('respond_to_match', { p_match: next, p_response: answers[i - 1] }));
 

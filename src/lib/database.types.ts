@@ -187,14 +187,14 @@ isOneToOne: false
                   ]
                 },"match_participants": {
                   Row: {
-                    "going_since": string | null,"league_id": string,"match_id": string,"member_id": string,"played": boolean,"played_role": Database["public"]['Enums']["player_role"] | null,"responded_at": string | null,"response": Database["public"]['Enums']["rsvp"] | null,"team": Database["public"]['Enums']["team_side"] | null
+                    "going_since": string | null,"league_id": string,"match_id": string,"member_id": string,"paid_at": string | null,"played": boolean,"played_role": Database["public"]['Enums']["player_role"] | null,"responded_at": string | null,"response": Database["public"]['Enums']["rsvp"] | null,"team": Database["public"]['Enums']["team_side"] | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "going_since"?: string | null,"league_id": string,"match_id": string,"member_id": string,"played"?: boolean,"played_role"?: Database["public"]['Enums']["player_role"] | null,"responded_at"?: string | null,"response"?: Database["public"]['Enums']["rsvp"] | null,"team"?: Database["public"]['Enums']["team_side"] | null
+                    "going_since"?: string | null,"league_id": string,"match_id": string,"member_id": string,"paid_at"?: string | null,"played"?: boolean,"played_role"?: Database["public"]['Enums']["player_role"] | null,"responded_at"?: string | null,"response"?: Database["public"]['Enums']["rsvp"] | null,"team"?: Database["public"]['Enums']["team_side"] | null
                   }
                   Update: {
-                    "going_since"?: string | null,"league_id"?: string,"match_id"?: string,"member_id"?: string,"played"?: boolean,"played_role"?: Database["public"]['Enums']["player_role"] | null,"responded_at"?: string | null,"response"?: Database["public"]['Enums']["rsvp"] | null,"team"?: Database["public"]['Enums']["team_side"] | null
+                    "going_since"?: string | null,"league_id"?: string,"match_id"?: string,"member_id"?: string,"paid_at"?: string | null,"played"?: boolean,"played_role"?: Database["public"]['Enums']["player_role"] | null,"responded_at"?: string | null,"response"?: Database["public"]['Enums']["rsvp"] | null,"team"?: Database["public"]['Enums']["team_side"] | null
                   }
                   Relationships: [
                     {
@@ -245,14 +245,14 @@ isOneToOne: true
                   ]
                 },"match_series": {
                   Row: {
-                    "active": boolean,"address": string | null,"created_at": string,"duration_min": number,"first_date": string,"id": string,"interval_weeks": number,"league_id": string,"local_time": string,"max_players": number,"notes": string | null,"venue": string
+                    "active": boolean,"address": string | null,"created_at": string,"duration_min": number,"fee_cents": number | null,"first_date": string,"id": string,"interval_weeks": number,"league_id": string,"local_time": string,"max_players": number,"notes": string | null,"venue": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"address"?: string | null,"created_at"?: string,"duration_min": number,"first_date": string,"id"?: string,"interval_weeks": number,"league_id": string,"local_time": string,"max_players": number,"notes"?: string | null,"venue": string
+                    "active"?: boolean,"address"?: string | null,"created_at"?: string,"duration_min": number,"fee_cents"?: number | null,"first_date": string,"id"?: string,"interval_weeks": number,"league_id": string,"local_time": string,"max_players": number,"notes"?: string | null,"venue": string
                   }
                   Update: {
-                    "active"?: boolean,"address"?: string | null,"created_at"?: string,"duration_min"?: number,"first_date"?: string,"id"?: string,"interval_weeks"?: number,"league_id"?: string,"local_time"?: string,"max_players"?: number,"notes"?: string | null,"venue"?: string
+                    "active"?: boolean,"address"?: string | null,"created_at"?: string,"duration_min"?: number,"fee_cents"?: number | null,"first_date"?: string,"id"?: string,"interval_weeks"?: number,"league_id"?: string,"local_time"?: string,"max_players"?: number,"notes"?: string | null,"venue"?: string
                   }
                   Relationships: [
                     {
@@ -265,14 +265,14 @@ isOneToOne: false
                   ]
                 },"matches": {
                   Row: {
-                    "address": string | null,"cancel_reason": string | null,"created_at": string,"created_by": string | null,"duration_min": number,"id": string,"last_request_id": string | null,"league_id": string,"max_players": number,"notes": string | null,"occurrence_date": string | null,"score_a": number | null,"score_b": number | null,"season_id": string,"series_id": string | null,"starts_at": string,"status": Database["public"]['Enums']["match_status"],"status_before_cancel": Database["public"]['Enums']["match_status"] | null,"team_a_name": string,"team_b_name": string,"updated_at": string,"venue": string,"version": number,"voting_closed_at": string | null,"voting_closes_at": string | null,"voting_opened_at": string | null
+                    "address": string | null,"cancel_reason": string | null,"created_at": string,"created_by": string | null,"duration_min": number,"fee_cents": number | null,"id": string,"last_request_id": string | null,"league_id": string,"max_players": number,"notes": string | null,"occurrence_date": string | null,"score_a": number | null,"score_b": number | null,"season_id": string,"series_id": string | null,"starts_at": string,"status": Database["public"]['Enums']["match_status"],"status_before_cancel": Database["public"]['Enums']["match_status"] | null,"team_a_name": string,"team_b_name": string,"updated_at": string,"venue": string,"version": number,"voting_closed_at": string | null,"voting_closes_at": string | null,"voting_opened_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"cancel_reason"?: string | null,"created_at"?: string,"created_by"?: string | null,"duration_min"?: number,"id"?: string,"last_request_id"?: string | null,"league_id": string,"max_players"?: number,"notes"?: string | null,"occurrence_date"?: string | null,"score_a"?: number | null,"score_b"?: number | null,"season_id": string,"series_id"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["match_status"],"status_before_cancel"?: Database["public"]['Enums']["match_status"] | null,"team_a_name"?: string,"team_b_name"?: string,"updated_at"?: string,"venue": string,"version"?: number,"voting_closed_at"?: string | null,"voting_closes_at"?: string | null,"voting_opened_at"?: string | null
+                    "address"?: string | null,"cancel_reason"?: string | null,"created_at"?: string,"created_by"?: string | null,"duration_min"?: number,"fee_cents"?: number | null,"id"?: string,"last_request_id"?: string | null,"league_id": string,"max_players"?: number,"notes"?: string | null,"occurrence_date"?: string | null,"score_a"?: number | null,"score_b"?: number | null,"season_id": string,"series_id"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["match_status"],"status_before_cancel"?: Database["public"]['Enums']["match_status"] | null,"team_a_name"?: string,"team_b_name"?: string,"updated_at"?: string,"venue": string,"version"?: number,"voting_closed_at"?: string | null,"voting_closes_at"?: string | null,"voting_opened_at"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"cancel_reason"?: string | null,"created_at"?: string,"created_by"?: string | null,"duration_min"?: number,"id"?: string,"last_request_id"?: string | null,"league_id"?: string,"max_players"?: number,"notes"?: string | null,"occurrence_date"?: string | null,"score_a"?: number | null,"score_b"?: number | null,"season_id"?: string,"series_id"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["match_status"],"status_before_cancel"?: Database["public"]['Enums']["match_status"] | null,"team_a_name"?: string,"team_b_name"?: string,"updated_at"?: string,"venue"?: string,"version"?: number,"voting_closed_at"?: string | null,"voting_closes_at"?: string | null,"voting_opened_at"?: string | null
+                    "address"?: string | null,"cancel_reason"?: string | null,"created_at"?: string,"created_by"?: string | null,"duration_min"?: number,"fee_cents"?: number | null,"id"?: string,"last_request_id"?: string | null,"league_id"?: string,"max_players"?: number,"notes"?: string | null,"occurrence_date"?: string | null,"score_a"?: number | null,"score_b"?: number | null,"season_id"?: string,"series_id"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["match_status"],"status_before_cancel"?: Database["public"]['Enums']["match_status"] | null,"team_a_name"?: string,"team_b_name"?: string,"updated_at"?: string,"venue"?: string,"version"?: number,"voting_closed_at"?: string | null,"voting_closes_at"?: string | null,"voting_opened_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -502,7 +502,7 @@ isOneToOne: false
                   ]
                 },"roster_view": {
                   Row: {
-                    "in_squad": boolean,"league_id": string,"match_id": string,"member_id": string,"played": boolean,"played_role": Database["public"]['Enums']["player_role"] | null,"responded_at": string | null,"response": Database["public"]['Enums']["rsvp"] | null,"slot": number | null,"team": Database["public"]['Enums']["team_side"] | null,"waitlisted": boolean
+                    "in_squad": boolean,"league_id": string,"match_id": string,"member_id": string,"paid_at": string | null,"played": boolean,"played_role": Database["public"]['Enums']["player_role"] | null,"responded_at": string | null,"response": Database["public"]['Enums']["rsvp"] | null,"slot": number | null,"team": Database["public"]['Enums']["team_side"] | null,"waitlisted": boolean
                   }
                   ComputedFields: never
                   Relationships: [
@@ -545,13 +545,18 @@ isOneToOne: false
 { Args: { "p_name": string,"p_season_name": string }; Returns: string
                            },
 "create_match":
-{ Args: { "p_address": string,"p_duration": number,"p_id": string,"p_league": string,"p_max_players": number,"p_notes": string,"p_repeat_weeks"?: number,"p_starts_at": string,"p_venue": string }; Returns: string
+{ Args: { "p_address": string,"p_duration": number,"p_fee_cents"?: number,"p_id": string,"p_league": string,"p_max_players": number,"p_notes": string,"p_repeat_weeks"?: number,"p_starts_at": string,"p_venue": string }; Returns: string
                            },
 "delete_league":
 { Args: { "p_confirm_name": string,"p_league": string }; Returns: undefined
                            },
 "delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"get_debts":
+{ Args: { "p_league": string }; Returns: {
+              "cents": number,"matches": number,"member_id": string
+            }[]
                            },
 "get_league_stats":
 { Args: { "p_league": string,"p_season"?: string }; Returns: {
@@ -616,11 +621,20 @@ isOneToOne: false
 "save_teams":
 { Args: { "p_match": string,"p_name_a": string,"p_name_b": string,"p_roles"?: Json,"p_team_a": (string)[],"p_team_b": (string)[],"p_version": number }; Returns: undefined
                            },
+"set_match_fee":
+{ Args: { "p_fee_cents": number,"p_match": string }; Returns: undefined
+                           },
 "set_member_active":
 { Args: { "p_active": boolean,"p_member": string }; Returns: undefined
                            },
 "set_member_role":
 { Args: { "p_member": string,"p_role": Database["public"]['Enums']["member_role"] }; Returns: undefined
+                           },
+"set_paid":
+{ Args: { "p_match": string,"p_members": (string)[],"p_paid": boolean }; Returns: undefined
+                           },
+"settle_debts":
+{ Args: { "p_member": string }; Returns: undefined
                            },
 "submit_ballot":
 { Args: { "p_match": string,"p_request": string,"p_votes": Json }; Returns: undefined
@@ -629,7 +643,7 @@ isOneToOne: false
 { Args: { "p_token": string }; Returns: undefined
                            },
 "update_match":
-{ Args: { "p_address": string,"p_duration": number,"p_match": string,"p_max_players": number,"p_notes": string,"p_starts_at": string,"p_venue": string,"p_version": number,"p_whole_series"?: boolean }; Returns: undefined
+{ Args: { "p_address": string,"p_duration": number,"p_fee_cents"?: number,"p_match": string,"p_max_players": number,"p_notes": string,"p_starts_at": string,"p_venue": string,"p_version": number,"p_whole_series"?: boolean }; Returns: undefined
                            },
 "void_ballot":
 { Args: { "p_match": string,"p_reason": string,"p_voter": string }; Returns: undefined

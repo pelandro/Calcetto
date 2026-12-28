@@ -66,6 +66,8 @@ export interface Match {
   address: string | null;
   max_players: number;
   notes: string | null;
+  /** Quota a testa in centesimi. */
+  fee_cents: number | null;
   status: MatchStatus;
   cancel_reason: string | null;
   team_a_name: string;
@@ -88,6 +90,7 @@ export interface RosterEntry {
   slot: number | null;
   in_squad: boolean;
   waitlisted: boolean;
+  paid_at: string | null;
 }
 
 export interface Goal {

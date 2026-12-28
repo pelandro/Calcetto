@@ -107,6 +107,7 @@ function Navigation() {
           <Stack.Screen name="match/[id]/reveal" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
           <Stack.Screen name="match/[id]/roster" options={{ title: 'Presenze' }} />
           <Stack.Screen name="match/[id]/voting" options={{ title: 'Gestisci votazione' }} />
+          <Stack.Screen name="match/[id]/money" options={{ title: 'Quote' }} />
           <Stack.Screen name="player/[id]/index" options={{ title: '' }} />
           <Stack.Screen name="player/[id]/card" options={{ title: '' }} />
           <Stack.Screen name="player/[id]/matches" options={{ title: 'Partite giocate' }} />
@@ -114,6 +115,7 @@ function Navigation() {
           <Stack.Screen name="notifications" options={{ title: 'Notifiche' }} />
           <Stack.Screen name="league/index" options={{ title: 'Gestione lega' }} />
           <Stack.Screen name="league/seasons" options={{ title: 'Stagioni' }} />
+          <Stack.Screen name="league/money" options={{ title: 'Conti' }} />
           <Stack.Screen name="league/log" options={{ title: 'Registro modifiche' }} />
           <Stack.Screen name="league/member" options={sheet} />
           <Stack.Screen name="league/switch" options={sheet} />

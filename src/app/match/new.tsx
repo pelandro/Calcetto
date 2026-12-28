@@ -46,12 +46,12 @@ export default function NewMatch() {
   );
 }
 
-/** Parte dall'ultima partita: stesso campo, stessi posti, stesso giorno della settimana prossima. */
-function suggest(matches: { starts_at: string; duration_min: number; venue: string; address: string | null; max_players: number }[]): MatchForm {
+/** Parte dall'ultima partita: stesso campo, stessi posti, stessa quota, stesso giorno della settimana prossima. */
+function suggest(matches: { starts_at: string; duration_min: number; venue: string; address: string | null; max_players: number; fee_cents: number | null }[]): MatchForm {
   const last = matches[0];
   const d = last ? new Date(last.starts_at) : new Date();
   if (!last) d.setHours(21, 0, 0, 0);
   do d.setDate(d.getDate() + (last ? 7 : 1)); while (d.getTime() < Date.now());
-  return { starts_at: d.toISOString(), duration: last?.duration_min ?? 60, venue: last?.venue ?? '', address: last?.address ?? '', max_players: last?.max_players ?? 10, notes: '' };
+  return { starts_at: d.toISOString(), duration: last?.duration_min ?? 60, venue: last?.venue ?? '', address: last?.address ?? '', max_players: last?.max_players ?? 10, notes: '', fee_cents: last?.fee_cents ?? null };
 }
 
