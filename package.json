@@ -12,7 +12,7 @@
     "test": "vitest run --project unit",
     "test:db": "vitest run --project db",
     "test:e2e": "node tests/e2e/run.mjs",
-    "db:start": "supabase start -x studio,logflare,vector,imgproxy,edge-runtime,supavisor,postgres-meta",
+    "db:start": "node scripts/db-start.mjs",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local --schema public > src/lib/database.types.ts",
     "demo": "node scripts/demo-data.mjs"
