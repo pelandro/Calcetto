@@ -122,7 +122,7 @@ WhatsApp non rende cliccabili gli indirizzi `ognissanti://`, quindi senza un sit
 2. Su GitHub: **Settings, Secrets and variables, Actions, Variables**: crea `EXPO_PUBLIC_INVITE_HOST` con il solo dominio, per esempio `ognissanti.TUO-ACCOUNT.workers.dev`.
 3. Avvia **TestFlight** (e **Android**): il dominio entra nell'app solo con una build nuova. Il sito deve essere già online quando la si installa.
 
-Netlify va bene allo stesso modo: cartella da pubblicare `invite-site`.
+Su un altro servizio serve una regola che risponda con `index.html` a tutti gli indirizzi `/join/...`.
 
 ## 7. Store
 
