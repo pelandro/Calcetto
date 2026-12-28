@@ -5,7 +5,7 @@
 | Verifica | Esito |
 | --- | --- |
 | Regole e permessi sul database vero (`npm run test:db`) | 64 su 64 |
-| Calcoli dell'app (`npm test`) | 36 su 36 |
+| Calcoli dell'app e scelta delle prove (`npm test`) | 41 su 41 |
 | Giro completo con l'interfaccia (`npm run test:e2e`) | 25 passaggi su 25 |
 | TypeScript, lint, `expo-doctor` | Nessun errore, 20 controlli su 20 |
 | Pacchetti JavaScript iOS e Android | Generati |
@@ -17,6 +17,23 @@
 **Il giro completo** usa due browser separati contro un Supabase locale: iscrizione, profilo, lega, invito aperto senza account, convocazione che compare all'altro senza ricaricare, risposta offline, ospite, squadre, risultato con autogol, bozza dopo la chiusura e dopo una modifica della partita, confermato rimasto senza squadra, due modifiche insieme, ospite unito a un iscritto, voto offline, pubblicazione automatica, carta, voti letti da un admin e nascosti agli altri, nomina di un vice, voti palesi, due correzioni insieme, quote e conti, risultato da mandare nel gruppo, immagine da condividere, cambio stagione, due leghe, password dimenticata, eliminazione dell'account.
 
 **I test sul database** coprono anche dieci conferme nello stesso istante, lista d'attesa, partite ricorrenti con cambio dell'ora, votazione scaduta con schede mancanti, giocatore che lascia la lega a votazione aperta, correzioni dopo la pubblicazione, cambio di ruolo, limiti del vice, chi può leggere i voti e quando, ultimo amministratore, permessi fra leghe, sulle quote e sulle foto, promemoria senza doppioni. `reliability.test.ts` contiene un test per ogni problema trovato nella revisione di dicembre 2026: posti e squadre dopo un forfait, avvisi, voti dopo una correzione, unione degli ospiti, stagioni con risultati mancanti, date impossibili.
+
+## Quando girano
+
+Su ogni pull request `scripts/cosa-provare.mjs` guarda i file cambiati e fa partire solo le prove che li riguardano:
+
+| Cambia | Parte |
+| --- | --- |
+| Documenti, sito degli inviti, flussi di pubblicazione | Niente |
+| `supabase/` | Database e giro completo |
+| Schermate e logica dell'app | Codice e calcoli, giro completo |
+| Avvio, accesso e tutto ciò che importano | Anche la prova su iPhone |
+| Librerie, `app.config.ts`, icone | Tutto, e si ricompila la parte nativa per iPhone |
+| Un file che nessuna regola conosce | Codice e giro completo |
+
+- **Niente si ripete.** Una prova superata non riparte finché i suoi file restano identici, anche se nella stessa pull request cambia altro.
+- **iPhone.** La parte nativa si compila solo quando cambia; il codice JavaScript si aggiunge ogni volta. Dopo l'unione, `main` ne tiene pronta una copia per le pull request successive.
+- **A mano** (Actions, Run workflow) si prova sempre tutto. In locale `node scripts/cosa-provare.mjs main` mostra cosa partirebbe.
 
 ## Da provare sui telefoni
 

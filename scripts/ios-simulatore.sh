@@ -1,23 +1,39 @@
 #!/bin/bash
-# Installa l'app nel simulatore iPhone e la usa davvero: la prova passa solo se le schermate compaiono e rispondono.
+# Usa davvero l'app in un simulatore iPhone: la prova passa solo se le schermate compaiono e rispondono.
+#   ios-simulatore.sh accendi         avvia il simulatore senza aspettarlo
+#   ios-simulatore.sh usa attivo      completa l'app nativa di ios-compila.sh con il codice in codice/, la installa e la usa
 # Le schermate finiscono in schermate/, il registro dell'app in app.log.
 set -euo pipefail
-app="$1"
-name=$(/usr/libexec/PlistBuddy -c "Print CFBundleExecutable" "$app/Info.plist")
-mkdir -p schermate
 device=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
 found = [d for r, ds in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS" in r for d in ds if d["name"].startswith("iPhone")]
 print(found[0]["udid"])')
-xcrun simctl boot "$device"
+if [ "$1" = accendi ]; then
+  xcrun simctl boot "$device"
+  exit 0
+fi
+
+app="app-nativa/$2.app"
+cp -R codice/. "$app/"
+# aggiungere file rompe il sigillo: si rifa', con gli stessi permessi. La versione «negato» resta senza firma.
+[ "$2" = negato ] || codesign --force --sign - --preserve-metadata=identifier,entitlements "$app"
+name=$(/usr/libexec/PlistBuddy -c "Print CFBundleExecutable" "$app/Info.plist")
+mkdir -p schermate
 xcrun simctl bootstatus "$device" -b
 xcrun simctl ui "$device" appearance "${TEMA:-light}"
 xcrun simctl install "$device" "$app"
 
-status=0
 # sui Mac di GitHub piu' lenti lo strumento impiega oltre i 2 minuti previsti a partire
 export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=420000
-"$HOME/.maestro/bin/maestro" --device "$device" test --debug-output maestro --flatten-debug-output .maestro/avvio.yaml || status=$?
+usa() { "$HOME/.maestro/bin/maestro" --device "$device" test --debug-output maestro --flatten-debug-output .maestro/avvio.yaml 2>&1 | tee maestro.log; }
+status=0
+usa || status=$?
+# Si riprova solo se lo strumento non e' partito, cioe' se l'app non e' stata nemmeno aperta: un errore dell'app resta un errore.
+if [ $status != 0 ] && grep -q "driver not ready in time" maestro.log && ! grep -q "Launch app" maestro.log; then
+  echo "::warning::Lo strumento di prova non e' partito in tempo su questo Mac: secondo tentativo"
+  status=0
+  usa || status=$?
+fi
 [ $status = 0 ] || xcrun simctl io "$device" screenshot schermate/errore.png || true
 xcrun simctl spawn "$device" log show --last 10m --style compact --predicate "process == \"$name\"" > app.log 2>/dev/null || true
 grep -iE "portachiavi|sessione non" app.log | head -2 | cut -c1-250 | while read -r l; do echo "::notice::$l"; done || true

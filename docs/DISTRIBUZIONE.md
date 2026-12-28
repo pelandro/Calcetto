@@ -28,7 +28,7 @@ Avvia **Actions, Configura Supabase, Run workflow**. Si può ripetere quando si 
 
 **Notifiche.** Crea un progetto gratuito su expo.dev e metti il suo identificativo in **Variables** con nome `EAS_PROJECT_ID`.
 
-Il flusso **Prova iOS** compila l'app e la apre in un simulatore, senza chiavi.
+Il flusso **Prova iOS** apre l'app in un simulatore, senza chiavi: parte da solo quando serve (vedi [Verifiche](VERIFICHE.md)).
 
 Quello che segue è la strada alternativa, dal proprio computer.
 

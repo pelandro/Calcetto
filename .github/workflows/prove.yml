@@ -1,5 +1,6 @@
 name: Prove
 # Gira su ogni pull request. Si unisce solo quando e' tutto verde.
+# Parte solo cio' che riguarda i file cambiati (scripts/cosa-provare.mjs); a mano si prova tutto.
 
 on:
   pull_request:
@@ -16,8 +17,41 @@ env:
   EXPO_NO_TELEMETRY: '1'
 
 jobs:
+  scelta:
+    name: Cosa provare
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      codice: ${{ steps.scelta.outputs.codice == 'true' && steps.codice.outputs.cache-hit != 'true' }}
+      database: ${{ steps.scelta.outputs.database == 'true' && steps.database.outputs.cache-hit != 'true' }}
+      giro: ${{ steps.scelta.outputs.giro == 'true' && steps.giro.outputs.cache-hit != 'true' }}
+      codice_impronta: ${{ steps.scelta.outputs.codice_impronta }}
+      database_impronta: ${{ steps.scelta.outputs.database_impronta }}
+      giro_impronta: ${{ steps.scelta.outputs.giro_impronta }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: scelta
+        run: node scripts/cosa-provare.mjs
+      # Una prova gia' superata con gli stessi identici file non si ripete.
+      - uses: actions/cache/restore@v5
+        id: codice
+        if: github.event_name == 'pull_request'
+        with: { path: .superata, key: 'superata-codice-${{ steps.scelta.outputs.codice_impronta }}', lookup-only: true }
+      - uses: actions/cache/restore@v5
+        id: database
+        if: github.event_name == 'pull_request'
+        with: { path: .superata, key: 'superata-database-${{ steps.scelta.outputs.database_impronta }}', lookup-only: true }
+      - uses: actions/cache/restore@v5
+        id: giro
+        if: github.event_name == 'pull_request'
+        with: { path: .superata, key: 'superata-giro-${{ steps.scelta.outputs.giro_impronta }}', lookup-only: true }
+
   codice:
     name: Codice e calcoli
+    needs: scelta
+    if: needs.scelta.outputs.codice == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -32,27 +66,19 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      - run: touch .superata
+      - uses: actions/cache/save@v5
+        with: { path: .superata, key: 'superata-codice-${{ needs.scelta.outputs.codice_impronta }}' }
 
-  database:
-    name: Regole del database
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      # Le porte di Supabase cadono fra quelle che Linux usa a caso per le connessioni in uscita: si riservano.
-      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci --no-audit --no-fund
-      - run: npm run db:start
-      - run: npm run test:db
-
-  giro-completo:
-    name: Giro completo dell'app
+  # Le due prove usano lo stesso database: avviarlo costa piu' delle prove, quindi si accende una volta sola.
+  database-e-giro:
+    name: Database e giro completo
+    needs: scelta
+    if: needs.scelta.outputs.database == 'true' || needs.scelta.outputs.giro == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      GIRO: ${{ needs.scelta.outputs.giro }}
     steps:
       # Le porte di Supabase cadono fra quelle che Linux usa a caso per le connessioni in uscita: si riservano.
       - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
@@ -62,17 +88,42 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npm install --no-save --no-audit --no-fund playwright
-      - run: npx playwright install --with-deps chromium
-      - run: npm run db:start
+      - run: touch .superata
+      # Il browser c'e' gia' su questi computer: basta lo strumento che lo guida.
+      - if: env.GIRO == 'true'
+        run: npm install --no-save --no-audit --no-fund playwright-core
+      - name: Avvia il database e intanto compila la versione web
+        run: |
+          npm run db:start & database=$!
+          if [ "$GIRO" = true ]; then ONLY_BUILD=1 npm run test:e2e > web.log 2>&1 & web=$!; fi
+          wait $database
+          if [ "$GIRO" = true ]; then wait $web || { cat web.log; exit 1; }; tail -3 web.log; fi
+      - name: Regole e permessi del database
+        id: regole
+        if: needs.scelta.outputs.database == 'true'
+        run: npm run test:db
+      - if: steps.regole.outcome == 'success'
+        uses: actions/cache/save@v5
+        with: { path: .superata, key: 'superata-database-${{ needs.scelta.outputs.database_impronta }}' }
+      # Anche se una regola non torna, il giro dice subito se il problema si vede nell'app.
       - name: Due persone usano l'app dall'inizio alla fine
+        id: giro
+        if: env.GIRO == 'true' && (success() || steps.regole.outcome == 'failure')
         env:
+          PLAYWRIGHT: playwright-core
+          BROWSER_CHANNEL: chrome
+          SKIP_BUILD: '1'
           SHOTS: schermate-giro
         run: npm run test:e2e
+      - if: steps.giro.outcome == 'success'
+        uses: actions/cache/save@v5
+        with: { path: .superata, key: 'superata-giro-${{ needs.scelta.outputs.giro_impronta }}' }
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && env.GIRO == 'true'
         with:
           name: giro-completo
-          path: schermate-giro
+          path: |
+            schermate-giro
+            dist/e2e/errore-*.png
           if-no-files-found: ignore
           retention-days: 7
