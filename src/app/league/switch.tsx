@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useSession } from '@/state/session';
 import { useTheme } from '@/theme';
-import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/icons';
 import { Group, Row } from '@/ui/List';
 import { Sheet } from '@/ui/Sheet';
@@ -24,9 +23,11 @@ export default function SwitchLeague() {
           />
         ))}
       </Group>
-      <Button kind="secondary" icon="settings" title="Gestisci questa lega" onPress={() => go('/league')} />
-      <Button testID="join-another" kind="plain" title="Entra in un'altra lega" onPress={() => go('/league/join')} />
-      <Button testID="create-another" kind="plain" title="Crea una lega" onPress={() => go('/league/new')} />
+      <Group>
+        <Row icon="settings" title="Gestisci questa lega" onPress={() => go('/league')} />
+        <Row testID="join-another" icon="users" title="Entra in un'altra lega" onPress={() => go('/league/join')} />
+        <Row testID="create-another" icon="plus" title="Crea una lega" onPress={() => go('/league/new')} />
+      </Group>
     </Sheet>
   );
 }

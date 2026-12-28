@@ -21,13 +21,15 @@ export default function Welcome() {
   useEffect(() => void pendingInvite().then((v) => setInvited(!!v)), []);
   // su schermi bassi restano titolo e pallone
   const low = height < 640;
+  // il titolo sta su due righe, sopra il pallone
+  const size = Math.min(low ? 34 : 44, (width - 48) / 7.6);
   const cardW = Math.min(width * 0.44, height * 0.24, 230);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={[styles.pitch, { paddingTop: insets.top + 28 }]}>
         <PitchImage />
-        <Text v="hero" maxFontSizeMultiplier={1.15} style={[{ color: onPitch.text, maxWidth: 480 }, low && { fontSize: 34, lineHeight: 38 }]}>La partita finisce negli spogliatoi</Text>
+        <Text v="hero" maxFontSizeMultiplier={1.15} style={[{ color: onPitch.text, maxWidth: 480 }, { fontSize: size, lineHeight: size * 1.12 }]}>La partita finisce negli spogliatoi</Text>
         <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flex: 1, justifyContent: 'center' }}>
           {!low && <Rise>
             <PlayerCard width={cardW} card={{ kind: 'stadio', reason: 'La tua carta' }} stats={EXAMPLE} player={{ name: 'Tu', role: 'CEN', number: 8, avatarPath: null, avatarUrl: undefined }} />

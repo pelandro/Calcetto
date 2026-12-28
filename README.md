@@ -33,7 +33,7 @@ In `.env.local` vanno l'indirizzo e la chiave *publishable* mostrati da `npx sup
 
 ## Come si aggiorna
 
-Ogni modifica passa da una pull request verso `main`. GitHub esegue da solo le prove (codice, database, giro completo e, se cambia la parte nativa, iPhone simulato) e la richiesta si unisce solo quando sono tutte verdi. La pubblicazione su TestFlight e l'aggiornamento del database online si avviano a mano dalla scheda Actions.
+Ogni modifica passa da una pull request verso `main`. GitHub esegue da solo le prove (codice, database, giro completo e, se cambia la parte nativa, iPhone simulato) e la richiesta si unisce solo quando sono tutte verdi. La pubblicazione su TestFlight, il file APK per Android e l'aggiornamento del database online si avviano a mano dalla scheda Actions.
 
 ## Dove sta cosa
 

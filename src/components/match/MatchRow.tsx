@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { Attendance } from '@/data/hooks';
 import type { Match } from '@/domain/types';
 import { fmtTime, fmtWeekday, timeLeft } from '@/lib/format';
+import { useNow } from '@/lib/now';
 import { font, useTheme } from '@/theme';
 import { Text } from '@/ui/Text';
 import { attendanceLine } from './attendance';
@@ -15,6 +16,7 @@ const month = new Intl.DateTimeFormat('it-IT', { month: 'short' });
 export function MatchRow({ match, who }: { match: Match; who?: Attendance }) {
   const { c } = useTheme();
   const d = new Date(match.starts_at);
+  const now = useNow();
   const off = match.status === 'cancelled';
   return (
     <Pressable
@@ -40,7 +42,7 @@ export function MatchRow({ match, who }: { match: Match; who?: Attendance }) {
           </>
         ) : (
           <Text v="small" tone={match.status === 'voting' ? 'accentInk' : 'dim'} numberOfLines={1} style={match.status === 'voting' && { fontFamily: font.semibold }}>
-            {off ? `Annullata${match.cancel_reason ? `: ${match.cancel_reason}` : ''}` : match.status === 'voting' ? `Pagelle aperte ancora per ${timeLeft(match.voting_closes_at!)}` : match.venue}
+            {off ? `Annullata${match.cancel_reason ? `: ${match.cancel_reason}` : ''}` : match.status === 'voting' ? `Pagelle aperte ancora per ${timeLeft(match.voting_closes_at!, now)}` : match.venue}
           </Text>
         )}
       </View>
@@ -48,4 +50,4 @@ export function MatchRow({ match, who }: { match: Match; who?: Attendance }) {
   );
 }
 
-const styles = StyleSheet.create({ row: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 14, paddingVertical: 13, minHeight: 76 } });
+const styles = StyleSheet.create({ row: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, paddingVertical: 13, minHeight: 76 } });

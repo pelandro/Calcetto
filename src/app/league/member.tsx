@@ -79,7 +79,7 @@ function Remove({ m }: { m: Member }) {
   return (
     <Button
       testID="remove-member"
-      kind="plain"
+      kind="remove"
       title="Rimuovi dalla lega"
       busy={remove.busy}
       onPress={() => confirm(`Rimuovere ${m.name}?`, 'Le partite che ha giocato restano nello storico. Puoi riammetterlo quando vuoi.', 'Rimuovi', () => remove.run())}

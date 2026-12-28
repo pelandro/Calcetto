@@ -70,6 +70,48 @@ describe('convocazioni e squadre', () => {
     expect(await ok<any[]>(admin.api.from('matches').select().eq('league_id', leagueId))).toHaveLength(1);
   });
 
+  it('«cambia le prossime» e «ferma le ripetizioni» valgono anche per la partita gia\' in calendario', async () => {
+    const { admin, leagueId } = await makeLeague(1);
+    const id = await makeMatch(admin, leagueId, { p_starts_at: inHours(24), p_repeat_weeks: 1 });
+    const { series_id } = await getMatch(admin, id);
+    // il giorno della partita quella della settimana dopo esiste gia'
+    await sql(`update public.matches set starts_at = starts_at - interval '1 day', occurrence_date = occurrence_date - 1 where id = $1`, [id]);
+    await sql('update public.match_series set first_date = first_date - 1 where id = $1', [series_id]);
+    await sql(`update public.matches set starts_at = starts_at + interval '1 hour' where id = $1`, [id]);
+    await sql('select private.run_jobs()');
+    const list = () => ok<any[]>(admin.api.from('matches').select().eq('series_id', series_id).order('starts_at'));
+    let all = await list();
+    expect(all).toHaveLength(2);
+    const plus = (iso: string, h: number) => new Date(new Date(iso).getTime() + h * 3_600_000).toISOString();
+    const m = await getMatch(admin, id);
+    await ok(admin.api.rpc('update_match', {
+      p_match: id, p_version: m.version, p_starts_at: plus(m.starts_at, 24), p_duration: 90, p_venue: 'Campo nuovo', p_address: null, p_max_players: 12, p_notes: null, p_whole_series: true,
+    }));
+    await sql('select private.run_jobs()');
+    all = await list();
+    expect(all).toHaveLength(2);
+    expect(all.map((x) => [x.venue, x.duration_min, x.max_players])).toEqual([['Campo nuovo', 90, 12], ['Campo nuovo', 90, 12]]);
+    const local = (s: string) => new Date(s).toLocaleString('it-IT', { timeZone: 'Europe/Rome', weekday: 'long', hour: '2-digit', minute: '2-digit' });
+    expect(local(all[1].starts_at)).toBe(local(all[0].starts_at));
+    await ok(admin.api.rpc('cancel_match', { p_match: id, p_reason: 'Campo chiuso', p_stop_series: true }));
+    expect((await list()).map((x) => x.status)).toEqual(['cancelled', 'cancelled']);
+  });
+
+  it('una lega con dati guasti non blocca i lavori periodici delle altre', async () => {
+    const broken = await makeLeague(1);
+    const id = await makeMatch(broken.admin, broken.leagueId, { p_starts_at: inHours(24), p_repeat_weeks: 1 });
+    const { series_id } = await getMatch(broken.admin, id);
+    await sql('update public.match_series set first_date = first_date - 7, max_players = 99 where id = $1', [series_id]);
+    const good = await makeLeague(1);
+    const other = await makeMatch(good.admin, good.leagueId, { p_starts_at: inHours(24), p_repeat_weeks: 1 });
+    const serie = (await getMatch(good.admin, other)).series_id;
+    await sql('update public.match_series set first_date = first_date + 1 where id = $1', [serie]);
+    await sql(`delete from public.matches where id in ($1, $2)`, [id, other]);
+    await sql('select private.run_jobs()');
+    expect(await ok<any[]>(good.admin.api.from('matches').select().eq('series_id', serie))).toHaveLength(1);
+    await sql('delete from public.match_series where id = $1', [series_id]);
+  });
+
   it('partite ricorrenti: stessa ora locale, nessun doppione, stop alla serie', async () => {
     const { admin, leagueId } = await makeLeague(1);
     const id = await makeMatch(admin, leagueId, { p_starts_at: inHours(24), p_repeat_weeks: 1 });

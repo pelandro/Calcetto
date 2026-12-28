@@ -29,6 +29,8 @@ const config: ExpoConfig = {
   },
   android: {
     package: APP_ID,
+    // Android installa un aggiornamento solo se il numero cresce.
+    versionCode: Number(process.env.ANDROID_VERSION_CODE ?? 1),
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-foreground.png',
       monochromeImage: './assets/adaptive-mono.png',

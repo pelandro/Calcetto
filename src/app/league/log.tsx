@@ -3,9 +3,10 @@ import { router } from 'expo-router';
 import { auditQuery } from '@/data/queries';
 import type { AuditEntry } from '@/domain/types';
 import { count, fmtShort, timeAgo } from '@/lib/format';
+import { useNow } from '@/lib/now';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
-import { Empty, Skeleton } from '@/ui/feedback';
+import { Empty, Loading, Skeleton } from '@/ui/feedback';
 import { Group, Row } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
@@ -15,7 +16,9 @@ const PERMISSION: Record<string, string> = { admin: 'amministra', organizer: 'or
 export default function Log() {
   const { league } = useCurrentLeague();
   const { name, matches } = useLeagueData();
-  const { data } = useQuery(auditQuery(league.id));
+  const log = useQuery(auditQuery(league.id));
+  const { data } = log;
+  const now = useNow();
 
   const describe = (e: AuditEntry): string => {
     const d = e.details as Record<string, string & string[]>;
@@ -42,7 +45,7 @@ export default function Log() {
     <Screen refresh>
       <Text tone="dim">Ogni correzione resta scritta qui e la vedono tutti.</Text>
       {!data ? (
-        <Skeleton height={300} />
+        <Loading of={log}><Skeleton height={300} /></Loading>
       ) : !data.length ? (
         <Empty icon="history" title="Ancora niente" body="Risultati, correzioni e cambi di permessi compariranno qui." />
       ) : (
@@ -50,7 +53,7 @@ export default function Log() {
           {data.map((e) => {
             const m = matches.find((x) => x.id === e.match_id);
             const by = e.actor_id ? name(e.actor_id) : 'Automatico';
-            return <Row key={e.id} title={describe(e)} titleLines={3} subtitle={`${by}, ${timeAgo(e.created_at)}${m ? `. Partita del ${fmtShort(m.starts_at)}` : ''}`} onPress={m ? () => router.push(`/match/${m.id}`) : undefined} chevron={false} />;
+            return <Row key={e.id} title={describe(e)} titleLines={3} subtitle={`${by}, ${timeAgo(e.created_at, now)}${m ? `. Partita del ${fmtShort(m.starts_at)}` : ''}`} onPress={m ? () => router.push(`/match/${m.id}`) : undefined} chevron={false} />;
           })}
         </Group>
       )}

@@ -14,10 +14,12 @@ if (native) {
   });
 }
 
+/** 'unavailable': simulatore, web, o app compilata senza un progetto per le push. In quel caso non si chiede il permesso a vuoto. */
 export type PushState = 'granted' | 'denied' | 'undetermined' | 'unavailable';
+const projectId: string | undefined = Constants.expoConfig?.extra?.eas?.projectId;
 
 export async function pushState(): Promise<PushState> {
-  if (!native || !Device.isDevice) return 'unavailable';
+  if (!native || !Device.isDevice || !projectId) return 'unavailable';
   const p = await Notifications.getPermissionsAsync();
   return p.granted ? 'granted' : p.canAskAgain ? 'undetermined' : 'denied';
 }
@@ -41,7 +43,6 @@ export async function enablePush(): Promise<PushState> {
 
 /** A ogni avvio: i token possono cambiare. Non chiede mai permessi. */
 export async function syncPushToken() {
-  const projectId: string | undefined = Constants.expoConfig?.extra?.eas?.projectId;
   if (!projectId || (await pushState()) !== 'granted') return;
   try {
     const { data } = await Notifications.getExpoPushTokenAsync({ projectId });

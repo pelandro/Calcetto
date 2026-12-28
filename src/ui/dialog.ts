@@ -7,7 +7,8 @@ export function confirm(title: string, message: string, action: string, onConfir
     return;
   }
   Alert.alert(title, message, [
-    { text: 'Annulla', style: 'cancel' },
+    // "Annulla" accanto a "Annulla la partita" farebbe sbagliare tasto
+    { text: action.startsWith('Annulla') ? 'Indietro' : 'Annulla', style: 'cancel' },
     { text: action, style: destructive ? 'destructive' : 'default', onPress: onConfirm },
   ]);
 }

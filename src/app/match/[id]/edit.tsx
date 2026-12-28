@@ -9,14 +9,15 @@ import { Button } from '@/ui/Button';
 import { ToggleRow } from '@/ui/controls';
 import { confirm } from '@/ui/dialog';
 import { Field } from '@/ui/Field';
-import { Skeleton, useToast } from '@/ui/feedback';
+import { Loading, Skeleton, useToast } from '@/ui/feedback';
 import { Group, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
 
 export default function EditMatch() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { league } = useCurrentLeague();
-  const { data } = useMatch(id);
+  const query = useMatch(id);
+  const { data } = query;
   const toast = useToast();
   const [whole, setWhole] = useState(false);
   const [stop, setStop] = useState(false);
@@ -32,7 +33,7 @@ export default function EditMatch() {
     onError: (e) => toast(e.message, 'error'),
   });
 
-  if (!data) return <Screen><Skeleton height={400} /></Screen>;
+  if (!data) return <Screen><Loading of={query}><Skeleton height={400} /></Loading></Screen>;
   const m = data.match;
   return (
     <Screen>

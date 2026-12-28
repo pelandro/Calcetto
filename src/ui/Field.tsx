@@ -23,6 +23,7 @@ export function Field({ label, hint, error, style, multiline, ...rest }: Props) 
         selectionColor={c.accentInk}
         cursorColor={c.accentInk}
         multiline={multiline}
+        autoCorrect={rest.keyboardType === 'email-address' ? false : undefined}
         {...rest}
         onFocus={(e) => {
           setFocused(true);

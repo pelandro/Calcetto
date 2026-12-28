@@ -17,8 +17,9 @@ import { radius, useTheme } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { ActionBar, Button, IconButton } from '@/ui/Button';
 import { Chip, Segmented } from '@/ui/controls';
-import { Skeleton, useToast } from '@/ui/feedback';
+import { Loading, Skeleton, useToast } from '@/ui/feedback';
 import { Icon } from '@/ui/icons';
+import { Group, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 
@@ -27,10 +28,11 @@ interface Saved { version: number; draft: ResultDraft }
 
 export default function Result() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data } = useMatch(id);
-  const { loading } = useLeagueData();
+  const query = useMatch(id);
+  const { data } = query;
+  const { loading, essential } = useLeagueData();
   const saved = useDraft<Saved>(`tt.result.${id}`);
-  if (!data || loading || saved.value === undefined) return <Screen><Skeleton height={420} /></Screen>;
+  if (!data || loading || saved.value === undefined) return <Screen><Loading of={[query, ...essential]}><Skeleton height={420} /></Loading></Screen>;
   return <Editor d={data} saved={saved} />;
 }
 
@@ -186,33 +188,36 @@ function Goals({ draft, set, names, score, setAsking }: { setAsking: (i: number 
       <View style={{ alignItems: 'center' }}><Chip testID="own-goal" label="Autogol" on={own} onPress={() => { setOwn(!own); setAsking(null); }} /></View>
 
       {draft.goals.length > 0 && (
-        <View style={{ gap: 4 }}>
-          <Text v="label">Gol inseriti</Text>
-          {draft.goals.map((g, i) => (
-            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}>
-              <TeamDot side={g.team} />
-              <Pressable accessibilityRole="button" accessibilityHint={g.own_goal ? undefined : 'Cambia assist'} disabled={g.own_goal} onPress={() => setAsking(i)} style={{ flex: 1 }}>
-                <Text v="strong" numberOfLines={1}>{name(g.scorer_id)}</Text>
-                <Text v="small" tone="dim" numberOfLines={1}>{g.own_goal ? 'Autogol' : g.assist_id ? `Assist di ${name(g.assist_id)}` : 'Senza assist'}</Text>
-              </Pressable>
-              <IconButton testID={`remove-goal-${i}`} icon="trash" label={`Togli il gol di ${name(g.scorer_id)}`} color={c.faint} onPress={() => { tick(); setAsking(null); set(removeGoal(draft, i)); }} />
-            </View>
-          ))}
-        </View>
+        <Section title="Gol inseriti">
+          <Group>
+            {draft.goals.map((g, i) => (
+              <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingLeft: 18, paddingRight: 8 }}>
+                <TeamDot side={g.team} />
+                <Pressable accessibilityRole="button" accessibilityHint={g.own_goal ? undefined : 'Cambia assist'} disabled={g.own_goal} onPress={() => setAsking(i)} style={{ flex: 1 }}>
+                  <Text v="strong" numberOfLines={1}>{name(g.scorer_id)}</Text>
+                  <Text v="small" tone="dim" numberOfLines={1}>{g.own_goal ? 'Autogol' : g.assist_id ? `Assist di ${name(g.assist_id)}` : 'Senza assist'}</Text>
+                </Pressable>
+                <IconButton testID={`remove-goal-${i}`} icon="trash" label={`Togli il gol di ${name(g.scorer_id)}`} color={c.faint} onPress={() => { tick(); setAsking(null); set(removeGoal(draft, i)); }} />
+              </View>
+            ))}
+          </Group>
+        </Section>
       )}
 
-      <View style={{ gap: 6 }}>
-        <Text v="label">Gol di cui non ricordate l&apos;autore</Text>
-        {(['A', 'B'] as const).map((s) => (
-          <View key={s} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <TeamDot side={s} />
-            <Text style={{ flex: 1 }} numberOfLines={1}>{names[s]}</Text>
-            <IconButton icon="minus" filled label={`Un gol in meno a ${names[s]}`} disabled={!draft.unknown[s]} onPress={() => unknown(s, -1)} />
-            <Text v="heading" center tabular style={{ minWidth: 32 }}>{draft.unknown[s]}</Text>
-            <IconButton testID={`unknown-${s}`} icon="plus" filled label={`Un gol in più a ${names[s]}`} onPress={() => unknown(s, 1)} />
-          </View>
-        ))}
-      </View>
+      <Section title="Gol senza autore">
+        <Text v="small" tone="dim">Quelli di cui nessuno ricorda chi ha segnato: contano nel risultato.</Text>
+        <Group>
+          {(['A', 'B'] as const).map((s) => (
+            <View key={s} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingLeft: 18, paddingRight: 10 }}>
+              <TeamDot side={s} />
+              <Text v="strong" style={{ flex: 1 }} numberOfLines={1}>{names[s]}</Text>
+              <IconButton icon="minus" filled label={`Un gol in meno a ${names[s]}`} disabled={!draft.unknown[s]} onPress={() => unknown(s, -1)} />
+              <Text v="heading" center tabular style={{ minWidth: 32 }}>{draft.unknown[s]}</Text>
+              <IconButton testID={`unknown-${s}`} icon="plus" filled label={`Un gol in più a ${names[s]}`} onPress={() => unknown(s, 1)} />
+            </View>
+          ))}
+        </Group>
+      </Section>
     </View>
   );
 }

@@ -6,10 +6,11 @@ import { api } from '@/data/actions';
 import { inboxQuery } from '@/data/queries';
 import type { AppNotification } from '@/domain/types';
 import { timeAgo } from '@/lib/format';
+import { useNow } from '@/lib/now';
 import { routeFor } from '@/lib/push';
 import { useSession } from '@/state/session';
 import { useTheme } from '@/theme';
-import { Empty, Skeleton } from '@/ui/feedback';
+import { Empty, Loading, Skeleton } from '@/ui/feedback';
 import { Icon, type IconName } from '@/ui/icons';
 import { Group, Row } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
@@ -22,14 +23,16 @@ const ICON: Record<string, IconName> = {
 export default function Notifications() {
   const { c } = useTheme();
   const { leagues, league, selectLeague } = useSession();
-  const { data, refetch } = useQuery(inboxQuery);
+  const inbox = useQuery(inboxQuery);
+  const { data, refetch } = inbox;
+  const now = useNow();
   // le nuove restano evidenziate finche' si guarda la schermata, anche se risultano gia' lette
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
   const news = (data ?? []).filter((n) => !n.read_at && !fresh.has(n.id));
   if (news.length) setFresh(new Set([...fresh, ...news.map((n) => n.id)]));
   const unread = data?.some((n) => !n.read_at);
   useEffect(() => {
-    if (unread) void api.markAllRead().then(() => refetch());
+    if (unread) void api.markAllRead().then(() => refetch(), () => {}); // senza rete si riprova alla prossima apertura
   }, [unread, refetch]);
 
   const open = (n: AppNotification) => {
@@ -40,7 +43,7 @@ export default function Notifications() {
   return (
     <Screen refresh>
       {!data ? (
-        <Skeleton height={300} />
+        <Loading of={inbox}><Skeleton height={300} /></Loading>
       ) : !data.length ? (
         <Empty icon="bell" title="Nessuna notifica" body="Convocazioni, posti liberati e pagelle compariranno qui." />
       ) : (
@@ -50,7 +53,7 @@ export default function Notifications() {
               key={n.id}
               left={<View style={{ width: 24, alignItems: 'center' }}><Icon name={ICON[n.kind] ?? 'bell'} size={21} color={fresh.has(n.id) ? c.accentInk : c.faint} /></View>}
               title={n.title}
-              subtitle={`${n.body}\n${timeAgo(n.created_at)}${leagues && leagues.length > 1 ? `, ${leagues.find((l) => l.id === n.league_id)?.name ?? ''}` : ''}`}
+              subtitle={`${n.body}\n${timeAgo(n.created_at, now)}${leagues && leagues.length > 1 ? `, ${leagues.find((l) => l.id === n.league_id)?.name ?? ''}` : ''}`}
               subtitleLines={4}
               chevron={false}
               onPress={() => open(n)}

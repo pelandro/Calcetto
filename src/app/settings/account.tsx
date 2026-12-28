@@ -56,7 +56,7 @@ export default function Account() {
             <Button testID="delete-account" kind="danger" title="Elimina l'account per sempre" busy={busy} disabled={word.trim().toUpperCase() !== 'ELIMINA'} onPress={() => void remove()} />
           </>
         ) : (
-          <Button testID="open-delete" kind="plain" title="Elimina l'account" onPress={() => setDeleting(true)} />
+          <Button testID="open-delete" kind="remove" title="Elimina l'account" onPress={() => setDeleting(true)} />
         )}
       </Section>
       <Text v="small" tone="faint" center>Ognissanti FC {Constants.expoConfig?.version}</Text>

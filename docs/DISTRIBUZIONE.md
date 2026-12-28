@@ -22,6 +22,8 @@ Avvia **Actions, Configura Supabase, Run workflow**. Si può ripetere quando si 
 
 **iPhone.** In App Store Connect, Utenti e accessi, Integrazioni, crea una chiave API con ruolo **Admin** e aggiungi `ASC_KEY_ID`, `ASC_ISSUER_ID` e `ASC_KEY_P8` (tutto il contenuto del file `.p8`). Poi avvia **TestFlight**. La prima volta registra l'identificativo e si ferma chiedendo di creare l'app in App Store Connect: creala e rilancia. Con l'opzione **solo prova** il flusso compila, firma e fa controllare l'app ad Apple senza caricarla, poi elimina il certificato.
 
+**Android.** Avvia **Android**: non serve nessun segreto in più. A fine corsa, in fondo alla pagina dell'esecuzione, c'è `OgnissantiFC-android` con il file APK da mandare agli amici; chi lo apre deve permettere l'installazione da quella fonte. La chiave che firma l'app si crea da sola la prima volta e resta nel Vault cifrato del database (`android_signing_key`): non eliminarla, o gli aggiornamenti non si installeranno più sopra la versione vecchia.
+
 **Notifiche.** Crea un progetto gratuito su expo.dev e metti il suo identificativo in **Variables** con nome `EAS_PROJECT_ID`.
 
 Il flusso **Prova iOS** compila l'app e la apre in un simulatore, senza chiavi.

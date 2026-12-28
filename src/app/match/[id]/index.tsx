@@ -1,5 +1,4 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
 import { Linking, Platform, Pressable, Share, View } from 'react-native';
 import { attendanceLine } from '@/components/match/attendance';
 import { GoalList } from '@/components/match/GoalList';
@@ -17,12 +16,13 @@ import { attendance, hasStarted, isOver, useMatch } from '@/data/hooks';
 import type { MatchDetail } from '@/data/queries';
 import type { Match } from '@/domain/types';
 import { count, fmtDay, fmtFull, fmtTime, joinNames, timeLeft } from '@/lib/format';
+import { useNow } from '@/lib/now';
 import { inviteLink } from '@/state/invite';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { useTheme } from '@/theme';
 import { Button, IconButton } from '@/ui/Button';
-import { Empty, LoadError, Skeleton, useToast } from '@/ui/feedback';
+import { Empty, Loading, Skeleton, useToast } from '@/ui/feedback';
 import { Icon } from '@/ui/icons';
 import { Group, Row, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
@@ -31,17 +31,17 @@ import { Text } from '@/ui/Text';
 export default function MatchScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { canManage, isAdmin } = useCurrentLeague();
-  const { data, isError, refetch } = useMatch(id);
-  if (!data) return <Screen>{isError ? <LoadError onRetry={() => void refetch()} /> : <><Skeleton height={220} /><Skeleton height={300} /></>}</Screen>;
+  const query = useMatch(id);
+  const { data } = query;
+  if (!data) return <Screen><Loading of={query}><Skeleton height={220} /><Skeleton height={300} /></Loading></Screen>;
   const m = data.match;
-  const editable = m.status === 'scheduled' ? canManage : m.status !== 'cancelled' && canManage;
   return (
     <Screen refresh>
       <Stack.Screen
         options={{
           title: m.status === 'scheduled' ? 'Convocazione' : fmtFull(m.starts_at),
-          headerRight: editable
-            ? () => <IconButton testID="edit" icon="edit" label={m.status === 'scheduled' ? 'Modifica partita' : 'Correggi risultato'} onPress={() => router.push(m.status === 'scheduled' ? `/match/${id}/edit` : `/match/${id}/result`)} />
+          headerRight: canManage && m.status === 'scheduled'
+            ? () => <IconButton testID="edit" icon="edit" label="Modifica partita" onPress={() => router.push(`/match/${id}/edit`)} />
             : undefined,
         }}
       />
@@ -60,7 +60,7 @@ function Scheduled({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
   const { active, name } = useLeagueData();
   const m = d.match;
   const who = attendance(d.roster, me.id);
-  const [now] = useState(() => Date.now());
+  const now = useNow();
   const over = isOver(m, now);
   const started = hasStarted(m, now);
   const answered = new Set(d.roster.filter((r) => r.response).map((r) => r.member_id));
@@ -82,11 +82,11 @@ function Scheduled({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
   return (
     <>
       <PitchHero minHeight={430}>
-          <View style={{ gap: 6, paddingLeft: 10, paddingTop: 8 }}>
-            <When iso={m.starts_at} color={onPitch.text} />
-            <Text v="small" style={caption}>{fmtDay(m.starts_at)}{'\n'}{m.duration_min} minuti{m.series_id ? ', si ripete' : ''}</Text>
-          </View>
-          <Glass>
+        <View style={{ gap: 6, paddingLeft: 10, paddingTop: 8 }}>
+          <When iso={m.starts_at} color={onPitch.text} />
+          <Text v="small" style={caption}>{fmtDay(m.starts_at)}{'\n'}{m.duration_min} minuti{m.series_id ? ', si ripete' : ''}</Text>
+        </View>
+        <Glass>
           <Pressable accessibilityRole="link" accessibilityLabel={`${m.venue}. Apri nelle mappe`} onPress={() => void openMaps(m)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10 }, pressed && { opacity: 0.6 }]}>
             <Icon name="pin" size={20} color={c.accent} />
             <View style={{ flex: 1 }}>
@@ -102,7 +102,7 @@ function Scheduled({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
               {who.mine?.waitlisted && <Text v="small" style={{ color: onPitch.dim }}>Sei in lista d&apos;attesa. Se si libera un posto entri da solo e ti avvisiamo.</Text>}
             </View>
           )}
-          </Glass>
+        </Glass>
       </PitchHero>
       {m.notes && <Section card title="Note" gap={6}><Text tone="dim">{m.notes}</Text></Section>}
 
@@ -167,6 +167,7 @@ function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
   const { c } = useTheme();
   const { me } = useCurrentLeague();
   const { name } = useLeagueData();
+  const now = useNow();
   const m = d.match;
   const voting = m.status === 'voting';
   const voters = d.voting.filter((v) => v.can_vote);
@@ -199,7 +200,7 @@ function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
               <View accessible accessibilityLabel={`Hanno votato ${done.length} su ${voters.length}`} style={{ flexDirection: 'row', gap: 4 }}>
                 {voters.map((v, i) => <View key={v.member_id} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i < done.length ? c.accentInk : c.raised }} />)}
               </View>
-              <Text v="small" tone="dim">Hanno votato {done.length} su {voters.length}. Si chiude fra {timeLeft(m.voting_closes_at!)}.</Text>
+              <Text v="small" tone="dim">Hanno votato {done.length} su {voters.length}. Si chiude fra {timeLeft(m.voting_closes_at!, now)}.</Text>
               {done.length < voters.length && <Text v="small" tone="dim">{voters.length - done.length === 1 ? 'Manca' : 'Mancano'} {joinNames(voters.filter((v) => !v.done).sort((x) => (x.member_id === me.id ? 1 : -1)).map((v) => (v.member_id === me.id ? 'tu' : name(v.member_id))))}.</Text>}
             </View>
             {mustVote > 0 && <Button testID="go-vote" title="Fai le pagelle" onPress={() => router.push(`/match/${m.id}/vote`)} />}

@@ -80,6 +80,9 @@ export function useAction<A extends unknown[], R>(
   return { run: (...args: A) => m.mutate(args), busy: m.isPending, error: m.error, reset: m.reset };
 }
 
+/** Rilegge tutto, tranne i link delle foto: valgono una settimana e rifarli obbliga a riscaricarle. */
+export const refreshAll = (qc: QueryClient) => qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'avatars' });
+
 export function refresh(qc: QueryClient, leagueId?: string) {
   if (leagueId) void qc.invalidateQueries({ queryKey: keys.league(leagueId) });
   void qc.invalidateQueries({ queryKey: keys.leagues });

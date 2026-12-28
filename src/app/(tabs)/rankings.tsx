@@ -10,18 +10,19 @@ import { useCurrentLeague } from '@/state/session';
 import { font, radius, useTheme } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { Chips, Segmented } from '@/ui/controls';
-import { Empty, Skeleton } from '@/ui/feedback';
+import { Empty, Loading, Skeleton } from '@/ui/feedback';
 import { Group, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 
 export default function Rankings() {
   const { league } = useCurrentLeague();
-  const { seasons, season } = useLeagueData();
+  const { seasons, season, essential } = useLeagueData();
   const [key, setKey] = useState<RankingKey>('overall');
   const [scope, setScope] = useState<string>('season');
   const seasonId = scope === 'career' ? null : scope === 'season' ? (season?.id ?? null) : scope;
-  const { data } = useQuery({ ...statsQuery(league.id, seasonId), enabled: scope === 'career' || !!seasonId });
+  const stats = useQuery({ ...statsQuery(league.id, seasonId), enabled: scope === 'career' || !!seasonId });
+  const { data } = stats;
   const def = RANKINGS.find((r) => r.key === key)!;
   const rows = rank(data ?? [], def, league.ranking_min_matches);
   const official = rows.filter((r) => r.position !== null);
@@ -43,7 +44,7 @@ export default function Rankings() {
         <Chips value={key} onChange={setKey} options={RANKINGS.map((r) => ({ value: r.key, label: r.label }))} />
       </View>
       {!data ? (
-        <><Skeleton height={220} /><Skeleton height={300} /></>
+        <Loading of={[...essential, stats]}><Skeleton height={220} /><Skeleton height={300} /></Loading>
       ) : rows.length === 0 ? (
         <Empty icon="trophy" title="Ancora nessuno in classifica" body="Si riempie da sola dopo la prima partita con le pagelle." />
       ) : (
@@ -106,4 +107,4 @@ function Line({ row, value, detail }: { row: RankedRow; value: string; detail: s
   );
 }
 
-const styles = StyleSheet.create({ line: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10, minHeight: 62 } });
+const styles = StyleSheet.create({ line: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 10, minHeight: 62 } });

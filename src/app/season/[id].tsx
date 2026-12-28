@@ -11,7 +11,7 @@ import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { font } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
-import { Empty, Skeleton } from '@/ui/feedback';
+import { Empty, Loading, Skeleton } from '@/ui/feedback';
 import { Group, Row, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
@@ -32,8 +32,10 @@ export default function SeasonScreen() {
   const { seasons, name, member, career, playerOf } = useLeagueData();
   const season = seasons.find((s) => s.id === id);
   const live = season?.status === 'active';
-  const awards = useQuery(awardsQuery(league.id, id)).data;
-  const stats = useQuery(statsQuery(league.id, id)).data;
+  const awardsOf = useQuery(awardsQuery(league.id, id));
+  const statsOf = useQuery(statsQuery(league.id, id));
+  const awards = awardsOf.data;
+  const stats = statsOf.data;
   const byKind = AWARD_ORDER.flatMap((kind) => {
     const list = (awards ?? []).filter((a) => a.kind === kind);
     return list.length ? [{ kind, list }] : [];
@@ -45,7 +47,7 @@ export default function SeasonScreen() {
     <Screen refresh>
       <Stack.Screen options={{ title: season ? `Stagione ${season.name}` : 'Stagione' }} />
       {!awards || !stats ? (
-        <Skeleton height={300} />
+        <Loading of={[awardsOf, statsOf]}><Skeleton height={300} /></Loading>
       ) : !stats.length ? (
         <Empty icon="trophy" title="Nessuna partita in questa stagione" body="Non c'è niente da premiare." />
       ) : (

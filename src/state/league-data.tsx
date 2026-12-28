@@ -5,11 +5,13 @@ import { matchesQuery, matchQuery, membersQuery, seasonsQuery, statsQuery, useAr
 import { activeCard, awardsOf, milestoneJustReached, type ActiveCard } from '@/domain/cards';
 import { rank, RANKINGS } from '@/domain/rankings';
 import type { Award, Match, Member, Season, Stats } from '@/domain/types';
+import type { Loadable } from '@/ui/feedback';
 import { useSession } from './session';
 
 interface LeagueData {
   loading: boolean;
-  error: boolean;
+  /** Le letture senza cui le schermate non possono disegnarsi. */
+  essential: Loadable[];
   members: Member[];
   /** Solo chi e' ancora nella lega. */
   active: Member[];
@@ -88,7 +90,7 @@ export function LeagueDataProvider({ children }: { children: ReactNode }) {
 
     return {
       loading: !members.data || !seasons.data || !matches.data || !career.data,
-      error: [members, seasons, matches, career].some((q) => q.isError && !q.data),
+      essential: [members, seasons, matches, career],
       members: all,
       active: all.filter((m) => m.status === 'active'),
       member: (x) => (x ? index.get(x) : undefined),
@@ -105,7 +107,7 @@ export function LeagueDataProvider({ children }: { children: ReactNode }) {
     };
     // le query restituiscono riferimenti stabili finche' i dati non cambiano
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [members.data, seasons.data, matches.data, career.data, current.data, last, archive, urls, minMatches, members.isError, seasons.isError, matches.isError, career.isError]);
+  }, [members.data, seasons.data, matches.data, career.data, current.data, last, archive, urls, minMatches, members.isError, seasons.isError, matches.isError, career.isError, members.isPaused, seasons.isPaused, matches.isPaused, career.isPaused]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

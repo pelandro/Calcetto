@@ -9,7 +9,6 @@ import { count, formatCode } from '@/lib/format';
 import { shareInvite } from '@/state/invite';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
-import { useTheme } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { Button, IconButton } from '@/ui/Button';
 import { Stepper } from '@/ui/controls';
@@ -49,7 +48,7 @@ export default function LeagueSettings() {
           </View>
           <Button testID="share-invite" icon="share" title="Invita nel gruppo" onPress={() => void shareInvite(league.name, league.invite_code)} />
           {isAdmin && (
-            <Button small kind="plain" title="Cambia codice" busy={regenerate.busy} onPress={() => confirm('Cambiare il codice?', 'Quello vecchio smette di funzionare. Chi è già dentro resta dentro.', 'Cambia codice', () => regenerate.run())} />
+            <Button small kind="plain" style={{ marginVertical: -8 }} title="Cambia codice" busy={regenerate.busy} onPress={() => confirm('Cambiare il codice?', 'Quello vecchio smette di funzionare. Chi è già dentro resta dentro.', 'Cambia codice', () => regenerate.run())} />
           )}
         </View>
       </Ticket>
@@ -89,7 +88,6 @@ export default function LeagueSettings() {
 }
 
 function Rules() {
-  const { c } = useTheme();
   const { league } = useCurrentLeague();
   const toast = useToast();
   const [name, setName] = useState(league.name);
@@ -101,7 +99,7 @@ function Rules() {
     leagueId: league.id, onSuccess: () => toast('Regole salvate'), onError: (e) => toast(e.message, 'error'),
   });
   const line = (title: string, body: string, control: React.ReactNode) => (
-    <View style={{ paddingVertical: 12, gap: 6, borderTopWidth: 1, borderTopColor: c.chalk }}>
+    <View key={title} style={{ paddingHorizontal: 18, paddingVertical: 12, gap: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Text v="strong" style={{ flex: 1 }}>{title}</Text>
         {control}
@@ -112,11 +110,11 @@ function Rules() {
   return (
     <Section title="Regole">
       <Field label="Nome della lega" testID="rename-league" value={name} onChangeText={setName} maxLength={40} />
-      <View>
-        {line('Partite per le classifiche', 'Voti minimi per comparire in Overall, media e forma.', <Stepper label="Partite minime" value={min} min={1} max={30} onChange={setMin} />)}
+      <Group>
+        {line('Partite minime', 'Quante partite votate servono per entrare in classifica.', <Stepper label="Partite minime" value={min} min={1} max={30} onChange={setMin} />)}
         {line('Durata della votazione', 'Poi si pubblica da sola. Vale dalle prossime partite.', <Stepper label="Durata della votazione" value={hours} min={6} max={168} step={6} format={(v) => `${v} h`} onChange={setHours} />)}
         {line('Chiusura a mano', 'Prima di quanto tempo nessuno può chiudere la votazione.', <Stepper label="Attesa minima" value={early} min={0} max={hours} step={6} format={(v) => `${v} h`} onChange={setEarly} />)}
-      </View>
+      </Group>
       {dirty && <Button testID="save-rules" title="Salva le regole" busy={save.busy} disabled={name.trim().length < 2} onPress={() => save.run()} />}
     </Section>
   );
@@ -128,7 +126,7 @@ function DeleteLeague() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const del = useAction(() => api.deleteLeague(league.id, name), { leagueId: league.id, onSuccess: () => { toast('Lega eliminata'); router.dismissTo('/'); }, onError: (e) => toast(e.message, 'error') });
-  if (!open) return <Button testID="open-delete-league" kind="plain" title="Elimina la lega" onPress={() => setOpen(true)} />;
+  if (!open) return <Button testID="open-delete-league" kind="remove" title="Elimina la lega" onPress={() => setOpen(true)} />;
   return (
     <Section title="Elimina la lega">
       <Text tone="dim">Spariscono per tutti partite, voti, classifiche e premi. Non si torna indietro.</Text>

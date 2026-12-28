@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import type { MatchForm } from '@/data/actions';
+import { radius, useTheme } from '@/theme';
 import { Button } from '@/ui/Button';
 import { Segmented, Stepper } from '@/ui/controls';
 import { DateField } from '@/ui/DateField';
@@ -13,6 +14,7 @@ const DURATIONS = ['60', '90', '120'] as const;
 export function MatchFormView({ initial, venues, submitLabel, busy, error, onSubmit, extra }: {
   initial: MatchForm; venues: { venue: string; address: string }[]; submitLabel: string; busy: boolean; error?: string; onSubmit: (f: MatchForm) => void; extra?: ReactNode;
 }) {
+  const { c } = useTheme();
   const [f, setF] = useState(initial);
   const [notes, setNotes] = useState(!!initial.notes);
   const set = (p: Partial<MatchForm>) => setF((v) => ({ ...v, ...p }));
@@ -35,9 +37,9 @@ export function MatchFormView({ initial, venues, submitLabel, busy, error, onSub
           )}
         </View>
         <Field label="Indirizzo" testID="address" value={f.address} onChangeText={(address) => set({ address })} maxLength={160} placeholder="Facoltativo, apre le mappe" />
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingLeft: 18, paddingRight: 10, borderRadius: radius.surface, backgroundColor: c.surface }}>
           <View style={{ flex: 1 }}>
-            <Text v="smallStrong">Giocatori</Text>
+            <Text v="strong">Giocatori</Text>
             <Text v="small" tone="dim">{f.max_players % 2 ? `${Math.floor(f.max_players / 2)} contro ${Math.ceil(f.max_players / 2)}` : `${f.max_players / 2} contro ${f.max_players / 2}`}</Text>
           </View>
           <Stepper label="Giocatori" value={f.max_players} min={4} max={30} onChange={(max_players) => set({ max_players })} />

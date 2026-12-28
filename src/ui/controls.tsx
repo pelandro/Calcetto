@@ -1,4 +1,4 @@
-import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
 import { tick } from '@/lib/haptics';
 import { radius, useTheme } from '@/theme';
 import { IconButton } from './Button';
@@ -10,6 +10,8 @@ export interface Option<T extends string> { value: T; label: string }
 /** Scelta fra poche voci sempre visibili. */
 export function Segmented<T extends string>({ options, value, onChange }: { options: Option<T>[]; value: T; onChange: (v: T) => void }) {
   const { c } = useTheme();
+  // sugli schermi stretti ogni voce prende lo spazio della sua scritta
+  const narrow = useWindowDimensions().width < 360;
   return (
     <View accessibilityRole="tablist" style={[styles.segmented, { backgroundColor: c.well }]}>
       {options.map((o) => {
@@ -24,7 +26,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
               tick();
               onChange(o.value);
             }}
-            style={[styles.segment, on && [styles.thumb, { backgroundColor: c.thumb }]]}>
+            style={[styles.segment, narrow && { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' }, on && [styles.thumb, { backgroundColor: c.thumb }]]}>
             <Text v="smallStrong" tone={on ? 'text' : 'dim'} numberOfLines={1} maxFontSizeMultiplier={1.2}>{o.label}</Text>
           </Pressable>
         );
@@ -116,5 +118,5 @@ const styles = StyleSheet.create({
   thumb: { boxShadow: '0 1px 4px rgba(10, 16, 30, 0.14)' },
   chip: { minHeight: 40, paddingHorizontal: 15, borderRadius: 20, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  toggle: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58, paddingHorizontal: 16, paddingVertical: 10 },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingHorizontal: 18, paddingVertical: 10 },
 });

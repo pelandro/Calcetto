@@ -1,6 +1,5 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { PlayerCard } from '@/components/card/PlayerCard';
 import { Form } from '@/components/charts/Form';
@@ -12,35 +11,34 @@ import { inboxQuery, openBallotsQuery } from '@/data/queries';
 import { CARD_NAME, isProvisional, MILESTONE_LABEL, nextMilestone, nextSurface, PROVISIONAL_BELOW, roundOverall } from '@/domain/cards';
 import type { Stats } from '@/domain/types';
 import { count, fmtAvg, fmtDay, fmtSigned, formatCode, timeLeft } from '@/lib/format';
+import { useNow } from '@/lib/now';
 import { useLeagueData } from '@/state/league-data';
 import { shareInvite } from '@/state/invite';
 import { useCurrentLeague, useSession } from '@/state/session';
 import { radius, useTheme, voteColor } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { Button, IconButton } from '@/ui/Button';
-import { Empty, LoadError, Skeleton } from '@/ui/feedback';
+import { Empty, Loading, Skeleton } from '@/ui/feedback';
 import { Icon } from '@/ui/icons';
-import { Group, Row, Section } from '@/ui/List';
+import { Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 
 export default function Home() {
   const { c } = useTheme();
   const { league, me, canManage } = useCurrentLeague();
-  const { leagues } = useSession();
-  const qc = useQueryClient();
+  const { leagues, selectLeague } = useSession();
   const data = useLeagueData();
   const inbox = useQuery(inboxQuery).data ?? [];
   const ballots = useQuery(openBallotsQuery).data ?? [];
   const attendanceOf = useUpcomingAttendance();
-  const [now] = useState(() => Date.now());
+  const now = useNow();
 
   const scheduled = data.matches.filter((m) => m.status === 'scheduled');
   const upcoming = scheduled.filter((m) => !isOver(m, now)).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const next = upcoming[0];
   const toRecord = canManage ? scheduled.filter((m) => hasStarted(m, now)) : [];
-  const toVote = ballots.filter((b) => b.league_id === league.id);
-  const elsewhere = ballots.filter((b) => b.league_id !== league.id);
+  const toVote = [...ballots].sort((a, b) => Number(b.league_id === league.id) - Number(a.league_id === league.id) || a.closes_at.localeCompare(b.closes_at));
   const last = data.matches.find((m) => m.status === 'closed');
 
   return (
@@ -63,7 +61,7 @@ export default function Home() {
           <Pressable testID="go-me" accessibilityRole="button" accessibilityLabel="Il tuo profilo" hitSlop={4} onPress={() => router.push('/me')} style={{ marginLeft: 8 }}><Avatar member={data.member(me.id)} size={44} /></Pressable>
         </>
       }>
-      {data.error ? <LoadError onRetry={() => void qc.invalidateQueries()} /> : data.loading ? <HomeSkeleton /> : body()}
+      {data.loading ? <Loading of={data.essential}><HomeSkeleton /></Loading> : body()}
     </Screen>
   );
 
@@ -74,9 +72,20 @@ export default function Home() {
         <Text v="title" numberOfLines={1} adjustsFontSizeToFit>Ciao, {data.name(me.id)}</Text>
         {(toVote.length > 0 || toRecord.length > 0) && (
           <View style={{ gap: 10 }}>
-            {toVote.map((b) => (
-              <Todo key={b.match_id} testID="todo-vote" icon="star" title="Fai le pagelle" body={`${count(b.missing, 'compagno', 'compagni')} da votare, ancora ${timeLeft(b.closes_at)}`} onPress={() => router.push(`/match/${b.match_id}/vote`)} />
-            ))}
+            {toVote.map((b) => {
+              const here = b.league_id === league.id;
+              const where = here ? '' : `${leagues?.find((l) => l.id === b.league_id)?.name ?? 'Altra lega'}: `;
+              return (
+                <Todo
+                  key={b.match_id}
+                  testID={here ? 'todo-vote' : 'todo-vote-elsewhere'}
+                  icon="star"
+                  title="Fai le pagelle"
+                  body={`${where}${count(b.missing, 'compagno', 'compagni')} da votare, ancora ${timeLeft(b.closes_at, now)}`}
+                  onPress={() => { if (!here) selectLeague(b.league_id); router.push(`/match/${b.match_id}/vote`); }}
+                />
+              );
+            })}
             {toRecord.map((m) => (
               <Todo key={m.id} testID="todo-result" icon="ball" title="Com'è finita?" body={`${fmtDay(m.starts_at)}: inserisci il risultato`} onPress={() => router.push(`/match/${m.id}/result`)} />
             ))}
@@ -105,15 +114,6 @@ export default function Home() {
         <PushPrompt />
         {last && <LastMatch id={last.id} />}
         <MyCard />
-
-        {elsewhere.length > 0 && (
-          <Group>
-            {elsewhere.map((b) => {
-              const l = leagues?.find((x) => x.id === b.league_id);
-              return <Row key={b.match_id} icon="star" title={`Pagelle da fare in ${l?.name ?? 'un\'altra lega'}`} subtitle={`Ancora ${timeLeft(b.closes_at)}`} onPress={() => router.push('/league/switch')} />;
-            })}
-          </Group>
-        )}
       </>
     );
   }

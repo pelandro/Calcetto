@@ -10,7 +10,7 @@ import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { Button } from '@/ui/Button';
 import { Chips } from '@/ui/controls';
-import { Skeleton } from '@/ui/feedback';
+import { Loading, Skeleton } from '@/ui/feedback';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 
@@ -18,7 +18,7 @@ type Sort = 'overall' | 'role' | 'name';
 
 export default function Players() {
   const { league } = useCurrentLeague();
-  const { active, career, playerOf, cardOf, loading } = useLeagueData();
+  const { active, career, playerOf, cardOf, loading, essential } = useLeagueData();
   const { width } = useWindowDimensions();
   const [sort, setSort] = useState<Sort | Role>('overall');
 
@@ -49,7 +49,7 @@ export default function Players() {
         ]}
       />
       {loading ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>{Array.from({ length: 9 }, (_, i) => <Skeleton key={i} height={w * 1.42} width={w} />)}</View>
+        <Loading of={essential}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>{Array.from({ length: 9 }, (_, i) => <Skeleton key={i} height={w * 1.42} width={w} />)}</View></Loading>
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
           {list.map((m) => (

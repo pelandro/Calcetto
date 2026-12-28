@@ -82,6 +82,17 @@ export function LoadError({ onRetry }: { onRetry: () => void }) {
   return <Empty icon="offline" title="Non riesco a caricare" body="Controlla la connessione e riprova." action="Riprova" onAction={onRetry} />;
 }
 
+export interface Loadable { data?: unknown; isError: boolean; isPaused?: boolean; refetch: () => unknown }
+
+/**
+ * Attesa di uno o piu' dati: il segnaposto finche' c'e' speranza, poi un messaggio con "Riprova".
+ * Senza rete la richiesta resta in pausa: anche quello va detto, non lasciato lampeggiare all'infinito.
+ */
+export function Loading({ of, children }: { of: Loadable | Loadable[]; children: ReactNode }) {
+  const stuck = [of].flat().filter((q) => q.data === undefined && (q.isError || q.isPaused));
+  return stuck.length ? <LoadError onRetry={() => stuck.forEach((q) => void q.refetch())} /> : children;
+}
+
 /** Segnaposto con l'ingombro del contenuto che sta arrivando. */
 export function Skeleton({ height, width = '100%', round }: { height: number; width?: number | `${number}%`; round?: boolean }) {
   const { c } = useTheme();

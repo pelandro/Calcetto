@@ -9,7 +9,8 @@ import { Text } from './Text';
 interface Props {
   title: string;
   onPress: () => void;
-  kind?: 'primary' | 'secondary' | 'plain' | 'danger';
+  /** `remove`: testo rosso, per aprire un'azione che toglie qualcosa. `danger`: pieno, per confermarla. */
+  kind?: 'primary' | 'secondary' | 'plain' | 'remove' | 'danger';
   icon?: IconName;
   busy?: boolean;
   disabled?: boolean;
@@ -20,8 +21,8 @@ interface Props {
 
 export function Button({ title, onPress, kind = 'primary', icon, busy, disabled, small, style, testID }: Props) {
   const { c } = useTheme();
-  const bg = { primary: c.primary, secondary: c.raised, plain: 'transparent', danger: c.dangerFill }[kind];
-  const ink = { primary: c.onPrimary, secondary: c.text, plain: c.accentInk, danger: '#FFFFFF' }[kind];
+  const bg = { primary: c.primary, secondary: c.raised, plain: 'transparent', remove: 'transparent', danger: c.dangerFill }[kind];
+  const ink = { primary: c.onPrimary, secondary: c.text, plain: c.accentInk, remove: c.danger, danger: '#FFFFFF' }[kind];
   const off = disabled || busy;
   return (
     <Pressable

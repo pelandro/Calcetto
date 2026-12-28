@@ -7,8 +7,6 @@ PROFILE = "Ognissanti FC GitHub"
 API = Spaceship::ConnectAPI
 # fastlane salva qui, col suo ID come nome, il certificato appena lo crea: finche' il caricamento non e' riuscito e' da eliminare.
 CERTS = File.expand_path("../build/certificati", __dir__)
-# Rimasto dalla prima prova di firma, creato da questo flusso e mai usato.
-LEFTOVER = "HUSXRPUH76"
 
 def secret(name)
   value = ENV.delete(name).to_s.strip
@@ -45,11 +43,6 @@ platform :ios do
 
     unless API::App.find(APP_ID)
       UI.user_error!("Su App Store Connect manca l'app: creala in App, tasto +, scegliendo l'ID pacchetto #{APP_ID}, poi rilancia")
-    end
-
-    API::Certificate.all.select { |c| c.id == LEFTOVER }.each do |c|
-      c.delete!
-      UI.success("Eliminato il certificato rimasto #{c.id}")
     end
 
     # Ogni Mac di GitHub e' nuovo: si toglie solo il certificato della volta precedente, riconosciuto dal nostro profilo.

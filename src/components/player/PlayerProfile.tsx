@@ -17,7 +17,7 @@ import { useCurrentLeague } from '@/state/session';
 import { useTheme } from '@/theme';
 import { Button } from '@/ui/Button';
 import { Segmented } from '@/ui/controls';
-import { Skeleton } from '@/ui/feedback';
+import { Loading, Skeleton } from '@/ui/feedback';
 import { Icon } from '@/ui/icons';
 import { Group, Row, Section } from '@/ui/List';
 import { Text } from '@/ui/Text';
@@ -31,7 +31,8 @@ export function PlayerProfile({ member: m, own }: { member: Member; own?: boolea
   const { width } = useWindowDimensions();
   const { league, me } = useCurrentLeague();
   const { career, current, cardOf, playerOf, seasons, season, archive } = useLeagueData();
-  const { data: history } = useQuery(historyQuery(league.id, m.id));
+  const query = useQuery(historyQuery(league.id, m.id));
+  const history = query.data;
   const [scope, setScope] = useState<'season' | 'career'>('season');
   const all = career.get(m.id);
   const s = scope === 'season' ? current.get(m.id) : all;
@@ -54,7 +55,8 @@ export function PlayerProfile({ member: m, own }: { member: Member; own?: boolea
           {m.bio && <Text v="small">{m.bio}</Text>}
           <View style={{ alignItems: 'flex-start', gap: 8 }}>
             <Button small kind="secondary" title="Apri la carta" onPress={() => router.push(`/player/${m.id}/card`)} />
-            {!own && m.id !== me.id && <Button testID="compare" small kind="plain" icon="swap" title="Confronta con te" onPress={() => router.push({ pathname: '/compare', params: { a: me.id, b: m.id } })} style={{ paddingHorizontal: 0 }} />}
+            {m.id === me.id && <Button testID="edit-profile" small kind="plain" icon="edit" title={width < 360 ? 'Modifica' : 'Modifica il profilo'} onPress={() => router.push('/settings/profile')} style={{ paddingHorizontal: 0 }} />}
+            {m.id !== me.id && <Button testID="compare" small kind="plain" icon="swap" title="Confronta con te" onPress={() => router.push({ pathname: '/compare', params: { a: me.id, b: m.id } })} style={{ paddingHorizontal: 0 }} />}
           </View>
         </View>
       </View>
@@ -72,7 +74,7 @@ export function PlayerProfile({ member: m, own }: { member: Member; own?: boolea
       )}
 
       {!history ? (
-        all && <Skeleton height={200} />
+        all && <Loading of={query}><Skeleton height={200} /></Loading>
       ) : (
         <>
           {ordered.filter((h) => h.overall_after !== null).length > 1 && (
@@ -119,7 +121,7 @@ function OverallNow({ stats, last, own }: { stats: Stats; last: HistoryEntry | u
           <Form values={stats.form} />
         </View>
       )}
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, marginVertical: -8 }}>
         <Text v="smallStrong" tone="accentInk">Come si calcola</Text>
         <View style={open && { transform: [{ rotate: '180deg' }] }}><Icon name="down" size={16} color={c.accentInk} /></View>
       </Pressable>
