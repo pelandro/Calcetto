@@ -32,8 +32,6 @@ if (!process.env.SKIP_BUILD || !existsSync(DIST)) {
   console.log('Compilo la versione web…');
   execFileSync('npx', ['expo', 'export', '-p', 'web', '--output-dir', DIST], { stdio: 'inherit', env: { ...process.env, EXPO_PUBLIC_SUPABASE_URL: API, EXPO_PUBLIC_SUPABASE_KEY: KEY } });
 }
-// su GitHub la versione web si compila mentre parte il database
-if (process.env.ONLY_BUILD) process.exit(0);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.ttf': 'font/ttf', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.css': 'text/css' };
 const server = createServer((req, res) => {
   const path = join(DIST, decodeURIComponent(new URL(req.url, 'http://x').pathname));
