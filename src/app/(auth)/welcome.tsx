@@ -5,7 +5,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerCard } from '@/components/card/PlayerCard';
-import { onPitch, PitchImage } from '@/components/PitchHero';
+import { onPitch, PitchImage } from '@/components/PitchImage';
 import type { Stats } from '@/domain/types';
 import { pendingInvite } from '@/state/invite';
 import { useTheme } from '@/theme';
@@ -21,22 +21,21 @@ export default function Welcome() {
   const { width, height } = useWindowDimensions();
   const [invited, setInvited] = useState(false);
   useEffect(() => void pendingInvite().then((v) => setInvited(!!v)), []);
-  // su schermi bassi restano titolo e pallone
+  // su schermi bassi restano titolo e pallone, con il titolo stretto a sinistra per non finirci sopra
   const low = height < 640;
-  // il titolo sta su due righe, sopra il pallone
-  const size = Math.min(low ? 34 : 44, (width - 48) / 7.6);
+  const size = low ? 28 : Math.min(44, (width - 48) / 7.6);
   const cardW = Math.min(width * 0.44, height * 0.24, 230);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       {/* sulla foto ora e batteria si leggono solo chiare; le schermate dopo tornano al tema */}
       {focused && <StatusBar style="light" />}
-      <View style={[styles.pitch, { paddingTop: insets.top + 28 }]}>
+      <View style={[styles.pitch, { paddingTop: insets.top + (low ? 16 : 28) }]}>
         <PitchImage />
-        <Text v="hero" maxFontSizeMultiplier={1.15} style={[{ color: onPitch.text, maxWidth: 480 }, { fontSize: size, lineHeight: size * 1.12 }]}>La partita finisce negli spogliatoi</Text>
+        <Text v="hero" maxFontSizeMultiplier={1.15} style={[{ color: onPitch.text, maxWidth: low ? 190 : 480 }, { fontSize: size, lineHeight: size * 1.12 }]}>La partita finisce negli spogliatoi</Text>
         <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flex: 1, justifyContent: 'center' }}>
           {!low && <Rise>
-            <PlayerCard width={cardW} card={{ kind: 'stadio', reason: 'La tua carta' }} stats={EXAMPLE} player={{ name: 'Tu', role: 'CEN', number: 8, avatarPath: null, avatarUrl: undefined }} />
+            <PlayerCard compact width={cardW} card={{ kind: 'scacchi', reason: 'La tua carta' }} stats={EXAMPLE} player={{ name: 'Tu', role: 'CEN', number: 8, avatarPath: null, avatarUrl: undefined }} />
           </Rise>}
         </View>
       </View>

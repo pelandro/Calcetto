@@ -1,9 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { MatchFormView } from '@/components/match/MatchFormView';
 import { api, useAction, type MatchForm } from '@/data/actions';
 import { useMatch } from '@/data/hooks';
+import { venuesOf } from '@/domain/venues';
+import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { Button } from '@/ui/Button';
 import { ToggleRow } from '@/ui/controls';
@@ -16,6 +18,8 @@ import { Screen } from '@/ui/Screen';
 export default function EditMatch() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { league } = useCurrentLeague();
+  const { matches } = useLeagueData();
+  const venues = useMemo(() => venuesOf(matches), [matches]);
   const query = useMatch(id);
   const { data } = query;
   const toast = useToast();
@@ -38,10 +42,8 @@ export default function EditMatch() {
   return (
     <Screen>
       <MatchFormView
-        // se qualcun altro la modifica nel frattempo, il modulo riparte dai dati nuovi
-        key={m.version}
-        initial={{ starts_at: m.starts_at, duration: m.duration_min, venue: m.venue, address: m.address ?? '', max_players: m.max_players, notes: m.notes ?? '', fee_cents: m.fee_cents }}
-        venues={[]}
+        initial={{ starts_at: new Date(m.starts_at).toISOString(), duration: m.duration_min, venue: m.venue, address: m.address ?? '', max_players: m.max_players, notes: m.notes ?? '', fee_cents: m.fee_cents }}
+        venues={venues}
         submitLabel="Salva modifiche"
         busy={save.busy}
         error={save.error?.message}

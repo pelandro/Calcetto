@@ -1,23 +1,21 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { Linking, Platform, Pressable, View } from 'react-native';
-import { attendanceLine } from '@/components/match/attendance';
+import { Linking, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { GoalList } from '@/components/match/GoalList';
 import { Lineups } from '@/components/match/Lineups';
 import { Pagelle } from '@/components/match/Pagelle';
+import { MatchCard, Waiting } from '@/components/match/NextMatch';
 import { PeopleList } from '@/components/match/PeopleList';
 import { RsvpButtons } from '@/components/match/Rsvp';
-import { Score } from '@/components/match/Score';
-import { Slots } from '@/components/match/Slots';
-import { When } from '@/components/match/When';
-import { caption, Glass, onPitch, PitchHero } from '@/components/PitchHero';
+import { ShirtScore } from '@/components/match/Score';
 import { Ticket } from '@/components/Ticket';
 import { api, useAction } from '@/data/actions';
 import { attendance, hasStarted, isOver, payersOf, useMatch } from '@/data/hooks';
 import type { MatchDetail } from '@/data/queries';
+import { canSeeVotes, VOTE_PROMISE, visibilityOf } from '@/domain/permissions';
 import { callMessage, resultMessage } from '@/domain/messages';
 import type { Match } from '@/domain/types';
 import { addToCalendar, canAddToCalendar } from '@/lib/calendar';
-import { count, fmtDay, fmtFull, fmtTime, joinNames, timeLeft } from '@/lib/format';
+import { count, fmtDay, fmtFull, fmtTime, joinNames, splitDay, timeLeft } from '@/lib/format';
 import { fmtEuro } from '@/lib/money';
 import { useNow } from '@/lib/now';
 import { shareText } from '@/lib/share';
@@ -34,7 +32,7 @@ import { Text } from '@/ui/Text';
 
 export default function MatchScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { canManage, isAdmin } = useCurrentLeague();
+  const { canManage, canGovern } = useCurrentLeague();
   const query = useMatch(id);
   const { data } = query;
   if (!data) return <Screen><Loading of={query}><Skeleton height={220} /><Skeleton height={300} /></Loading></Screen>;
@@ -50,7 +48,7 @@ export default function MatchScreen() {
         }}
       />
       {m.status === 'scheduled' && <Scheduled d={data} canManage={canManage} />}
-      {m.status === 'cancelled' && <Cancelled m={m} canRestore={m.score_a === null ? canManage : isAdmin} />}
+      {m.status === 'cancelled' && <Cancelled m={m} canRestore={m.score_a === null ? canManage : canGovern} />}
       {(m.status === 'voting' || m.status === 'closed') && <Played d={data} canManage={canManage} />}
     </Screen>
   );
@@ -71,39 +69,46 @@ function Scheduled({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
   const answered = new Set(d.roster.filter((r) => r.response).map((r) => r.member_id));
   const silent = active.filter((p) => !answered.has(p.id)).map((p) => p.id);
   const teams = d.roster.some((r) => r.team);
+  // ci siete quasi tutti: la prossima cosa da fare e' questa, non una riga in fondo
+  const makeTeams = canManage && !started && !teams && who.squad.length >= Math.max(4, Math.ceil(m.max_players * 0.8));
   const unplaced = who.squad.filter((r) => !r.team);
 
   const share = () => void shareText(callMessage({ league: league.name, match: m, roster: d.roster, name, link: inviteLink(league.invite_code) }));
 
   return (
     <>
-      <PitchHero minHeight={430}>
-        <View style={{ gap: 6, paddingLeft: 10, paddingTop: 8 }}>
-          <When iso={m.starts_at} color={onPitch.text} />
-          <Text v="small" style={caption}>{fmtDay(m.starts_at)}{'\n'}{m.duration_min} minuti{m.series_id ? ', si ripete' : ''}</Text>
-        </View>
-        <Glass>
-          <Pressable accessibilityRole="link" accessibilityLabel={`${m.venue}. Apri nelle mappe`} onPress={() => void openMaps(m)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10 }, pressed && { opacity: 0.6 }]}>
-            <Icon name="pin" size={20} color={c.accent} />
-            <View style={{ flex: 1 }}>
-              <Text v="strong" style={{ color: onPitch.text }}>{m.venue}</Text>
-              {m.address && <Text v="small" style={{ color: onPitch.dim }}>{m.address}</Text>}
-            </View>
-          </Pressable>
-          {over ? (
-            <Text v="small" style={{ color: onPitch.dim }}>La partita è finita, le risposte sono chiuse.</Text>
-          ) : (
-            <View style={{ gap: 8 }}>
-              <RsvpButtons matchId={m.id} value={who.mine?.response ?? null} onImage />
-              {who.mine?.waitlisted && <Text v="small" style={{ color: onPitch.dim }}>Sei in lista d&apos;attesa. Se si libera un posto entri da solo e ti avvisiamo.</Text>}
-            </View>
-          )}
-        </Glass>
-      </PitchHero>
+      <MatchCard
+        match={m}
+        who={who}
+        place={
+          <>
+            <Text tone="dim">{splitDay(m.starts_at, new Date(now))[1]}, {m.duration_min} minuti{m.series_id ? ', si ripete' : ''}</Text>
+            <Pressable accessibilityRole="link" accessibilityLabel={`${m.venue}. Apri nelle mappe`} onPress={() => void openMaps(m)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, marginTop: 4 }, pressed && { opacity: 0.6 }]}>
+              <Icon name="pin" size={20} color={c.accentInk} />
+              <View style={{ flex: 1 }}>
+                <Text v="strong">{m.venue}</Text>
+                {m.address && <Text v="small" tone="dim">{m.address}</Text>}
+              </View>
+            </Pressable>
+          </>
+        }>
+        {over ? (
+          <Text v="small" tone="dim" style={{ paddingHorizontal: 8, paddingBottom: 6 }}>La partita è finita, le risposte sono chiuse.</Text>
+        ) : (
+          <>
+            <RsvpButtons matchId={m.id} value={who.mine?.response ?? null} />
+            <Waiting who={who} />
+          </>
+        )}
+      </MatchCard>
       {m.notes && <Section card title="Note" gap={6}><Text tone="dim">{m.notes}</Text></Section>}
 
       {canManage && started && (
         <Button testID="record-result" icon="ball" title="Inserisci il risultato" onPress={() => router.push(`/match/${m.id}/result`)} />
+      )}
+
+      {makeTeams && (
+        <Button testID="open-teams" icon="swap" title="Fai le squadre" onPress={() => router.push(`/match/${m.id}/teams`)} />
       )}
 
       {teams && (
@@ -114,11 +119,7 @@ function Scheduled({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
       )}
 
       <Section card title="Chi c'è">
-        <View style={{ gap: 8 }}>
-          <Slots going={who.squad.length} maybe={who.maybe.length} max={m.max_players} />
-          <Text v="small" tone="dim">{attendanceLine(who, m.max_players)}</Text>
-        </View>
-        <View style={{ gap: 20, marginTop: 6 }}>
+        <View style={{ gap: 20 }}>
           <PeopleList title="Confermati" ids={who.squad.map((r) => r.member_id)} />
           <PeopleList title="In attesa di un posto" ids={who.waiting.map((r) => r.member_id)} />
           <PeopleList title="Forse" ids={who.maybe.map((r) => r.member_id)} />
@@ -128,7 +129,7 @@ function Scheduled({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
       </Section>
 
       <Group>
-        {canManage && <Row testID="open-teams" icon="swap" title={teams ? 'Cambia le squadre' : 'Fai le squadre'} subtitle={who.squad.length < 2 ? 'Servono almeno due confermati' : undefined} onPress={who.squad.length < 2 ? undefined : () => router.push(`/match/${m.id}/teams`)} />}
+        {canManage && !makeTeams && <Row testID="open-teams" icon="swap" title={teams ? 'Cambia le squadre' : 'Fai le squadre'} subtitle={who.squad.length < 2 ? 'Servono almeno due confermati' : undefined} onPress={who.squad.length < 2 ? undefined : () => router.push(`/match/${m.id}/teams`)} />}
         {canManage && <Row testID="open-roster" icon="users" title="Rispondi per qualcuno" subtitle="Anche per gli ospiti senza account" onPress={() => router.push(`/match/${m.id}/roster`)} />}
         <FeeRow d={d} canManage={canManage} />
         {canAddToCalendar && !started && <Row testID="add-calendar" icon="calendarPlus" title="Aggiungi al calendario" chevron={false} onPress={() => void addToCalendar(m, league.name).catch((e: Error) => toast(e.message, 'error'))} />}
@@ -182,8 +183,9 @@ function Cancelled({ m, canRestore }: { m: Match; canRestore: boolean }) {
 
 function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
   const { c } = useTheme();
-  const { me, league } = useCurrentLeague();
+  const { me, league, isAdmin } = useCurrentLeague();
   const { name } = useLeagueData();
+  const { width } = useWindowDimensions();
   const now = useNow();
   const m = d.match;
   const voting = m.status === 'voting';
@@ -195,8 +197,8 @@ function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
 
   return (
     <>
-      <View style={{ gap: 6 }}>
-        <Score match={m} big />
+      <View style={{ gap: 14 }}>
+        <ShirtScore match={m} width={Math.min(168, (width - 52) / 2)} />
         <Text v="small" tone="dim" center>{m.venue}, {fmtTime(m.starts_at)}</Text>
       </View>
 
@@ -207,7 +209,7 @@ function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
               <Text v="heading">{mustVote ? 'Tocca a te' : iVoted ? 'Voti inviati' : 'Si vota'}</Text>
               <Text tone="dim">
                 {mustVote
-                  ? `Dai un voto a ${count(mustVote, 'compagno', 'compagni')}. Nessuno saprà cosa hai scritto.`
+                  ? `Dai un voto a ${count(mustVote, 'compagno', 'compagni')}. ${VOTE_PROMISE[visibilityOf(m)]}`
                   : iVoted
                     ? 'Le medie restano nascoste finché non hanno votato tutti.'
                     : 'Votano solo quelli che hanno giocato.'}
@@ -228,6 +230,11 @@ function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
       {!voting && (
         <Section title="Pagelle" right={iPlayed && <Button small kind="plain" title="Rivedi la tua" onPress={() => router.push(`/match/${m.id}/reveal`)} style={{ paddingHorizontal: 0 }} />}>
           <Pagelle match={m} ratings={d.ratings} roster={d.roster} />
+          {canSeeVotes(m, isAdmin) && (
+            <Group>
+              <Row testID="open-votes" icon="eye" title="Chi ha dato quale voto" subtitle={visibilityOf(m) === 'everyone' ? 'Voti palesi' : 'Lo vedono solo gli admin'} onPress={() => router.push(`/match/${m.id}/votes`)} />
+            </Group>
+          )}
         </Section>
       )}
 

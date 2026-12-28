@@ -41,6 +41,12 @@ export function relativeDay(iso: string, now = new Date()): string {
   return d > 1 && d < 7 ? fmtWeekday(iso) : fmtDay(iso);
 }
 
+/** Il giorno in due pezzi che non si ripetono: "Giovedi'" e "31 dicembre", oppure "13 gennaio" e "mercoledi'" se e' lontano. */
+export function splitDay(iso: string, now = new Date()): [string, string] {
+  const d = daysUntil(iso, now);
+  return d > -2 && d < 7 ? [relativeDay(iso, now), fmtDate(iso)] : [fmtDate(iso), weekday.format(new Date(iso))];
+}
+
 /** Tempo che manca, grossolano: "2 giorni", "5 ore", "20 minuti". */
 export function timeLeft(iso: string, now = Date.now()): string {
   const min = Math.max(0, Math.round((new Date(iso).getTime() - now) / 60_000));

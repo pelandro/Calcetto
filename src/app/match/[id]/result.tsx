@@ -2,13 +2,14 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { TeamDot } from '@/components/match/Score';
+import { TeamDot, TeamShirt } from '@/components/match/Score';
 import { TeamBoard } from '@/components/match/TeamBoard';
 import { api, newId, useAction } from '@/data/actions';
 import { useMatch } from '@/data/hooks';
 import type { MatchDetail } from '@/data/queries';
-import { addGoal, assignSide, removeGoal, resultProblem, scoreOf, setAssist, type ResultDraft } from '@/domain/result';
+import { addGoal, assignSide, leftOut, removeGoal, resultProblem, resultStamp, scoreOf, setAssist, takenOff, type ResultDraft } from '@/domain/result';
 import type { Role, Side } from '@/domain/types';
+import { count } from '@/lib/format';
 import { success, thud, tick } from '@/lib/haptics';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
@@ -17,14 +18,16 @@ import { radius, useTheme } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { ActionBar, Button, IconButton } from '@/ui/Button';
 import { Chip, Segmented } from '@/ui/controls';
+import { confirm } from '@/ui/dialog';
 import { Loading, Skeleton, useToast } from '@/ui/feedback';
 import { Icon } from '@/ui/icons';
 import { Group, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
+import { Num } from '@/ui/Num';
 import { Text } from '@/ui/Text';
 
-/** Nella bozza c'e' anche la versione da cui si e' partiti, per non riproporre dati superati. */
-interface Saved { version: number; draft: ResultDraft }
+/** Nella bozza c'e' anche l'impronta del risultato da cui si e' partiti, per non riproporre dati superati. */
+interface Saved { base: string; draft: ResultDraft }
 
 export default function Result() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -54,23 +57,29 @@ function Editor({ d, saved }: { d: MatchDetail; saved: ReturnType<typeof useDraf
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { league } = useCurrentLeague();
-  const { active, member } = useLeagueData();
+  const { c } = useTheme();
+  const { active, member, name } = useLeagueData();
   const request = useRef(newId());
 
-  const draft = saved.value?.version === m.version ? saved.value.draft : fromMatch(d);
-  const set = (next: ResultDraft) => saved.save({ version: m.version, draft: next });
-  // se la partita e' cambiata sotto i piedi la bozza locale e' superata: si riparte dai dati nuovi, dicendolo
-  const stale = !!saved.value && saved.value.version !== m.version;
+  const base = resultStamp(d);
+  const draft = saved.value?.base === base ? saved.value.draft : fromMatch(d);
+  const set = (next: ResultDraft) => saved.save({ base, draft: next });
+  // qualcun altro ha registrato o corretto il risultato: la bozza locale e' superata e si riparte dai dati nuovi, dicendolo
+  const stale = !!saved.value && saved.value.base !== base;
   const warned = useRef(false);
+  // dopo il proprio salvataggio il risultato cambia per forza: non e' una novita' da annunciare
+  const sent = useRef(false);
   useEffect(() => {
-    if (stale && !warned.current) {
+    if (stale && !warned.current && !sent.current) {
       warned.current = true;
-      toast('La partita è cambiata nel frattempo: riparti dai dati aggiornati.', 'error');
+      toast('Il risultato è cambiato nel frattempo: riparti dai dati aggiornati.', 'error');
     }
   }, [stale, toast]);
 
   const placed = Object.keys(draft.sides).length > 0;
-  const [step, setStep] = useState<'teams' | 'goals'>(placed ? 'goals' : 'teams');
+  // chi e' stato ripescato dopo le squadre va messo da una parte prima di contare i gol
+  const without = correcting ? [] : leftOut(draft, d.roster);
+  const [step, setStep] = useState<'teams' | 'goals'>(placed && (!without.length || saved.value) ? 'goals' : 'teams');
   // indice del gol appena segnato, in attesa dell'assist
   const [asking, setAsking] = useState<number | null>(null);
   const goal = step === 'goals' && asking !== null ? draft.goals[asking] : undefined;
@@ -84,6 +93,7 @@ function Editor({ d, saved }: { d: MatchDetail; saved: ReturnType<typeof useDraf
     {
       leagueId: league.id,
       onSuccess: () => {
+        sent.current = true;
         void saved.clear();
         toast(correcting ? 'Risultato corretto' : 'Risultato salvato, si vota');
         router.dismissTo(`/match/${m.id}`);
@@ -91,6 +101,22 @@ function Editor({ d, saved }: { d: MatchDetail; saved: ReturnType<typeof useDraf
       onError: (e) => toast(e.message, 'error'),
     },
   );
+
+  const publish = () => {
+    const list = (ids: string[]) => ids.map(name).join(', ');
+    const gone = takenOff(draft, d.roster);
+    const result = `${names.A} ${score.A} - ${score.B} ${names.B}`;
+    if (!correcting) {
+      const body = [
+        score.A + score.B === 0 && 'Non hai inserito nessun gol.',
+        without.length > 0 && `${without.length === 1 ? 'Era confermato ma non risulta' : 'Erano confermati ma non risultano'} in campo: ${list(without)}.`,
+        `In campo ${count(Object.keys(draft.sides).length, 'giocatore', 'giocatori')}. Si aprono subito le pagelle e tutti ricevono l'avviso.`,
+      ];
+      confirm(`${result}?`, body.filter(Boolean).join('\n\n'), 'Pubblica', () => save.run(), false);
+    } else if (gone.length) {
+      confirm('Togliere chi ha giocato?', `${list(gone)}: in questa partita non contano più presenza, gol e voti ricevuti. I voti tornano se ${gone.length === 1 ? 'lo' : 'li'} rimetti, i gol vanno reinseriti.`, 'Salva', () => save.run());
+    } else save.run();
+  };
 
   // prima chi aveva detto di esserci, poi il resto della lega
   const answered = new Map(d.roster.map((r) => [r.member_id, r]));
@@ -111,13 +137,27 @@ function Editor({ d, saved }: { d: MatchDetail; saved: ReturnType<typeof useDraf
           ) : step === 'teams' && !correcting ? (
             <Button testID="to-goals" title="Vai ai gol" disabled={!!problem} onPress={() => setStep('goals')} />
           ) : (
-            <Button testID="save-result" title={correcting ? 'Salva le correzioni' : 'Salva e apri le pagelle'} busy={save.busy} disabled={!!problem} onPress={() => save.run()} />
+            <Button testID="save-result" title={correcting ? 'Salva le correzioni' : 'Salva e apri le pagelle'} busy={save.busy} disabled={!!problem} onPress={publish} />
           )}
           {problem && <Text v="small" tone="dim" center>{problem}</Text>}
         </ActionBar>
       }>
       <Stack.Screen options={{ title: correcting ? 'Correggi risultato' : 'Risultato' }} />
       <Segmented value={step} onChange={setStep} options={[{ value: 'teams', label: 'Chi ha giocato' }, { value: 'goals', label: 'Gol' }]} />
+      {without.length > 0 && placed && (
+        <Pressable
+          testID="left-out"
+          accessibilityRole="button"
+          disabled={step === 'teams'}
+          onPress={() => setStep('teams')}
+          style={({ pressed }) => [styles.notice, { backgroundColor: c.surface }, pressed && { opacity: 0.7 }]}>
+          <Icon name="userPlus" size={20} color={c.warm} />
+          <View style={{ flex: 1 }}>
+            <Text v="strong">{without.length === 1 ? `${name(without[0])} non è in nessuna squadra` : `${without.length} confermati non sono in nessuna squadra`}</Text>
+            <Text v="small" tone="dim">{without.length > 1 ? `${without.map(name).join(', ')}. ` : ''}{step === 'goals' ? 'Tocca per sistemare chi ha giocato.' : without.length === 1 ? 'Se ha giocato, aggiungilo qui sotto.' : 'Aggiungi qui sotto chi ha giocato.'}</Text>
+          </View>
+        </Pressable>
+      )}
       {step === 'teams' ? (
         <TeamBoard
           sides={draft.sides}
@@ -132,7 +172,7 @@ function Editor({ d, saved }: { d: MatchDetail; saved: ReturnType<typeof useDraf
         <Goals draft={draft} set={set} names={names} score={score} setAsking={setAsking} />
       )}
       {step === 'goals' && correcting && m.status === 'closed' && (
-        <Text v="small" tone="dim">Le pagelle restano valide. Se togli un giocatore, i voti che ha dato e ricevuto in questa partita vengono eliminati.</Text>
+        <Text v="small" tone="dim">Le pagelle restano valide. Se togli un giocatore, i voti che ha ricevuto non contano più, ma tornano se lo rimetti. Quelli che ha dato restano: togliendoli si capirebbe a chi li aveva dati.</Text>
       )}
     </Screen>
   );
@@ -159,8 +199,7 @@ function Goals({ draft, set, names, score, setAsking }: { setAsking: (i: number 
   const column = (s: Side) => (
     <View style={{ flex: 1, gap: 8 }}>
       <View style={{ alignItems: 'center' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}><TeamDot side={s} /><Text v="smallStrong" numberOfLines={1}>{names[s]}</Text></View>
-        <Text testID={`score-${s}`} v="hero" tabular style={{ fontSize: 88, lineHeight: 92 }}>{score[s]}</Text>
+        <TeamShirt testID={`score-${s}`} side={s} goals={score[s]} name={names[s]} width={138} />
       </View>
       {idsOf(s).map((id) => {
         const n = draft.goals.filter((g) => g.scorer_id === id && !g.own_goal).length;
@@ -212,7 +251,7 @@ function Goals({ draft, set, names, score, setAsking }: { setAsking: (i: number 
               <TeamDot side={s} />
               <Text v="strong" style={{ flex: 1 }} numberOfLines={1}>{names[s]}</Text>
               <IconButton icon="minus" filled label={`Un gol in meno a ${names[s]}`} disabled={!draft.unknown[s]} onPress={() => unknown(s, -1)} />
-              <Text v="heading" center tabular style={{ minWidth: 32 }}>{draft.unknown[s]}</Text>
+              <Num size={28} center style={{ minWidth: 32 }}>{draft.unknown[s]}</Num>
               <IconButton testID={`unknown-${s}`} icon="plus" filled label={`Un gol in più a ${names[s]}`} onPress={() => unknown(s, 1)} />
             </View>
           ))}
@@ -250,6 +289,7 @@ function AssistPicker({ scorer, chosen, mates, onPick }: { scorer: string; chose
 }
 
 const styles = StyleSheet.create({
+  notice: { flexDirection: 'row', alignItems: 'center', gap: 13, padding: 16, borderRadius: radius.surface },
   player: { flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 52, paddingHorizontal: 10, borderRadius: radius.control, borderWidth: 1.5, borderColor: 'transparent' },
   assist: { minHeight: 44, paddingHorizontal: 14, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
 });

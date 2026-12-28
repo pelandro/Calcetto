@@ -24,11 +24,10 @@ export function explainOverall(rating: number | null, before: number | null, aft
     : `${fmtAvg(rating)} è sotto il tuo livello di ${fmtAvg(level)}: l'Overall scende di ${fmtSigned(delta).slice(1)}.`;
 }
 
-/** Voci mostrate per prime nel profilo, diverse per ruolo. Solo dati davvero registrati. */
+/** Voci del ruolo nel profilo, oltre alla tabella comune. Solo dati davvero registrati. */
 export function roleHighlights(role: string, s: Stats): { label: string; value: string }[] {
   const per = (n: number, d: number) => (d ? fmtAvg(n / d) : '–');
   const r = s.roles[role as keyof Stats['roles']];
-  const contributions = { label: 'Gol + assist a partita', value: per(s.goals + s.assists, s.played) };
   switch (role) {
     case 'POR':
       return [
@@ -44,26 +43,18 @@ export function roleHighlights(role: string, s: Stats): { label: string; value: 
         { label: 'Media voto in difesa', value: r?.avg_rating ? fmtAvg(r.avg_rating) : '–' },
         { label: 'Porta inviolata', value: String(r?.clean_sheets ?? 0) },
         { label: 'Gol subiti a partita', value: per(r?.conceded ?? 0, r?.played ?? 0) },
-        contributions,
       ];
     case 'CEN':
       return [
-        contributions,
-        { label: 'Assist a partita', value: per(s.assists, s.played) },
-        { label: 'Gol a partita', value: per(s.goals, s.played) },
         { label: 'Media voto a centrocampo', value: r?.avg_rating ? fmtAvg(r.avg_rating) : '–' },
       ];
     case 'ATT':
       return [
-        { label: 'Gol a partita', value: per(s.goals, s.played) },
-        { label: 'Assist a partita', value: per(s.assists, s.played) },
-        contributions,
         { label: 'Media voto in attacco', value: r?.avg_rating ? fmtAvg(r.avg_rating) : '–' },
       ];
     default:
       return [
         { label: 'Ruoli ricoperti', value: `${Object.keys(s.roles).length} su 5` },
-        contributions,
         { label: 'Costanza (scarto medio)', value: s.rating_stddev !== null ? fmtAvg(s.rating_stddev) : '–' },
       ];
   }

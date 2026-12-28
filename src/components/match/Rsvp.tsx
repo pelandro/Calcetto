@@ -8,12 +8,11 @@ import { useCurrentLeague } from '@/state/session';
 import { radius, useTheme } from '@/theme';
 import { useOnline, useToast } from '@/ui/feedback';
 import { Text } from '@/ui/Text';
-import { onPitch } from '../PitchHero';
 
 export const RSVP_LABEL: Record<Rsvp, string> = { going: 'Ci sono', maybe: 'Forse', out: 'Non ci sono' };
 
 /** Le tre risposte alla convocazione. Funziona anche offline: parte appena torna la rete. */
-export function RsvpButtons({ matchId, value, onImage }: { matchId: string; value: Rsvp | null; onImage?: boolean }) {
+export function RsvpButtons({ matchId, value }: { matchId: string; value: Rsvp | null }) {
   const { c } = useTheme();
   const { league, me } = useCurrentLeague();
   const toast = useToast();
@@ -27,8 +26,8 @@ export function RsvpButtons({ matchId, value, onImage }: { matchId: string; valu
       <View accessibilityRole="radiogroup" accessibilityLabel="La tua risposta" style={{ flexDirection: 'row', gap: 6 }}>
         {(['going', 'maybe', 'out'] as const).map((r) => {
           const on = value === r;
-          const fill = on ? (r === 'going' ? c.accent : r === 'maybe' ? (onImage ? '#FFFFFF' : c.text) : onImage ? '#FFB394' : c.warm) : onImage ? onPitch.fill : c.raised;
-          const ink = !on ? (onImage ? onPitch.text : c.text) : onImage || r === 'going' ? '#12151B' : c.bg;
+          const fill = !on ? c.raised : r === 'going' ? c.accent : r === 'maybe' ? c.text : c.warm;
+          const ink = !on ? c.text : r === 'going' ? c.onAccent : c.bg;
           return (
             <Pressable
               key={r}
@@ -47,7 +46,7 @@ export function RsvpButtons({ matchId, value, onImage }: { matchId: string; valu
           );
         })}
       </View>
-      {queued && <Text v="small" style={{ color: onImage ? onPitch.dim : c.dim }}>La risposta parte appena torni online.</Text>}
+      {queued && <Text v="small" tone="dim">La risposta parte appena torni online.</Text>}
     </View>
   );
 }

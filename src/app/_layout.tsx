@@ -7,9 +7,11 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
+import { Crash } from '@/components/Crash';
 import { registerOfflineMutations } from '@/data/actions';
 import { isConfigured } from '@/lib/env';
-import { CACHE_VERSION, PERSIST_MAX_AGE, persister, queryClient } from '@/lib/query';
+import { sendPendingError, watchErrors } from '@/lib/report';
+import { CACHE_VERSION, PERSIST_MAX_AGE, persister, queryClient, shouldPersist } from '@/lib/query';
 import { LeagueDataProvider } from '@/state/league-data';
 import { SessionProvider, useSession } from '@/state/session';
 import { usePushNavigation } from '@/state/usePushNavigation';
@@ -22,6 +24,9 @@ import { Text } from '@/ui/Text';
 
 void SplashScreen.preventAutoHideAsync();
 registerOfflineMutations(queryClient);
+watchErrors();
+
+export { Crash as ErrorBoundary };
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(FONTS);
@@ -31,7 +36,7 @@ export default function RootLayout() {
       <KeyboardProvider>
         <PersistQueryClientProvider
           client={queryClient}
-          persistOptions={{ persister, maxAge: PERSIST_MAX_AGE, buster: CACHE_VERSION }}
+          persistOptions={{ persister, maxAge: PERSIST_MAX_AGE, buster: CACHE_VERSION, dehydrateOptions: { shouldDehydrateQuery: shouldPersist } }}
           // risposte e pagelle date offline partono appena la cache e' di nuovo in memoria
           onSuccess={() => void queryClient.resumePausedMutations()}>
           <ThemeProvider>
@@ -57,6 +62,7 @@ function Navigation() {
   const onboarded = !!s.profile?.onboarded_at;
   const inLeague = signedIn && onboarded && !!s.leagues?.length;
   usePushNavigation(inLeague);
+  useEffect(() => { if (signedIn) void sendPendingError(); }, [signedIn]);
 
   useEffect(() => {
     if (loaded || s.loadError || !isConfigured) void SplashScreen.hideAsync();
@@ -107,6 +113,7 @@ function Navigation() {
           <Stack.Screen name="match/[id]/reveal" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
           <Stack.Screen name="match/[id]/roster" options={{ title: 'Presenze' }} />
           <Stack.Screen name="match/[id]/voting" options={{ title: 'Gestisci votazione' }} />
+          <Stack.Screen name="match/[id]/votes" options={{ title: 'Chi ha votato cosa' }} />
           <Stack.Screen name="match/[id]/money" options={{ title: 'Quote' }} />
           <Stack.Screen name="player/[id]/index" options={{ title: '' }} />
           <Stack.Screen name="player/[id]/card" options={{ title: '' }} />

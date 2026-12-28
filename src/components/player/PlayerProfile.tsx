@@ -9,6 +9,7 @@ import { RatingChart } from '@/components/charts/RatingChart';
 import { historyQuery } from '@/data/queries';
 import { AWARD_NAME, awardsOf, isProvisional, MILESTONE_LABEL, milestonesReached, nextMilestone, PROVISIONAL_BELOW, roundOverall } from '@/domain/cards';
 import { explainOverall, roleHighlights } from '@/domain/explain';
+import { ROLE_LABEL } from '@/domain/permissions';
 import { ROLE_NAME } from '@/domain/roles';
 import type { HistoryEntry, Member, Season, Stats } from '@/domain/types';
 import { count, fmtAvg, fmtFixed, fmtSigned } from '@/lib/format';
@@ -20,6 +21,7 @@ import { Segmented } from '@/ui/controls';
 import { Loading, Skeleton } from '@/ui/feedback';
 import { Icon } from '@/ui/icons';
 import { Group, Row, Section } from '@/ui/List';
+import { Num } from '@/ui/Num';
 import { Text } from '@/ui/Text';
 import { HistoryRow } from './HistoryRow';
 import { StatTable } from './StatTable';
@@ -29,7 +31,7 @@ const joinRoles = (m: Member) => [ROLE_NAME[m.primary_role], m.secondary_role &&
 /** Tutto su un giocatore: la carta, i numeri che contano per il suo ruolo, l'andamento, la bacheca. */
 export function PlayerProfile({ member: m, own }: { member: Member; own?: boolean }) {
   const { width } = useWindowDimensions();
-  const { league, me } = useCurrentLeague();
+  const { league, me, isAdmin } = useCurrentLeague();
   const { career, current, cardOf, playerOf, seasons, season, archive } = useLeagueData();
   const query = useQuery(historyQuery(league.id, m.id));
   const history = query.data;
@@ -44,7 +46,7 @@ export function PlayerProfile({ member: m, own }: { member: Member; own?: boolea
     <>
       <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
         <Pressable testID="open-card" accessibilityRole="button" accessibilityHint="Apre la carta a tutto schermo" onPress={() => router.push(`/player/${m.id}/card`)} style={({ pressed }) => pressed && { opacity: 0.8, transform: [{ scale: 0.98 }] }}>
-          <PlayerCard player={playerOf(m)} stats={all} card={cardOf(m.id)} width={Math.min(190, width * 0.45)} />
+          <PlayerCard compact player={playerOf(m)} stats={all} card={cardOf(m.id)} width={Math.min(190, width * 0.45)} />
         </Pressable>
         <View style={{ flex: 1, gap: 10 }}>
           <View>
@@ -57,6 +59,7 @@ export function PlayerProfile({ member: m, own }: { member: Member; own?: boolea
             <Button small kind="secondary" title="Apri la carta" onPress={() => router.push(`/player/${m.id}/card`)} />
             {m.id === me.id && <Button testID="edit-profile" small kind="plain" icon="edit" title={width < 360 ? 'Modifica' : 'Modifica il profilo'} onPress={() => router.push('/settings/profile')} style={{ paddingHorizontal: 0 }} />}
             {m.id !== me.id && <Button testID="compare" small kind="plain" icon="swap" title="Confronta con te" onPress={() => router.push({ pathname: '/compare', params: { a: me.id, b: m.id } })} style={{ paddingHorizontal: 0 }} />}
+            {isAdmin && m.id !== me.id && !m.is_guest && m.status === 'active' && <Button testID="edit-role" small kind="plain" icon="shield" title={width < 360 ? ROLE_LABEL[m.role] : `Ruolo: ${ROLE_LABEL[m.role].toLowerCase()}`} onPress={() => router.push({ pathname: '/league/member', params: { id: m.id } })} style={{ paddingHorizontal: 0 }} />}
           </View>
         </View>
       </View>
@@ -104,7 +107,7 @@ function OverallNow({ stats, last, own }: { stats: Stats; last: HistoryEntry | u
   return (
     <Section card gap={16}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
-        <Gauge value={stats.overall}><Text v="hero" tabular allowFontScaling={false}>{roundOverall(stats.overall)}</Text></Gauge>
+        <Gauge value={stats.overall}><Num bold size={60}>{roundOverall(stats.overall)}</Num></Gauge>
         <View style={{ flex: 1, gap: 2 }}>
           <Text v="heading">{provisional ? 'Overall provvisorio' : 'Overall'}</Text>
           <Text v="small" tone="dim">
@@ -116,7 +119,7 @@ function OverallNow({ stats, last, own }: { stats: Stats; last: HistoryEntry | u
         <View style={{ gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
             <Text v="strong">{stats.form.length === 1 ? 'Ultima pagella' : `Ultime ${stats.form.length} pagelle`}</Text>
-            <Text v="heading" tabular>{fmtAvg(stats.form_avg!)}</Text>
+            <Num size={27}>{fmtAvg(stats.form_avg!)}</Num>
           </View>
           <Form values={stats.form} />
         </View>
@@ -147,10 +150,7 @@ function Numbers({ role, s }: { role: Member['primary_role']; s: Stats }) {
           { label: 'MVP', value: String(s.mvps) },
           { label: 'Gol', value: String(s.goals) },
           { label: 'Assist', value: String(s.assists) },
-          { label: 'Gol + assist', value: String(s.goals + s.assists) },
-          { label: 'Vinte', value: String(s.wins) },
-          { label: 'Pareggiate', value: String(s.draws) },
-          { label: 'Perse', value: String(s.losses) },
+          { label: 'Vinte, pari, perse', value: `${s.wins}-${s.draws}-${s.losses}` },
         ]}
       />
       </Section>
@@ -172,7 +172,7 @@ function Trophies({ id, stats, archive }: { id: string; stats: Stats; archive: R
     <Section title="Bacheca">
       <Group>
         {awards.map((a) => <Row key={`${a.season.id}${a.kind}`} left={<Icon name="trophy" size={22} color={c.accentInk} />} title={AWARD_NAME[a.kind]} subtitle={`Stagione ${a.season.name}`} onPress={() => router.push(`/season/${a.season.id}`)} />)}
-        {[...best.values()].map((m) => <Row key={m.kind} left={<Icon name="medal" size={22} color={c.text} />} title={`${m.value} ${MILESTONE_LABEL[m.kind]}`} subtitle={`Ora a quota ${stats[m.kind]}`} />)}
+        {[...best.values()].map((m) => <Row key={m.kind} left={<Icon name="medal" size={22} color={c.text} />} title={`${m.value} ${MILESTONE_LABEL[m.kind]}`} />)}
         {next && <Row left={<Icon name="flag" size={22} color={c.faint} />} title={`${next.value} ${MILESTONE_LABEL[next.kind]}`} subtitle={`${next.missing === 1 ? 'Manca' : 'Mancano'} ${next.missing}`} />}
       </Group>
     </Section>
@@ -195,7 +195,7 @@ function Path({ history, seasons }: { history: HistoryEntry[]; seasons: Season[]
   if (rows.length < 2) return null;
   return (
     <Section title="Stagione per stagione">
-      <Group>{rows.map((r) => <Row key={r.season.id} title={r.season.name} subtitle={r.text} right={<Text v="heading" tabular>{r.end ? roundOverall(r.end) : '–'}</Text>} onPress={() => router.push(`/season/${r.season.id}`)} />)}</Group>
+      <Group>{rows.map((r) => <Row key={r.season.id} title={r.season.name} subtitle={r.text} right={<Num size={29}>{r.end ? roundOverall(r.end) : '–'}</Num>} onPress={() => router.push(`/season/${r.season.id}`)} />)}</Group>
       <Text v="small" tone="dim">A destra l&apos;Overall con cui è finita la stagione.</Text>
     </Section>
   );

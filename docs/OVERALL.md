@@ -30,11 +30,11 @@ Valore, variazione dell'ultima partita con il motivo, media delle ultime cinque 
 
 | Carta | Quando |
 | --- | --- |
-| Lavagna | Meno di 5 partite votate |
-| Cemento, Terra, Sintetico, Erba, Stadio | Sotto 60, da 60, da 65, da 71, da 77 |
+| Maglia di prova | Meno di 5 partite votate |
+| Tinta unita, con la fascia, a cerchi, a righe, a scacchi | Sotto 60, da 60, da 65, da 71, da 77 |
 | Fratino | MVP dell'ultima partita votata |
-| Capolista | Primo per media voto nella stagione, con il minimo di partite |
+| Maglia rosa | Primo per media voto nella stagione, con il minimo di partite |
 | Traguardo | Numero tondo di presenze, gol, assist o MVP raggiunto nell'ultima partita |
 | Stagione | Premio dell'ultima stagione chiusa |
 
-Se ne valgono più d'una vince la più rara: stagione, MVP, traguardo, capolista, terreno.
+Se ne valgono più d'una vince la più rara: stagione, MVP, traguardo, maglia rosa, livello.

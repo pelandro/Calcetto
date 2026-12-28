@@ -2,7 +2,7 @@ import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import type { Debt } from '@/domain/messages';
 import type {
-  AppNotification, AuditEntry, Award, Goal, HistoryEntry, League, Match, Member, Profile, Rating, RosterEntry, Season, Stats, VotingStatus,
+  AppNotification, AuditEntry, Award, Goal, HistoryEntry, League, Match, Member, Profile, Rating, RosterEntry, Season, Stats, Vote, VotingStatus,
 } from '@/domain/types';
 import { unwrap } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
@@ -21,6 +21,9 @@ export const profileQuery = (userId: string) =>
 export const leaguesQuery = (userId: string) =>
   queryOptions({
     queryKey: keys.leagues,
+    // sempre riletta: l'elenco salvato sul telefono puo' essere di un attimo prima di creare o cambiare lega,
+    // e fidandosene si resterebbe fuori da una lega che esiste
+    staleTime: 0,
     queryFn: async () => {
       const rows = await unwrap(
         supabase.from('league_members').select('id, role, joined_at, leagues(*)').eq('user_id', userId).eq('status', 'active').order('joined_at'),
@@ -41,10 +44,13 @@ export const seasonsQuery = (leagueId: string) =>
     queryFn: async () => (await unwrap(supabase.from('seasons').select('*').eq('league_id', leagueId).order('started_at', { ascending: false }))) as Season[],
   });
 
+/** Solo le colonne che l'app usa: l'elenco delle partite e' la lettura piu' pesante e si ripete a ogni aggiornamento. */
+const MATCH = 'id, league_id, season_id, series_id, starts_at, duration_min, venue, address, max_players, notes, fee_cents, status, cancel_reason, team_a_name, team_b_name, score_a, score_b, voting_opened_at, voting_closes_at, voting_closed_at, vote_visibility, version' as const;
+
 export const matchesQuery = (leagueId: string) =>
   queryOptions({
     queryKey: keys.matches(leagueId),
-    queryFn: async () => (await unwrap(supabase.from('matches').select('*').eq('league_id', leagueId).order('starts_at', { ascending: false }).limit(500))) as Match[],
+    queryFn: async () => (await unwrap(supabase.from('matches').select(MATCH).eq('league_id', leagueId).order('starts_at', { ascending: false }).limit(500))) satisfies Match[],
   });
 
 /** Presenze di tutte le partite da giocare, per Home e calendario. */
@@ -71,7 +77,7 @@ export const matchQuery = (leagueId: string, matchId: string) =>
     queryKey: keys.match(leagueId, matchId),
     queryFn: async (): Promise<MatchDetail> => {
       const [match, roster, goals, ratings, voting] = await Promise.all([
-        unwrap(supabase.from('matches').select('*').eq('id', matchId).single()),
+        unwrap(supabase.from('matches').select(MATCH).eq('id', matchId).single()),
         unwrap(supabase.from('roster_view').select('*').eq('match_id', matchId)),
         unwrap(supabase.from('goals').select('*').eq('match_id', matchId).order('seq')),
         unwrap(supabase.from('match_ratings').select('*').eq('match_id', matchId).order('rank')),
@@ -79,6 +85,13 @@ export const matchQuery = (leagueId: string, matchId: string) =>
       ]);
       return { match, roster, goals, ratings, voting } as unknown as MatchDetail;
     },
+  });
+
+/** Chi ha dato quale voto. Il database risponde solo a chi puo' saperlo; sul telefono non si salva. */
+export const votesQuery = (leagueId: string, matchId: string) =>
+  queryOptions({
+    queryKey: keys.votes(leagueId, matchId),
+    queryFn: async () => (await unwrap(supabase.rpc('get_match_votes', { p_match: matchId }))) satisfies Vote[],
   });
 
 export const statsQuery = (leagueId: string, seasonId: string | null) =>

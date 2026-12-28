@@ -19,7 +19,7 @@ const following = (name: string) => {
 };
 
 export default function Seasons() {
-  const { league, isAdmin } = useCurrentLeague();
+  const { league, canGovern } = useCurrentLeague();
   const { seasons, season, matches } = useLeagueData();
   const toast = useToast();
   const [name, setName] = useState(season?.name ?? '');
@@ -38,7 +38,7 @@ export default function Seasons() {
       {season && (
         <Section title={season.name}>
           <Text tone="dim">In corso dal {fmtFull(season.started_at)}, {played(season.id)}.</Text>
-          {isAdmin && (
+          {canGovern && (
             <>
               <Field label="Nome" testID="season-name" value={name} onChangeText={setName} maxLength={30} />
               {name.trim() !== season.name && <Button kind="secondary" title="Rinomina" busy={rename.busy} disabled={!name.trim()} onPress={() => rename.run()} />}
@@ -53,7 +53,7 @@ export default function Seasons() {
           <Text tone="dim">Le stagioni concluse finiscono qui, con classifiche e premi.</Text>
         )}
       </Section>
-      {isAdmin && season && (
+      {canGovern && season && (
         <Section title="Chiudi la stagione">
           <Text tone="dim">Si assegnano i premi e le classifiche stagionali ripartono da zero. Overall, statistiche di carriera e partite in programma restano.</Text>
           <Field label="Prossima stagione" testID="next-season" value={next} onChangeText={setNext} maxLength={30} />

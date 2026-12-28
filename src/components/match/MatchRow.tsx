@@ -5,6 +5,7 @@ import type { Match } from '@/domain/types';
 import { fmtTime, fmtWeekday, timeLeft } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { font, useTheme } from '@/theme';
+import { Num } from '@/ui/Num';
 import { Text } from '@/ui/Text';
 import { attendanceLine } from './attendance';
 import { Score } from './Score';
@@ -26,7 +27,7 @@ export function MatchRow({ match, who }: { match: Match; who?: Attendance }) {
       android_ripple={{ color: c.chalk }}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.raised }]}>
       <View style={[{ width: 44, alignItems: 'center' }, off && { opacity: 0.5 }]}>
-        <Text v="title" maxFontSizeMultiplier={1.1} style={{ fontSize: 28, lineHeight: 32 }}>{d.getDate()}</Text>
+        <Num bold size={36}>{d.getDate()}</Num>
         <Text v="tiny" tone="dim" maxFontSizeMultiplier={1.1}>{month.format(d).replace('.', '')}</Text>
       </View>
       <View style={{ flex: 1, gap: 6 }}>

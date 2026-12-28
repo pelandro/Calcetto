@@ -18,7 +18,7 @@ Fonti: pagine degli store, immagini e recensioni pubbliche. Le app non sono stat
 2. **Tutti i voti in una schermata**, un gesto a testa, nessun valore preimpostato. La bozza si salva da sola.
 3. **Solo dati misurabili.** Niente velocità o dribbling inventati. I gol non hanno un ordine perché nessuno lo registra.
 4. **La Home mostra cosa tocca fare a te** e la prossima partita, con la risposta a un tocco.
-5. **Carte legate al calcetto vero**: cemento, terra, sintetico, erba, stadio. Nessun marchio, stemma o grafica di videogiochi.
+5. **Carte legate al calcetto vero**: ognuna è una maglia, con nome e numero o con la propria foto. Nessun marchio, stemma o grafica di videogiochi.
 6. **Ospiti senza account** con storico proprio, che possono riprenderselo quando si iscrivono.
 
 Lasciati fuori di proposito: chat (c'è già il gruppo WhatsApp), pagamenti, prenotazione campi, pubblicità, bacheche pubbliche, attributi tecnici.

@@ -3,15 +3,19 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { RolePicker } from '@/components/RolePicker';
 import { api, useAction } from '@/data/actions';
+import { canEditMember, MEMBER_ROLES, ROLE_LABEL } from '@/domain/permissions';
 import type { Member, MemberRole, Role } from '@/domain/types';
 import { shareInvite } from '@/state/invite';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
+import { useTheme } from '@/theme';
 import { Button } from '@/ui/Button';
-import { Segmented } from '@/ui/controls';
 import { confirm } from '@/ui/dialog';
 import { Field, Labeled } from '@/ui/Field';
 import { useToast } from '@/ui/feedback';
+import { Icon } from '@/ui/icons';
+import { Group, Row } from '@/ui/List';
+import { Avatar } from '@/ui/Avatar';
 import { Sheet } from '@/ui/Sheet';
 import { Text } from '@/ui/Text';
 
@@ -19,8 +23,10 @@ import { Text } from '@/ui/Text';
 export default function MemberSheet() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { member } = useLeagueData();
+  const { me } = useCurrentLeague();
   const m = member(id);
   if (id && !m) return <Sheet title="Giocatore non trovato">{null}</Sheet>;
+  if (m && !canEditMember(me.role, m)) return <Sheet title={m.name}><Text tone="dim">{ROLE_LABEL[m.role]}. Solo un admin può cambiare questo ruolo.</Text></Sheet>;
   return !m || m.is_guest ? <Guest m={m} /> : <Permissions m={m} />;
 }
 
@@ -31,7 +37,7 @@ function useMemberAction<A extends unknown[], R>(fn: (...a: A) => Promise<R>, me
 }
 
 function Guest({ m }: { m: Member | undefined }) {
-  const { league, isAdmin } = useCurrentLeague();
+  const { league, canGovern } = useCurrentLeague();
   const toast = useToast();
   const [name, setName] = useState(m?.name ?? '');
   const [role, setRole] = useState<Role | null>(m?.primary_role ?? 'JOL');
@@ -44,30 +50,78 @@ function Guest({ m }: { m: Member | undefined }) {
       <Field label="Nome" testID="guest-name" value={name} onChangeText={setName} maxLength={24} autoFocus={!m} />
       <Labeled label="Ruolo"><RolePicker value={role} onChange={setRole} /></Labeled>
       <Button testID="save-guest" title={m ? 'Salva' : 'Aggiungi'} busy={save.busy} disabled={!name.trim() || !role} onPress={() => save.run()} />
-      {m && isAdmin && (
+      {m && canGovern && (
         <View style={{ gap: 6 }}>
           <Button testID="claim" kind="secondary" icon="share" title={`Manda il profilo a ${m.name}`} busy={claim.busy} onPress={() => claim.run()} />
           <Text v="small" tone="dim">Un codice solo suo: iscrivendosi diventa titolare di questo profilo, con le partite già giocate.</Text>
         </View>
       )}
-      {m && isAdmin && <Remove m={m} />}
+      {m && canGovern && <AlreadyMember guest={m} />}
+      {m && canGovern && <Remove m={m} />}
     </Sheet>
   );
 }
 
+/** L'ospite si e' iscritto da solo, senza il suo codice: le due persone diventano una. */
+function AlreadyMember({ guest }: { guest: Member }) {
+  const { active } = useLeagueData();
+  const [open, setOpen] = useState(false);
+  const merge = useMemberAction((id: string) => api.mergeGuest(guest.id, id), 'Partite unite');
+  const people = active.filter((p) => !p.is_guest);
+  if (!open) return <Button testID="open-merge" kind="plain" title="Si è già iscritto?" onPress={() => setOpen(true)} />;
+  return (
+    <View style={{ gap: 8 }}>
+      <Text v="strong">Chi è {guest.name}?</Text>
+      <Text v="small" tone="dim">Le partite, i gol e i voti dell&apos;ospite passano all&apos;iscritto che scegli e l&apos;ospite sparisce.</Text>
+      <Group>
+        {people.map((p) => (
+          <Row
+            key={p.id}
+            testID={`merge-${p.name}`}
+            left={<Avatar member={p} size={34} />}
+            title={p.name}
+            chevron={false}
+            onPress={merge.busy ? undefined : () => confirm(`${guest.name} e ${p.name} sono la stessa persona?`, `Tutto quello che ha fatto ${guest.name} passa a ${p.name}. Non si torna indietro.`, 'Unisci', () => merge.run(p.id))}
+          />
+        ))}
+      </Group>
+    </View>
+  );
+}
+
 function Permissions({ m }: { m: Member }) {
-  const role = useMemberAction((r: MemberRole) => api.setMemberRole(m.id, r), 'Permessi aggiornati');
+  const { c } = useTheme();
+  const { isAdmin } = useCurrentLeague();
+  const role = useMemberAction((r: MemberRole) => api.setMemberRole(m.id, r), 'Ruolo aggiornato');
+  // un admin puo' togliere il ruolo anche a chi glielo ha dato: non deve bastare un tocco sbagliato
+  const choose = (r: MemberRole) =>
+    r === 'admin'
+      ? confirm(`${m.name} admin?`, 'Potrà fare tutto: vedere i voti, cambiare i ruoli di tutti, anche il tuo, ed eliminare la lega.', 'Conferma', () => role.run(r), false)
+      : role.run(r);
   if (m.status !== 'active') return <Restore m={m} />;
-  const explain: Record<MemberRole, string> = {
-    member: 'Risponde alle convocazioni e vota.',
-    organizer: 'In più crea partite, fa le squadre e registra i risultati.',
-    admin: 'Può fare tutto: giocatori, permessi, stagioni, votazioni.',
-  };
   return (
     <Sheet title={m.name}>
-      <Labeled label="Cosa può fare" hint={explain[m.role]}>
-        <Segmented value={m.role} onChange={role.run} options={[{ value: 'member', label: 'Gioca' }, { value: 'organizer', label: 'Organizza' }, { value: 'admin', label: 'Amministra' }]} />
-      </Labeled>
+      {isAdmin ? (
+        <Labeled label="Ruolo nella lega">
+          <Group style={{ backgroundColor: c.raised }}>
+            {MEMBER_ROLES.map((r) => (
+              <Row
+                key={r.role}
+                testID={`role-${r.role}`}
+                title={r.label}
+                subtitle={r.can}
+                subtitleLines={4}
+                selected={r.role === m.role}
+                chevron={false}
+                right={r.role === m.role ? <Icon name="check" color={c.accentInk} /> : undefined}
+                onPress={() => { if (r.role !== m.role && !role.busy) choose(r.role); }}
+              />
+            ))}
+          </Group>
+        </Labeled>
+      ) : (
+        <Text tone="dim">{ROLE_LABEL[m.role]}. I ruoli li decidono gli admin.</Text>
+      )}
       <Button kind="secondary" title="Vedi il profilo" onPress={() => { router.back(); router.push(`/player/${m.id}`); }} />
       <Remove m={m} />
     </Sheet>

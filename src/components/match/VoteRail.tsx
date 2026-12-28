@@ -9,6 +9,7 @@ import { fmtFixed } from '@/lib/format';
 import { tick } from '@/lib/haptics';
 import { useTheme, voteColor } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
+import { Num } from '@/ui/Num';
 import { Text } from '@/ui/Text';
 
 /**
@@ -63,7 +64,7 @@ export const VoteRail = memo(function VoteRail({ member, detail, value, onChange
           <Text v="label" numberOfLines={1}>{member.name}</Text>
           <Text v="small" tone="dim" numberOfLines={1}>{value === undefined ? detail : voteWord(value)}</Text>
         </View>
-        <Text v="title" tabular style={{ color, minWidth: 66, textAlign: 'right' }}>{value === undefined ? '–' : value === 10 ? '10' : fmtFixed(value, 1)}</Text>
+        <Num bold size={40} color={color} style={{ minWidth: 66, textAlign: 'right' }}>{value === undefined ? '–' : value === 10 ? '10' : fmtFixed(value, 1)}</Num>
       </View>
       <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
         <View testID={`rail-${member.name}`} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={styles.rail}>

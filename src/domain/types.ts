@@ -1,5 +1,7 @@
 export type Role = 'POR' | 'DIF' | 'CEN' | 'ATT' | 'JOL';
-export type MemberRole = 'admin' | 'organizer' | 'member';
+export type MemberRole = 'admin' | 'vice' | 'organizer' | 'member';
+/** Chi vede chi ha dato quale voto: nessuno, solo chi amministra, tutta la lega. */
+export type VoteVisibility = 'secret' | 'admins' | 'everyone';
 export type Side = 'A' | 'B';
 export type Rsvp = 'going' | 'maybe' | 'out';
 export type MatchStatus = 'scheduled' | 'voting' | 'closed' | 'cancelled';
@@ -27,6 +29,7 @@ export interface League {
   voting_hours: number;
   voting_min_hours: number;
   min_ballots: number;
+  vote_visibility: VoteVisibility;
 }
 
 export interface Member {
@@ -77,6 +80,8 @@ export interface Match {
   voting_opened_at: string | null;
   voting_closes_at: string | null;
   voting_closed_at: string | null;
+  /** Fissata quando si apre la votazione. Si legge con visibilityOf. */
+  vote_visibility: VoteVisibility;
   version: number;
 }
 
@@ -111,6 +116,12 @@ export interface Rating {
   is_mvp: boolean;
   overall_before: number | null;
   overall_after: number | null;
+}
+
+export interface Vote {
+  voter_id: string;
+  target_id: string;
+  score: number;
 }
 
 export interface VotingStatus {

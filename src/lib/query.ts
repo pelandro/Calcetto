@@ -1,6 +1,6 @@
 import NetInfo from '@react-native-community/netinfo';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import { focusManager, onlineManager, QueryClient } from '@tanstack/react-query';
+import { defaultShouldDehydrateQuery, focusManager, onlineManager, type Query, QueryClient } from '@tanstack/react-query';
 import { AppState, Platform } from 'react-native';
 import { AsyncStorage } from './storage';
 
@@ -20,6 +20,8 @@ export const queryClient = new QueryClient({
 });
 
 export const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'tt.cache', throttleTime: 1500 });
+/** I voti con il nome di chi li ha dati non restano sul telefono: chi perde il ruolo non deve ritrovarli. */
+export const shouldPersist = (q: Query) => defaultShouldDehydrateQuery(q) && q.queryKey[2] !== 'votes';
 export const PERSIST_MAX_AGE = 14 * DAY;
 /** Da cambiare quando cambia la forma dei dati in cache. */
 export const CACHE_VERSION = '1';

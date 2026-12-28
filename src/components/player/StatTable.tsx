@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { useTheme } from '@/theme';
+import { Num } from '@/ui/Num';
 import { Text } from '@/ui/Text';
 
 export interface Stat { label: string; value: string }
@@ -15,7 +16,7 @@ export function StatTable({ stats, columns = 3 }: { stats: Stat[]; columns?: num
         <View key={i} style={{ flexDirection: 'row', borderTopWidth: i ? 1 : 0, borderTopColor: c.chalk, paddingVertical: 12 }}>
           {row.map((s) => (
             <View key={s.label} accessible accessibilityLabel={`${s.label}: ${s.value}`} style={{ flex: 1, paddingRight: 8 }}>
-              <Text v="title" tabular numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ fontSize: 28, lineHeight: 34 }}>{s.value}</Text>
+              <Num size={36} numberOfLines={1}>{s.value}</Num>
               <Text v="small" tone="dim">{s.label}</Text>
             </View>
           ))}

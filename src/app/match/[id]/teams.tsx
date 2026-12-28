@@ -14,8 +14,11 @@ import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { useTheme } from '@/theme';
 import { ActionBar, Button } from '@/ui/Button';
+import { ToggleRow } from '@/ui/controls';
 import { Empty, Loading, Skeleton, useToast } from '@/ui/feedback';
+import { Group } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
+import { Num } from '@/ui/Num';
 import { Text } from '@/ui/Text';
 
 export default function Teams() {
@@ -39,6 +42,10 @@ function Editor({ d }: { d: MatchDetail }) {
   const [names, setNames] = useState<Record<Side, string>>({ A: m.team_a_name, B: m.team_b_name });
   const [chosenRoles, setRoles] = useState<Record<string, Role>>(() => Object.fromEntries(d.roster.filter((r) => r.played_role).map((r) => [r.member_id, r.played_role!])));
 
+  // la prima volta l'avviso parte sempre; ritoccandole si puo' provare senza far suonare i telefoni
+  const published = d.roster.some((r) => r.team);
+  const [notify, setNotify] = useState(true);
+
   const roleOf = (id: string): Role => chosenRoles[id] ?? member(id)?.primary_role ?? 'JOL';
   const candidates: Candidate[] = squad.map((id) => ({ id, overall: career.get(id)?.overall ?? null, role: roleOf(id) }));
   // chi ha dato forfait mentre si facevano le squadre esce da solo
@@ -46,8 +53,8 @@ function Editor({ d }: { d: MatchDetail }) {
   const roles = Object.fromEntries(squad.map((id) => [id, roleOf(id)]));
 
   const save = useAction(
-    (s: Record<string, Side>) => api.saveTeams(m.id, m.version, Object.keys(s).filter((k) => s[k] === 'A'), Object.keys(s).filter((k) => s[k] === 'B'), { A: names.A.trim() || 'Chiari', B: names.B.trim() || 'Scuri' }, Object.fromEntries(Object.keys(s).map((k) => [k, roleOf(k)]))),
-    { leagueId: league.id, onSuccess: () => { toast('Squadre pubblicate'); router.back(); }, onError: (e) => toast(e.message, 'error') },
+    (s: Record<string, Side>) => api.saveTeams(m.id, m.version, Object.keys(s).filter((k) => s[k] === 'A'), Object.keys(s).filter((k) => s[k] === 'B'), { A: names.A.trim() || 'Chiari', B: names.B.trim() || 'Scuri' }, Object.fromEntries(Object.keys(s).map((k) => [k, roleOf(k)])), !published || notify),
+    { leagueId: league.id, onSuccess: () => { toast(published ? 'Squadre aggiornate' : 'Squadre pubblicate'); router.back(); }, onError: (e) => toast(e.message, 'error') },
   );
 
   if (squad.length < 2) return <Screen><Empty icon="users" title="Siete ancora in pochi" body="Servono almeno due confermati per fare le squadre." /></Screen>;
@@ -58,7 +65,7 @@ function Editor({ d }: { d: MatchDetail }) {
       contentStyle={{ gap: 18 }}
       footer={
         <ActionBar bottom={insets.bottom}>
-          <Button testID="save-teams" title="Pubblica le squadre" busy={save.busy} disabled={!Object.keys(current).length} onPress={() => save.run(current)} />
+          <Button testID="save-teams" title={published ? 'Salva le squadre' : 'Pubblica le squadre'} busy={save.busy} disabled={!Object.keys(current).length} onPress={() => save.run(current)} />
         </ActionBar>
       }>
       <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -77,6 +84,7 @@ function Editor({ d }: { d: MatchDetail }) {
         onRole={(id, r) => setRoles((x) => ({ ...x, [id]: r }))}
       />
       <Text v="small" tone="dim">{Object.keys(current).length ? 'Tocca un giocatore per mandarlo dall\'altra parte, il ruolo per cambiarlo solo in questa partita.' : 'Falle fare all\'app, oppure tocca i nomi uno alla volta.'}</Text>
+      {published && <Group><ToggleRow title="Avvisa chi è toccato dal cambio" subtitle="Solo chi entra in una squadra o passa all'altra." value={notify} onChange={setNotify} /></Group>}
     </Screen>
   );
 }
@@ -95,10 +103,10 @@ function Balance({ candidates, sides }: { candidates: Candidate[]; sides: Record
   const verdict = gap < 0.75 ? 'Squadre pari' : gap < 2 ? 'Leggero vantaggio' : gap < 4 ? 'Una è più forte' : 'Partita sbilanciata';
   return (
     <View accessible accessibilityLabel={`Overall medio ${fmtFixed(a, 1)} contro ${fmtFixed(b, 1)}. ${verdict}`} style={{ gap: 6 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-        <Text v="heading" tabular style={{ flex: 1 }}>{fmtFixed(a, 1)}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Num size={27} style={{ flex: 1 }}>{fmtFixed(a, 1)}</Num>
         <Text v="small" tone={gap < 2 ? 'dim' : 'warm'}>{verdict}</Text>
-        <Text v="heading" tabular style={{ flex: 1, textAlign: 'right' }}>{fmtFixed(b, 1)}</Text>
+        <Num size={27} style={{ flex: 1, textAlign: 'right' }}>{fmtFixed(b, 1)}</Num>
       </View>
       <View style={{ flexDirection: 'row', height: 12, gap: 3 }}>
         <View style={{ flex: share, borderRadius: 4, backgroundColor: c.teamA, borderWidth: 1.5, borderColor: c.chalkStrong }} />

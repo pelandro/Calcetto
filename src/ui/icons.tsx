@@ -23,6 +23,8 @@ import Repeat from 'lucide-react-native/icons/repeat';
 import Scale from 'lucide-react-native/icons/scale';
 import Settings from 'lucide-react-native/icons/settings';
 import Share2 from 'lucide-react-native/icons/share-2';
+import Eye from 'lucide-react-native/icons/eye';
+import Lock from 'lucide-react-native/icons/lock';
 import Shield from 'lucide-react-native/icons/shield';
 import Star from 'lucide-react-native/icons/star';
 import Sun from 'lucide-react-native/icons/sun';
@@ -57,7 +59,7 @@ const Boot = ({ size = 20, color = '#fff' }: IconProps) => (
 
 const map = {
   ball: Ball, boot: Boot, swap: ArrowLeftRight, bell: Bell, calendarPlus: CalendarPlus, check: Check, down: ChevronDown, right: ChevronRight,
-  clock: Clock, offline: CloudOff, copy: Copy, crown: Crown, dice: Dices, flag: Flag, history: History, logout: LogOut, pin: MapPin, medal: Medal,
+  clock: Clock, offline: CloudOff, copy: Copy, crown: Crown, dice: Dices, eye: Eye, flag: Flag, history: History, lock: Lock, logout: LogOut, pin: MapPin, medal: Medal,
   minus: Minus, moon: Moon, edit: Pencil, plus: Plus, repeat: Repeat, scale: Scale, settings: Settings, share: Share2, shield: Shield, star: Star,
   sun: Sun, auto: SunMoon, trash: Trash2, trophy: Trophy, userPlus: UserPlus, users: Users, wallet: Wallet, close: X,
 } satisfies Record<string, ComponentType<IconProps>>;

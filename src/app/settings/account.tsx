@@ -48,7 +48,7 @@ export default function Account() {
         <Button testID="sign-out" kind="secondary" icon="logout" title="Esci" onPress={() => confirm('Uscire dall\'account?', 'I tuoi dati restano al sicuro: li ritrovi al prossimo accesso.', 'Esci', () => void signOut(), false)} />
       </Section>
       <Section title="I tuoi dati">
-        <Text tone="dim">Nome, foto e statistiche li vedono solo i giocatori delle tue leghe. I voti che dai non li vede nessuno, nemmeno chi amministra: escono solo le medie, e solo se avete votato almeno in tre.</Text>
+        <Text tone="dim">Nome, foto e statistiche li vedono solo i giocatori delle tue leghe. Chi può vedere i voti che dai lo decide ogni lega: è scritto accanto al pulsante, prima di inviarli. Le medie escono solo se avete votato almeno in tre.</Text>
         <Text tone="dim">Eliminando l&apos;account spariscono profilo, foto, notifiche e accesso. Le partite che hai giocato restano nello storico degli altri con il nome «Ex giocatore».</Text>
         {deleting ? (
           <>

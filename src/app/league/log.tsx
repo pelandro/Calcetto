@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { auditQuery } from '@/data/queries';
-import type { AuditEntry } from '@/domain/types';
+import { ROLE_LABEL } from '@/domain/permissions';
+import type { AuditEntry, MemberRole } from '@/domain/types';
 import { count, fmtShort, timeAgo } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { useLeagueData } from '@/state/league-data';
@@ -10,8 +11,6 @@ import { Empty, Loading, Skeleton } from '@/ui/feedback';
 import { Group, Row } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
-
-const PERMISSION: Record<string, string> = { admin: 'amministra', organizer: 'organizza', member: 'gioca' };
 
 export default function Log() {
   const { league } = useCurrentLeague();
@@ -28,14 +27,19 @@ export default function Log() {
       case 'match_cancelled': return `Partita annullata${d.reason ? `: ${d.reason}` : ''}`;
       case 'match_restored': return 'Partita ripristinata';
       case 'result_saved': return `Risultato registrato: ${d.score}`;
-      case 'result_corrected': return d.from === d.to ? `Marcatori o formazioni corretti (${d.to})` : `Risultato corretto da ${d.from} a ${d.to}`;
+      case 'result_corrected': {
+        const people = [d.added?.length && `aggiunti ${d.added.map((x) => name(x)).join(', ')}`, d.removed?.length && `tolti ${d.removed.map((x) => name(x)).join(', ')}`].filter(Boolean);
+        return `${d.from === d.to ? `Marcatori o formazioni corretti (${d.to})` : `Risultato corretto da ${d.from} a ${d.to}`}${people.length ? `: ${people.join('; ')}` : ''}`;
+      }
       case 'voting_closed': return `Pagelle pubblicate con ${count(Number(d.ballots), 'scheda', 'schede')}`;
       case 'voting_reopened': return d.was === 'closed' ? 'Votazione riaperta' : 'Scadenza della votazione spostata';
       case 'ballot_voided': return `Annullata la scheda di ${who}: ${d.reason}`;
-      case 'role_changed': return `${who} ora ${PERMISSION[d.to] ?? d.to}`;
+      case 'role_changed': return `${who} ora è ${(ROLE_LABEL[d.to as unknown as MemberRole] ?? String(d.to)).toLowerCase()}`;
+      case 'vote_visibility': return String(d.to) === 'everyone' ? 'Voti palesi dalle prossime partite' : 'Voti anonimi dalle prossime partite';
       case 'member_removed': return `${who} rimosso dalla lega`;
       case 'member_restored': return `${who} riammesso nella lega`;
       case 'member_left': return 'Ha lasciato la lega';
+      case 'guest_merged': return `L'ospite ${d.guest} è diventato ${who}`;
       case 'season_closed': return `Archiviata la stagione ${d.season}, comincia ${d.new_season}`;
       default: return e.action;
     }

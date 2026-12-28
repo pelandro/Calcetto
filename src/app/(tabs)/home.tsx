@@ -5,10 +5,10 @@ import { PlayerCard } from '@/components/card/PlayerCard';
 import { Form } from '@/components/charts/Form';
 import { PushPrompt } from '@/components/home/PushPrompt';
 import { NextMatch } from '@/components/match/NextMatch';
-import { Score } from '@/components/match/Score';
-import { hasStarted, isOver, useMatch, useUpcomingAttendance } from '@/data/hooks';
+import { ShirtScore } from '@/components/match/Score';
+import { isOver, useMatch, useUpcomingAttendance } from '@/data/hooks';
 import { inboxQuery, openBallotsQuery } from '@/data/queries';
-import { CARD_NAME, isProvisional, MILESTONE_LABEL, nextMilestone, nextSurface, PROVISIONAL_BELOW, roundOverall } from '@/domain/cards';
+import { CARD_NAME, isProvisional, MILESTONE_LABEL, nextLevel, nextMilestone, PROVISIONAL_BELOW, roundOverall } from '@/domain/cards';
 import type { Stats } from '@/domain/types';
 import { count, fmtAvg, fmtDay, fmtSigned, formatCode, timeLeft } from '@/lib/format';
 import { useNow } from '@/lib/now';
@@ -22,6 +22,7 @@ import { Empty, Loading, Skeleton } from '@/ui/feedback';
 import { Icon } from '@/ui/icons';
 import { Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
+import { Num } from '@/ui/Num';
 import { Text } from '@/ui/Text';
 
 export default function Home() {
@@ -37,9 +38,9 @@ export default function Home() {
   const scheduled = data.matches.filter((m) => m.status === 'scheduled');
   const upcoming = scheduled.filter((m) => !isOver(m, now)).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const next = upcoming[0];
-  const toRecord = canManage ? scheduled.filter((m) => hasStarted(m, now)) : [];
+  const toRecord = canManage ? scheduled.filter((m) => isOver(m, now)) : [];
   const toVote = [...ballots].sort((a, b) => Number(b.league_id === league.id) - Number(a.league_id === league.id) || a.closes_at.localeCompare(b.closes_at));
-  const last = data.matches.find((m) => m.status === 'closed');
+  const last = data.matches.find((m) => m.status === 'closed' || m.status === 'voting');
 
   return (
     <Screen
@@ -58,7 +59,6 @@ export default function Home() {
             <Icon name="down" size={18} color={c.dim} />
           </Pressable>
           <IconButton testID="inbox" filled="surface" icon="bell" label="Notifiche" badge={inbox.some((n) => !n.read_at)} onPress={() => router.push('/notifications')} />
-          <Pressable testID="go-me" accessibilityRole="button" accessibilityLabel="Il tuo profilo" hitSlop={4} onPress={() => router.push('/me')} style={{ marginLeft: 8 }}><Avatar member={data.member(me.id)} size={44} /></Pressable>
         </>
       }>
       {data.loading ? <Loading of={data.essential}><HomeSkeleton /></Loading> : body()}
@@ -139,6 +139,7 @@ function Todo({ icon, title, body, onPress, testID }: { icon: 'star' | 'ball'; t
 
 function LastMatch({ id }: { id: string }) {
   const { c } = useTheme();
+  const now = useNow();
   const { me } = useCurrentLeague();
   const { member, name } = useLeagueData();
   const { data } = useMatch(id);
@@ -146,9 +147,15 @@ function LastMatch({ id }: { id: string }) {
   const mvps = data.ratings.filter((r) => r.is_mvp);
   const mine = data.ratings.find((r) => r.member_id === me.id);
   return (
-    <Section card title="L'ultima" gap={14}>
+    <Section card>
       <Pressable testID="last-match" accessibilityRole="button" onPress={() => router.push(`/match/${id}`)} style={({ pressed }) => [{ gap: 16 }, pressed && { opacity: 0.8 }]}>
-        <Score match={data.match} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <Text v="heading">L&apos;ultima</Text>
+            <Text v="small" tone="dim">{fmtDay(data.match.starts_at)}</Text>
+          </View>
+          <ShirtScore match={data.match} width={78} />
+        </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           {mvps.length > 0 ? (
             <>
@@ -159,11 +166,11 @@ function LastMatch({ id }: { id: string }) {
               </View>
             </>
           ) : (
-            <Text v="small" tone="dim" style={{ flex: 1 }}>Troppi pochi voti: nessuna pagella per questa partita.</Text>
+            <Text v="small" tone="dim" style={{ flex: 1 }}>{data.match.status === 'voting' ? `Pagelle aperte, escono al massimo fra ${timeLeft(data.match.voting_closes_at!, now)}.` : 'Troppi pochi voti: nessuna pagella per questa partita.'}</Text>
           )}
           {mine && mine.rating !== null && (
             <View style={{ alignItems: 'flex-end' }}>
-              <Text v="heading" tabular style={{ color: voteColor(mine.rating, c) }}>{fmtAvg(mine.rating)}</Text>
+              <Num size={29} color={voteColor(mine.rating, c)}>{fmtAvg(mine.rating)}</Num>
               <Text v="small" tone="dim">{mine.is_mvp ? 'Sei tu' : 'Il tuo voto'}</Text>
             </View>
           )}
@@ -184,7 +191,7 @@ function MyCard() {
     <Section card title="La tua carta" gap={16}>
       <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
         <Pressable testID="my-card" accessibilityRole="button" onPress={() => router.push(`/player/${me.id}/card`)}>
-          <PlayerCard player={playerOf(m)} stats={s} card={cardOf(me.id)} width={Math.min(170, width * 0.38)} />
+          <PlayerCard compact player={playerOf(m)} stats={s} card={cardOf(me.id)} width={Math.min(170, width * 0.38)} />
         </Pressable>
         <View style={{ flex: 1, gap: 14 }}>
           <NextGoal stats={s} />
@@ -207,15 +214,15 @@ function NextGoal({ stats }: { stats: Stats | undefined }) {
     const missing = PROVISIONAL_BELOW - (stats?.rated ?? 0);
     return <Text>{stats?.rated ? <>Ancora <Text v="strong">{count(missing, 'partita votata', 'partite votate')}</Text> e l&apos;Overall diventa definitivo.</> : 'Gioca e fatti votare: il tuo Overall nasce dalle pagelle degli amici.'}</Text>;
   }
-  const surface = nextSurface(stats.overall!);
+  const level = nextLevel(stats.overall!);
   const m = nextMilestone(stats);
   return (
     <View style={{ gap: 10 }}>
       {stats.overall_delta !== null && Math.abs(stats.overall_delta) >= 0.05 && (
-        <Text>Overall <Text v="strong" tone={stats.overall_delta > 0 ? 'accentInk' : 'warm'}>{fmtSigned(stats.overall_delta)}</Text> con l&apos;ultima.</Text>
+        <Text>Overall <Text v="strong" tone={stats.overall_delta > 0 ? 'good' : 'warm'}>{fmtSigned(stats.overall_delta)}</Text> con l&apos;ultima.</Text>
       )}
-      {surface && surface.from - roundOverall(stats.overall!) <= 3 ? (
-        <Text>{surface.from - roundOverall(stats.overall!) === 1 ? 'Manca' : 'Mancano'} <Text v="strong">{count(surface.from - roundOverall(stats.overall!), 'punto', 'punti')}</Text> alla carta {CARD_NAME[surface.kind]}.</Text>
+      {level && level.from - roundOverall(stats.overall!) <= 3 ? (
+        <Text>{level.from - roundOverall(stats.overall!) === 1 ? 'Manca' : 'Mancano'} <Text v="strong">{count(level.from - roundOverall(stats.overall!), 'punto', 'punti')}</Text> alla maglia {CARD_NAME[level.kind].toLowerCase()}.</Text>
       ) : m ? (
         <Text>{m.missing === 1 ? 'Manca' : 'Mancano'} <Text v="strong">{m.missing}</Text> per arrivare a {m.value} {MILESTONE_LABEL[m.kind]}.</Text>
       ) : null}
@@ -225,7 +232,7 @@ function NextGoal({ stats }: { stats: Stats | undefined }) {
 
 const HomeSkeleton = () => (
   <>
-    <Skeleton height={420} />
+    <Skeleton height={430} />
     <Skeleton height={140} />
     <View style={{ flexDirection: 'row', gap: 18 }}><Skeleton height={230} width={165} /><View style={{ flex: 1, gap: 12 }}><Skeleton height={60} /><Skeleton height={40} /></View></View>
   </>

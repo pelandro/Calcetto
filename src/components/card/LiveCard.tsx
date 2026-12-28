@@ -2,11 +2,9 @@ import { useEffect, type ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
-import Svg, { ClipPath, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { CARD_H, CARD_W, CORNER, lunettaPath } from './geometry';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { CARD_H, CARD_W, CORNER } from './geometry';
 import { PlayerCard } from './PlayerCard';
-
-const SHAPE = lunettaPath(CARD_W, CARD_H, CORNER);
 
 /** La carta in mano: si inclina seguendo il dito e la luce ci scorre sopra. Con `flip` entra girandosi. */
 export function LiveCard({ flip, ...props }: ComponentProps<typeof PlayerCard> & { flip?: boolean }) {
@@ -51,7 +49,7 @@ export function LiveCard({ flip, ...props }: ComponentProps<typeof PlayerCard> &
     <GestureDetector gesture={pan}>
       <Animated.View style={[{ width, height: h }, card]}>
         <PlayerCard {...props} />
-        <View style={[StyleSheet.absoluteFill, { overflow: 'hidden', pointerEvents: 'none' }]}>
+        <View style={[StyleSheet.absoluteFill, { borderRadius: (CORNER * width) / CARD_W, overflow: 'hidden', pointerEvents: 'none' }]}>
           <Animated.View style={[StyleSheet.absoluteFill, shine]}>
             <Svg width={width} height={h} viewBox={`0 0 ${CARD_W} ${CARD_H}`}>
               <Defs>
@@ -60,9 +58,8 @@ export function LiveCard({ flip, ...props }: ComponentProps<typeof PlayerCard> &
                   <Stop offset="0.5" stopColor="#fff" stopOpacity={0.75} />
                   <Stop offset="0.7" stopColor="#fff" stopOpacity={0} />
                 </LinearGradient>
-                <ClipPath id="shape"><Path d={SHAPE} /></ClipPath>
               </Defs>
-              <Rect width={CARD_W} height={CARD_H} fill="url(#shine)" clipPath="url(#shape)" />
+              <Rect width={CARD_W} height={CARD_H} fill="url(#shine)" />
             </Svg>
           </Animated.View>
         </View>

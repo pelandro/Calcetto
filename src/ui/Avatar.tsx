@@ -2,20 +2,21 @@ import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 import type { Member } from '@/domain/types';
 import { useLeagueData } from '@/state/league-data';
-import { font, useTheme } from '@/theme';
+import { faceColors, font, useTheme } from '@/theme';
 import { Text } from './Text';
 
-export function AvatarView({ name, url, cacheKey, size, ring }: { name: string; url?: string; cacheKey?: string | null; size: number; ring?: string }) {
-  const { c } = useTheme();
+export function AvatarView({ name, seed, url, cacheKey, size, ring }: { name: string; seed?: string; url?: string; cacheKey?: string | null; size: number; ring?: string }) {
+  const { c, isDark } = useTheme();
+  const [fill, ink] = seed ? faceColors(seed, isDark) : [c.raised, c.text];
   return (
     <View
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
-      style={[styles.box, { width: size, height: size, borderRadius: size / 2, backgroundColor: c.raised }, ring ? { borderWidth: 2, borderColor: ring } : null]}>
+      style={[styles.box, { width: size, height: size, borderRadius: size / 2, backgroundColor: url ? c.raised : fill }, ring ? { borderWidth: 2, borderColor: ring } : null]}>
       {url ? (
         <Image source={{ uri: url, cacheKey: cacheKey ?? undefined }} contentFit="cover" contentPosition="top" transition={120} style={StyleSheet.absoluteFill} />
       ) : (
-        <Text allowFontScaling={false} style={{ fontFamily: font.display, fontSize: size * 0.42, lineHeight: size * 0.56 }}>{name.charAt(0).toUpperCase()}</Text>
+        <Text allowFontScaling={false} style={{ fontFamily: font.display, fontSize: size * 0.42, lineHeight: size * 0.56, color: ink }}>{name.charAt(0).toUpperCase()}</Text>
       )}
     </View>
   );
@@ -23,7 +24,7 @@ export function AvatarView({ name, url, cacheKey, size, ring }: { name: string; 
 
 export function Avatar({ member, size = 40, ring }: { member: Member | undefined; size?: number; ring?: string }) {
   const { avatarUrl } = useLeagueData();
-  return <AvatarView name={member?.name ?? '?'} url={avatarUrl(member)} cacheKey={member?.avatar_path} size={size} ring={ring} />;
+  return <AvatarView name={member?.name ?? '?'} seed={member?.id} url={avatarUrl(member)} cacheKey={member?.avatar_path} size={size} ring={ring} />;
 }
 
 /** Facce sovrapposte, con il conto di chi non ci sta. */

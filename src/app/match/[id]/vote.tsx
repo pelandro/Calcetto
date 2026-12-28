@@ -8,6 +8,7 @@ import { VoteRail } from '@/components/match/VoteRail';
 import { BALLOT, newId, type BallotVars } from '@/data/actions';
 import { useMatch } from '@/data/hooks';
 import type { MatchDetail } from '@/data/queries';
+import { VOTE_PROMISE, visibilityOf } from '@/domain/permissions';
 import { ROLE_NAME } from '@/domain/roles';
 import type { Side } from '@/domain/types';
 import type { AppError } from '@/lib/errors';
@@ -56,6 +57,7 @@ function Ballot({ d, draft }: { d: MatchDetail; draft: ReturnType<typeof useDraf
   const { league, me } = useCurrentLeague();
   const { member, name } = useLeagueData();
   const request = useRef(newId());
+  const visibility = visibilityOf(d.match);
 
   const mySide = d.roster.find((r) => r.member_id === me.id)?.team ?? 'A';
   const targets = d.voting.filter((v) => v.i_must_vote).map((v) => v.member_id);
@@ -118,9 +120,9 @@ function Ballot({ d, draft }: { d: MatchDetail; draft: ReturnType<typeof useDraf
             title={missing ? `${missing === 1 ? 'Manca' : 'Mancano'} ${count(missing, 'voto', 'voti')}` : 'Invia i voti'}
             disabled={missing > 0}
             busy={send.isPending}
-            onPress={() => send.mutate({ leagueId: league.id, matchId: d.match.id, requestId: request.current, votes })}
+            onPress={() => send.mutate({ leagueId: league.id, matchId: d.match.id, requestId: request.current, votes, visibility })}
           />
-          <Text v="small" tone="dim" center>I voti sono anonimi. Una volta inviati non si cambiano.</Text>
+          <Text testID="vote-promise" v="small" tone="dim" center>{VOTE_PROMISE[visibility]} Una volta inviati non si cambiano.</Text>
         </ActionBar>
       }>
       {group(mySide)}

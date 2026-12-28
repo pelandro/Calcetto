@@ -18,6 +18,7 @@ import { Screen } from '@/ui/Screen';
 const ICON: Record<string, IconName> = {
   match_created: 'calendarPlus', match_updated: 'clock', match_cancelled: 'close', waitlist_promoted: 'check', player_dropped: 'users', teams_published: 'swap',
   rsvp_reminder: 'bell', match_reminder: 'bell', voting_open: 'star', voting_reminder: 'star', results_published: 'crown', season_closed: 'trophy',
+  result_reminder: 'ball', role_changed: 'users',
 };
 
 export default function Notifications() {

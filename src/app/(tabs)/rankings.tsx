@@ -4,15 +4,17 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { PlayerCard } from '@/components/card/PlayerCard';
 import { statsQuery } from '@/data/queries';
-import { rank, RANKINGS, type RankedRow, type RankingKey } from '@/domain/rankings';
+import { rank, RANKING_GROUPS, rankingLabel, RANKINGS, type RankedRow, type RankingKey } from '@/domain/rankings';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
-import { font, radius, useTheme } from '@/theme';
+import { radius, useTheme } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
+import { You } from '@/ui/You';
 import { Chips, Segmented } from '@/ui/controls';
 import { Empty, Loading, Skeleton } from '@/ui/feedback';
 import { Group, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
+import { Num } from '@/ui/Num';
 import { Text } from '@/ui/Text';
 
 export default function Rankings() {
@@ -41,7 +43,9 @@ export default function Rankings() {
         ) : (
           <Segmented value={scope} onChange={setScope} options={[{ value: 'season', label: season?.name ?? 'Stagione' }, { value: 'career', label: 'Di sempre' }, ...archived.map((s) => ({ value: s.id, label: s.name }))]} />
         )}
-        <Chips value={key} onChange={setKey} options={RANKINGS.map((r) => ({ value: r.key, label: r.label }))} />
+        <Segmented value={def.group} onChange={(g) => setKey(RANKINGS.find((r) => r.group === g)!.key)} options={RANKING_GROUPS} />
+        <Chips value={key} onChange={setKey} options={RANKINGS.filter((r) => r.group === def.group).map((r) => ({ value: r.key, label: rankingLabel(r, scope === 'career') }))} />
+        {key === 'overall' && scope !== 'career' && <Text v="small" tone="dim">Conta solo le partite di questa stagione: può essere diverso dall&apos;Overall sulla carta.</Text>}
       </View>
       {!data ? (
         <Loading of={[...essential, stats]}><Skeleton height={220} /><Skeleton height={300} /></Loading>
@@ -49,9 +53,8 @@ export default function Rankings() {
         <Empty icon="trophy" title="Ancora nessuno in classifica" body="Si riempie da sola dopo la prima partita con le pagelle." />
       ) : (
         <>
-          {official[0] && <Leader row={official[0]} label={def.label} value={def.format(official[0].value)} detail={def.detail(official[0].stats)} />}
+          {official[0] && <Leader row={official[0]} label={rankingLabel(def, scope === 'career')} value={def.format(official[0].value)} detail={def.detail(official[0].stats)} />}
           {official.length > 1 && <Group>{official.slice(1).map((r) => <Line key={r.stats.member_id} row={r} value={def.format(r.value)} detail={def.detail(r.stats)} />)}</Group>}
-          {key === 'overall' && scope !== 'career' && <Text v="small" tone="dim">Qui l&apos;Overall conta solo le partite di questa stagione: può essere diverso da quello sulla carta.</Text>}
           {short.length > 0 && (
             <Section title="Fuori classifica" gap={10}>
               <Text v="small" tone="dim">Servono almeno {league.ranking_min_matches} partite votate{scope === 'career' ? '' : ' in questa stagione'}.</Text>
@@ -74,7 +77,7 @@ function Leader({ row, label, value, detail }: { row: RankedRow; label: string; 
     <Pressable testID="rank-1" accessibilityRole="button" accessibilityLabel={`Primo: ${m.name}, ${label} ${value}`} onPress={() => router.push(`/player/${id}`)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 20, padding: 18, borderRadius: radius.surface, backgroundColor: c.surface }, pressed && { opacity: 0.8 }]}>
       <PlayerCard compact player={playerOf(m)} stats={career.get(id)} card={cardOf(id)} width={124} />
       <View style={{ flex: 1 }}>
-        <Text v="hero" tabular style={{ fontSize: 64, lineHeight: 72, letterSpacing: -2 }} adjustsFontSizeToFit numberOfLines={1}>{value}</Text>
+        <Num bold size={76} numberOfLines={1} style={{ marginBottom: -26 }}>{value}</Num>
         <Text v="heading" numberOfLines={1}>{m.name}</Text>
         <Text v="small" tone="dim">{detail}</Text>
       </View>
@@ -96,13 +99,16 @@ function Line({ row, value, detail }: { row: RankedRow; value: string; detail: s
       onPress={() => router.push(`/player/${id}`)}
       android_ripple={{ color: c.chalk }}
       style={({ pressed }) => [styles.line, pressed && { backgroundColor: c.raised }]}>
-      <Text v="label" tabular tone={mine ? 'accentInk' : 'faint'} center style={{ width: 26 }}>{row.position ?? '–'}</Text>
+      <Num size={21} center color={mine ? c.text : c.faint} style={{ width: 26 }}>{row.position ?? '–'}</Num>
       <Avatar member={member(id)} size={40} />
       <View style={{ flex: 1 }}>
-        <Text v="strong" tone={mine ? 'accentInk' : 'text'} numberOfLines={1}>{name(id)}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Text v="strong" numberOfLines={1} style={{ flexShrink: 1 }}>{name(id)}</Text>
+          {mine && <You />}
+        </View>
         <Text v="small" tone="dim" numberOfLines={1}>{detail}</Text>
       </View>
-      <Text tabular style={{ fontFamily: font.display, fontSize: 23, lineHeight: 30, letterSpacing: -0.4 }}>{value}</Text>
+      <Num size={29}>{value}</Num>
     </Pressable>
   );
 }

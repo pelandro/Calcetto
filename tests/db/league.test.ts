@@ -126,6 +126,14 @@ describe('account e leghe', () => {
     expect((await a.api.storage.from('avatars').upload(`${a.userId}/x.svg`, '<svg/>', { contentType: 'image/svg+xml' })).error).not.toBeNull();
     expect(await refused(a.api.from('profiles').update({ avatar_path: `${b.userId}/x.png` }).eq('id', a.userId))).toBe('23514');
     await ok(a.api.storage.from('avatars').remove([path]) as any);
+
+    // un account non puo' riempire lo spazio di tutti, e il tetto e' solo suo
+    const upload = (p: typeof a, n: number) => p.api.storage.from('avatars').upload(`${p.userId}/${n}.png`, png, { contentType: 'image/png' });
+    for (let i = 0; i < 10; i++) expect((await upload(a, i)).error).toBeNull();
+    expect((await upload(a, 10)).error).not.toBeNull();
+    expect((await upload(b, 0)).error).toBeNull();
+    await ok(a.api.storage.from('avatars').remove(Array.from({ length: 10 }, (_, i) => `${a.userId}/${i}.png`)) as any);
+    expect((await upload(a, 11)).error).toBeNull();
   });
 
   it('un ospite puo\' essere reclamato e porta con se\' lo storico', async () => {

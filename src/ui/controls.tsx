@@ -3,6 +3,7 @@ import { tick } from '@/lib/haptics';
 import { radius, useTheme } from '@/theme';
 import { IconButton } from './Button';
 import { Icon, type IconName } from './icons';
+import { Num } from './Num';
 import { Text } from './Text';
 
 export interface Option<T extends string> { value: T; label: string }
@@ -82,7 +83,7 @@ export function Stepper({ value, onChange, min, max, label, format = String, ste
       onAccessibilityAction={(e) => set(value + (e.nativeEvent.actionName === 'increment' ? step : -step))}
       style={styles.stepper}>
       <IconButton icon="minus" label={`Meno, ${label}`} filled disabled={value <= min} onPress={() => set(value - step)} />
-      <Text v="heading" center tabular style={{ minWidth: 44 }}>{format(value)}</Text>
+      <Num size={28} center style={{ minWidth: 44 }}>{format(value)}</Num>
       <IconButton icon="plus" label={`Più, ${label}`} filled disabled={value >= max} onPress={() => set(value + step)} />
     </View>
   );

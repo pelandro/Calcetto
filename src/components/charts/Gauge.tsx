@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useTheme } from '@/theme';
 
-/** Arco da 40 a 100, la scala dell'Overall. */
+/** Arco da 40 a 100, la scala dell'Overall. Blu come nel grafico: il lime sul bianco non si distingue. */
 export function Gauge({ value, size = 148, children }: { value: number; size?: number; children: ReactNode }) {
   const { c } = useTheme();
   const stroke = 13;
@@ -16,7 +16,7 @@ export function Gauge({ value, size = 148, children }: { value: number; size?: n
   );
   return (
     <View style={{ width: size, height: size * 0.88 }}>
-      <Svg width={size} height={size}>{arc(c.raised, 1)}{arc(c.accent, share)}</Svg>
+      <Svg width={size} height={size}>{arc(c.raised, 1)}{arc(c.accentInk, share)}</Svg>
       <View style={[StyleSheet.absoluteFill, { height: size, alignItems: 'center', justifyContent: 'center' }]}>{children}</View>
     </View>
   );

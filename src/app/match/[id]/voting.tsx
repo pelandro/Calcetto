@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { api, useAction } from '@/data/actions';
 import { useMatch } from '@/data/hooks';
+import { VOTE_PROMISE, visibilityOf } from '@/domain/permissions';
 import { count, timeLeft } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { useLeagueData } from '@/state/league-data';
@@ -22,7 +23,7 @@ import { Text } from '@/ui/Text';
 export default function Voting() {
   const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { league, isAdmin } = useCurrentLeague();
+  const { league, canGovern } = useCurrentLeague();
   const { member, name } = useLeagueData();
   const query = useMatch(id);
   const { data } = query;
@@ -69,7 +70,7 @@ export default function Voting() {
               title={name(v.member_id)}
               subtitle={v.done ? 'Ha votato' : 'Non ancora'}
               right={v.done ? <Icon name="check" color={c.accentInk} /> : undefined}
-              onPress={open && isAdmin && v.done ? () => { setReason(''); setVoiding(voiding === v.member_id ? null : v.member_id); } : undefined}
+              onPress={open && canGovern && v.done ? () => { setReason(''); setVoiding(voiding === v.member_id ? null : v.member_id); } : undefined}
             />,
             voiding === v.member_id && (
               <View key={`${v.member_id}-annulla`} style={{ gap: 12, padding: 18, backgroundColor: c.bg }}>
@@ -79,10 +80,10 @@ export default function Voting() {
             ),
           ])}
         </Group>
-        <Text v="small" tone="dim">Gli ospiti ricevono voti ma non votano. Il contenuto delle schede non lo vede nessuno, nemmeno chi amministra.{open && isAdmin && voters.some((v) => v.done) ? ' Se una scheda è falsata, tocca chi l\'ha mandata per annullarla e farlo rivotare.' : ''}</Text>
+        <Text v="small" tone="dim">Gli ospiti ricevono voti ma non votano. {VOTE_PROMISE[visibilityOf(m)]}{open && canGovern && voters.some((v) => v.done) ? ' Se una scheda è falsata, tocca chi l\'ha mandata per annullarla e farlo rivotare.' : ''}</Text>
       </Section>
 
-      {isAdmin && (
+      {canGovern && (
         <Section title={open ? 'Dai più tempo' : 'Riapri la votazione'}>
           <Labeled label="Per quanto" hint={open ? undefined : 'Le pagelle di questa partita tornano nascoste finché non si richiude. L\'operazione resta nel registro.'}>
             <Segmented value={hours} onChange={setHours} options={[{ value: '6', label: '6 ore' }, { value: '24', label: '24 ore' }, { value: '48', label: '48 ore' }]} />

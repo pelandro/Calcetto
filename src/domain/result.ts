@@ -1,4 +1,4 @@
-import type { Role, Side } from './types';
+import type { Goal, Match, Role, RosterEntry, Side } from './types';
 
 export interface DraftGoal {
   team: Side;
@@ -59,3 +59,24 @@ export function resultProblem(d: ResultDraft): string | null {
   if (!sides.includes('A') || !sides.includes('B')) return 'Metti almeno un giocatore per squadra.';
   return null;
 }
+
+type Recorded = { match: Pick<Match, 'status' | 'score_a' | 'score_b'>; goals: Pick<Goal, 'team' | 'scorer_id' | 'assist_id' | 'own_goal'>[]; roster: Pick<RosterEntry, 'member_id' | 'team' | 'played' | 'in_squad'>[] };
+
+/**
+ * Impronta del risultato da cui e' partita una bozza. Cambia solo se qualcuno registra o corregge il risultato:
+ * una quota aggiunta o un orario spostato non devono buttare via mezz'ora di gol inseriti.
+ */
+export function resultStamp({ match: m, goals, roster }: Recorded): string {
+  if (m.score_a === null) return 'nuovo';
+  return JSON.stringify([
+    m.score_a, m.score_b,
+    goals.map((g) => [g.team, g.scorer_id, g.assist_id, g.own_goal]),
+    roster.filter((r) => r.played).map((r) => `${r.member_id}${r.team}`).sort(),
+  ]);
+}
+
+/** Confermati con un posto che nella bozza non giocano: di solito ripescati dopo aver fatto le squadre. */
+export const leftOut = (d: ResultDraft, roster: Recorded['roster']) => roster.filter((r) => r.in_squad && !d.sides[r.member_id]).map((r) => r.member_id);
+
+/** Chi risultava in campo e con la correzione non c'e' piu'. */
+export const takenOff = (d: ResultDraft, roster: Recorded['roster']) => roster.filter((r) => r.played && !d.sides[r.member_id]).map((r) => r.member_id);

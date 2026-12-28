@@ -55,6 +55,7 @@ for (const p of players.slice(1)) await ok(p.api.rpc('join_league', { p_code: in
 const members = await ok(admin.api.from('members_view').select().eq('league_id', league));
 for (const p of players) p.id = members.find((m) => m.user_id === p.userId).id;
 await ok(admin.api.rpc('set_member_role', { p_member: players[3].id, p_role: 'organizer' }));
+await ok(admin.api.rpc('set_member_role', { p_member: players[1].id, p_role: 'vice' }));
 const guest = await ok(admin.api.rpc('save_guest', { p_league: league, p_member: null, p_name: 'Zio Franco', p_role: 'POR' }));
 const everyone = [...players, { id: guest, name: 'Zio Franco', role: 'POR', level: 6.1, scoring: 0.1, guest: true }];
 
@@ -95,7 +96,7 @@ async function play(id, playedAt, { abstain = [] } = {}) {
   }));
   const day = Object.fromEntries(ten.map((p) => [p.id, p.level + gauss() * 0.9 + goals.filter((g) => g.scorer_id === p.id).length * 0.12]));
   await Promise.all(ten.filter((p) => p.api && !abstain.includes(p)).map((voter) => ok(voter.api.rpc('submit_ballot', {
-    p_match: id, p_request: randomUUID(),
+    p_match: id, p_request: randomUUID(), p_visibility: 'admins',
     p_votes: ten.filter((p) => p !== voter).map((p) => ({ member_id: p.id, score: Math.min(10, Math.max(4, Math.round((day[p.id] + gauss() * 0.5) * 2) / 2)) })),
   }))));
   await db.query('update public.matches set voting_closed_at = $1 where id = $2 and status = $3', [new Date(new Date(playedAt).getTime() + 864e5).toISOString(), id, 'closed']);
