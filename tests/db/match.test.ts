@@ -186,7 +186,7 @@ describe('risultato e pagelle', () => {
     expect(await tryGoals([1, 0], [goal('A', a, c)])).toBe('bad_assist');
     expect(await tryGoals([0, 0], [goal('A', a)])).toBe('too_many_goals');
     expect(await tryGoals([1, 0], [goal('A', a, null, true)])).toBe('bad_scorer');
-    expect(await refused(await saveResult(admin, id, [a, b], [], [1, 0]) as any)).toBe('empty_team');
+    expect(await refused(await saveResult(admin, id, [], [a, b], [1, 0]) as any)).toBe('empty_team');
     expect(await refused(await saveResult(admin, id, [a, b], [b, c], [1, 0]) as any)).toBe('both_teams');
     const future = await makeMatch(admin, leagueId, { p_starts_at: inHours(4) });
     expect(await refused(await saveResult(admin, future, [a], [b], [1, 0]) as any)).toBe('not_played');
