@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { activeCard, milestoneJustReached, nextMilestone, nextSurface, surfaceFor, type CardContext } from '@/domain/cards';
+import { pitchSpots, type OnPitch } from '@/domain/pitch';
+import { activeCard, milestoneJustReached, nextMilestone, nextLevel, levelFor, type CardContext } from '@/domain/cards';
 import { keysFor } from '@/data/keys';
 import { explainOverall, headToHead, outcome } from '@/domain/explain';
 import { rebase, sameFields } from '@/domain/form';
@@ -77,12 +78,12 @@ describe('squadre', () => {
 describe('carte', () => {
   const ctx = (o: Partial<CardContext>): CardContext => ({ career: stats({}), seasonRated: 5, isLastMvp: false, isLeader: false, milestone: null, lastSeasonAwards: [], ...o });
   it('il terreno segue l\'Overall mostrato, provvisorio sotto le 5 partite', () => {
-    const s = (overall: number | null, rated = 9) => surfaceFor({ overall, rated });
-    expect([s(59.4), s(59.5), s(64.4), s(64.5), s(70.6), s(76.5)]).toEqual(['cemento', 'terra', 'terra', 'sintetico', 'erba', 'stadio']);
-    expect(s(90, 4)).toBe('lavagna');
-    expect(surfaceFor(undefined)).toBe('lavagna');
-    expect(nextSurface(63)).toEqual({ kind: 'sintetico', from: 65 });
-    expect(nextSurface(80)).toBeNull();
+    const s = (overall: number | null, rated = 9) => levelFor({ overall, rated });
+    expect([s(59.4), s(59.5), s(64.4), s(64.5), s(70.6), s(76.5)]).toEqual(['unita', 'fascia', 'fascia', 'cerchi', 'righe', 'scacchi']);
+    expect(s(90, 4)).toBe('prova');
+    expect(levelFor(undefined)).toBe('prova');
+    expect(nextLevel(63)).toEqual({ kind: 'cerchi', from: 65 });
+    expect(nextLevel(80)).toBeNull();
   });
   it('rispetta la precedenza fra carte speciali', () => {
     const all = { isLastMvp: true, isLeader: true, milestone: { kind: 'goals', value: 50 } as const };
@@ -90,7 +91,7 @@ describe('carte', () => {
     expect(activeCard(ctx({ ...all, lastSeasonAwards: ['top_scorer'] })).kind).toBe('mvp');
     expect(activeCard(ctx({ ...all, isLastMvp: false }))).toEqual({ kind: 'traguardo', reason: '50 gol' });
     expect(activeCard(ctx({ isLeader: true })).kind).toBe('capolista');
-    expect(activeCard(ctx({})).kind).toBe('sintetico');
+    expect(activeCard(ctx({})).kind).toBe('cerchi');
     expect(activeCard(ctx({ career: undefined })).reason).toBe('Mai votato');
   });
   it('riconosce il traguardo solo nella partita in cui si supera', () => {
@@ -248,4 +249,34 @@ describe('messaggi per il gruppo', () => {
     expect(resultMessage({ league: 'G', match: { ...m, status: 'voting' }, goals: [], ratings: [], name })).toMatch(/votate!$/);
   });
   it('conti', () => expect(debtsMessage('G', [{ member_id: 'Teo', matches: 2, cents: 1150 }], name)).toBe('G, quote da saldare:\nTeo 11,50 € (2 partite)'));
+});
+
+describe('posti sul campo', () => {
+  const p = (id: string, role: OnPitch['role'] = 'CEN', team: OnPitch['team'] = null): OnPitch => ({ id, role, team });
+  const n = (k: number) => Array.from({ length: k }, (_, i) => p(`g${i}`));
+
+  it('ci sono sempre tanti posti quanti ne prevede la partita, dentro il campo e mai due nello stesso punto', () => {
+    for (let max = 4; max <= 30; max++) {
+      const s = pitchSpots(n(Math.min(max, 7)), 3, max);
+      expect(s).toHaveLength(max);
+      expect(s.filter((x) => x.state === 'going')).toHaveLength(Math.min(max, 7));
+      expect(s.filter((x) => x.state === 'maybe')).toHaveLength(Math.min(3, max - Math.min(max, 7)));
+      expect(new Set(s.map((x) => `${x.x.toFixed(2)},${x.y.toFixed(2)}`)).size).toBe(max);
+      expect(s.every((x) => x.x > 0.05 && x.x < 0.95 && x.y > 0.05 && x.y < 0.95)).toBe(true);
+    }
+  });
+
+  it('due portieri vanno in due porte, e senza portiere la porta resta libera per ultima', () => {
+    const two = pitchSpots([p('a'), p('m', 'POR'), p('z', 'POR')], 0, 10);
+    expect(two.filter((x) => x.id === 'm' || x.id === 'z').map((x) => x.x).sort()).toEqual([0.09, 0.91]);
+    const none = pitchSpots(n(8), 0, 10);
+    expect(none.filter((x) => x.state === 'free').map((x) => x.y)).toEqual([0.5, 0.5]);
+  });
+
+  it('con le squadre fatte ognuno sta nella sua meta\', anche se sono dispari', () => {
+    const s = pitchSpots([...['a', 'b', 'c', 'd'].map((id) => p(id, 'CEN', 'B')), p('e', 'POR', 'A'), p('f', 'ATT', 'A')], 1, 6);
+    expect(s.filter((x) => 'abcd'.includes(x.id ?? '?')).every((x) => x.x > 0.5)).toBe(true);
+    expect(s.filter((x) => x.id === 'e' || x.id === 'f').every((x) => x.x < 0.5)).toBe(true);
+    expect(s.filter((x) => x.state === 'going')).toHaveLength(6);
+  });
 });

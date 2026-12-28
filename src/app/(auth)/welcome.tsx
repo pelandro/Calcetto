@@ -5,7 +5,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerCard } from '@/components/card/PlayerCard';
-import { onPitch, PitchImage } from '@/components/PitchHero';
+import { onPitch, PitchImage } from '@/components/PitchImage';
 import type { Stats } from '@/domain/types';
 import { pendingInvite } from '@/state/invite';
 import { useTheme } from '@/theme';
@@ -35,7 +35,7 @@ export default function Welcome() {
         <Text v="hero" maxFontSizeMultiplier={1.15} style={[{ color: onPitch.text, maxWidth: low ? 190 : 480 }, { fontSize: size, lineHeight: size * 1.12 }]}>La partita finisce negli spogliatoi</Text>
         <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flex: 1, justifyContent: 'center' }}>
           {!low && <Rise>
-            <PlayerCard width={cardW} card={{ kind: 'stadio', reason: 'La tua carta' }} stats={EXAMPLE} player={{ name: 'Tu', role: 'CEN', number: 8, avatarPath: null, avatarUrl: undefined }} />
+            <PlayerCard compact width={cardW} card={{ kind: 'scacchi', reason: 'La tua carta' }} stats={EXAMPLE} player={{ name: 'Tu', role: 'CEN', number: 8, avatarPath: null, avatarUrl: undefined }} />
           </Rise>}
         </View>
       </View>

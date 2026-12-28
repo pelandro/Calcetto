@@ -361,6 +361,20 @@ await step('Classifiche, profilo, carta, confronto, registro, stagioni si aprono
   must((await row("select count(*)::int n from seasons where league_id = $1 and status = 'archived'", [leagueId])).n === 1, 'stagione non archiviata');
 });
 
+await step('Anna mette la sua foto direttamente dalla carta, e gli altri la vedono', async () => {
+  const mine = await row("select m.id, m.user_id from league_members m join profiles p on p.id = m.user_id where m.league_id = $1 and m.role = 'admin' limit 1", [leagueId]);
+  await anna.go(`/player/${mine.id}/card`);
+  const [chooser] = await Promise.all([anna.page.waitForEvent('filechooser'), anna.tap('card-photo')]);
+  await chooser.setFiles('assets/icon.png');
+  await anna.see('Foto aggiornata');
+  const first = (await row('select avatar_path from profiles where id = $1', [mine.user_id])).avatar_path;
+  must(first?.startsWith(`${mine.user_id}/`), 'foto non salvata');
+  await beppe.go(`/player/${mine.id}/card`);
+  await beppe.page.locator('svg image').first().waitFor({ state: 'attached' });
+  must((await beppe.t('card-photo').count()) === 0, 'la foto degli altri non si cambia');
+  await anna.shot('carta-con-foto');
+});
+
 await step('Due persone modificano la stessa partita: ognuna tiene quello che ha scritto', async () => {
   await db.query("update league_members set role = 'organizer' where id = $1", [others[0].id]);
   await anna.go('/match/new');

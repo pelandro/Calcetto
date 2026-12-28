@@ -1,44 +1,44 @@
 import type { Award, AwardKind, Stats } from './types';
 
 /**
- * Le carte raccontano dove giochi: dal cemento dell'oratorio allo stadio di notte.
- * Il terreno dipende solo dall'Overall; le carte speciali da fatti verificabili.
+ * Ogni carta e' una maglia. Il disegno cresce con l'Overall, dalla tinta unita agli scacchi;
+ * le maglie speciali dipendono da fatti verificabili.
  */
-export type Surface = 'lavagna' | 'cemento' | 'terra' | 'sintetico' | 'erba' | 'stadio';
+export type Level = 'prova' | 'unita' | 'fascia' | 'cerchi' | 'righe' | 'scacchi';
 export type Special = 'mvp' | 'traguardo' | 'capolista' | 'stagione';
-export type CardKind = Surface | Special;
+export type CardKind = Level | Special;
 
 /** Sotto questa soglia l'Overall e' provvisorio (vedi scripts/overall-study.py). */
 export const PROVISIONAL_BELOW = 5;
 
 export const CARD_NAME: Record<CardKind, string> = {
-  lavagna: 'Lavagna',
-  cemento: 'Cemento',
-  terra: 'Terra battuta',
-  sintetico: 'Sintetico',
-  erba: 'Erba vera',
-  stadio: 'Stadio',
+  prova: 'Maglia di prova',
+  unita: 'Tinta unita',
+  fascia: 'Con la fascia',
+  cerchi: 'A cerchi',
+  righe: 'A righe',
+  scacchi: 'A scacchi',
   mvp: 'Fratino',
   traguardo: 'Traguardo',
-  capolista: 'Capolista',
+  capolista: 'Maglia rosa',
   stagione: 'Bacheca',
 };
 
-export const SURFACES: { kind: Surface; from: number }[] = [
-  { kind: 'stadio', from: 77 },
-  { kind: 'erba', from: 71 },
-  { kind: 'sintetico', from: 65 },
-  { kind: 'terra', from: 60 },
-  { kind: 'cemento', from: 0 },
+export const LEVELS: { kind: Level; from: number }[] = [
+  { kind: 'scacchi', from: 77 },
+  { kind: 'righe', from: 71 },
+  { kind: 'cerchi', from: 65 },
+  { kind: 'fascia', from: 60 },
+  { kind: 'unita', from: 0 },
 ];
 
 export const CARD_RULE: Record<CardKind, string> = {
-  lavagna: `Meno di ${PROVISIONAL_BELOW} partite votate: l'Overall è ancora provvisorio.`,
-  cemento: 'Overall sotto 60.',
-  terra: 'Overall da 60 a 64.',
-  sintetico: 'Overall da 65 a 70.',
-  erba: 'Overall da 71 a 76.',
-  stadio: 'Overall da 77 in su.',
+  prova: `Meno di ${PROVISIONAL_BELOW} partite votate: l'Overall è ancora provvisorio.`,
+  unita: 'Overall sotto 60.',
+  fascia: 'Overall da 60 a 64.',
+  cerchi: 'Overall da 65 a 70.',
+  righe: 'Overall da 71 a 76.',
+  scacchi: 'Overall da 77 in su.',
   mvp: 'MVP dell\'ultima partita votata. Resta fino alla prossima.',
   traguardo: 'Un numero tondo di presenze, gol, assist o MVP raggiunto nell\'ultima partita.',
   capolista: 'Primo per media voto nella stagione in corso, con il minimo di partite richiesto.',
@@ -49,16 +49,19 @@ export const isProvisional = (s: Pick<Stats, 'rated'> | undefined) => (s?.rated 
 
 export const roundOverall = (v: number) => Math.round(v);
 
-export function surfaceFor(stats: Pick<Stats, 'overall' | 'rated'> | undefined): Surface {
-  if (!stats || stats.overall === null || isProvisional(stats)) return 'lavagna';
+/** Vero per le maglie che dipendono dall'Overall: di quelle basta il disegno, delle altre va detto il motivo. */
+export const isLevel = (kind: CardKind) => kind !== 'prova' && LEVELS.some((l) => l.kind === kind);
+
+export function levelFor(stats: Pick<Stats, 'overall' | 'rated'> | undefined): Level {
+  if (!stats || stats.overall === null || isProvisional(stats)) return 'prova';
   const o = roundOverall(stats.overall);
-  return SURFACES.find((s) => o >= s.from)!.kind;
+  return LEVELS.find((s) => o >= s.from)!.kind;
 }
 
-/** Quanto manca al terreno successivo, o null se sei gia' allo stadio (o in prova). */
-export function nextSurface(overall: number): { kind: Surface; from: number } | null {
+/** La maglia successiva, o null se hai gia' l'ultima. */
+export function nextLevel(overall: number): { kind: Level; from: number } | null {
   const o = roundOverall(overall);
-  return [...SURFACES].reverse().find((s) => s.from > o) ?? null;
+  return [...LEVELS].reverse().find((s) => s.from > o) ?? null;
 }
 
 // ---------------------------------------------------------------- traguardi
@@ -140,7 +143,7 @@ export interface ActiveCard {
   reason: string;
 }
 
-/** Ordine di precedenza: premio di stagione, MVP, traguardo, capolista, terreno. */
+/** Ordine di precedenza: premio di stagione, MVP, traguardo, capolista, livello. */
 export function activeCard(c: CardContext): ActiveCard {
   if (c.career && c.lastSeasonAwards.length && c.seasonRated === 0) {
     const best = AWARD_ORDER.find((k) => c.lastSeasonAwards.includes(k))!;
@@ -149,8 +152,8 @@ export function activeCard(c: CardContext): ActiveCard {
   if (c.isLastMvp) return { kind: 'mvp', reason: 'MVP dell\'ultima' };
   if (c.milestone) return { kind: 'traguardo', reason: `${c.milestone.value} ${MILESTONE_LABEL[c.milestone.kind]}` };
   if (c.isLeader) return { kind: 'capolista', reason: 'Primo per media voto' };
-  const kind = surfaceFor(c.career);
-  const reason = kind === 'lavagna' ? (c.career?.rated ? 'Overall provvisorio' : 'Mai votato') : CARD_NAME[kind];
+  const kind = levelFor(c.career);
+  const reason = kind === 'prova' ? (c.career?.rated ? 'Overall provvisorio' : 'Mai votato') : CARD_NAME[kind];
   return { kind, reason };
 }
 

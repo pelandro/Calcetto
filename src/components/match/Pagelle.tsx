@@ -4,10 +4,11 @@ import type { Match, Rating, RosterEntry } from '@/domain/types';
 import { count, fmtAvg, fmtFixed, fmtSigned } from '@/lib/format';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
-import { font, useTheme, voteColor } from '@/theme';
+import { useTheme, voteColor } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { Icon } from '@/ui/icons';
 import { Group } from '@/ui/List';
+import { Num } from '@/ui/Num';
 import { Text } from '@/ui/Text';
 import { You } from '@/ui/You';
 import { TeamDot } from './Score';
@@ -38,7 +39,7 @@ export function Pagelle({ match, ratings, roster }: { match: Match; ratings: Rat
             onPress={() => router.push(`/player/${r.member_id}`)}
             android_ripple={{ color: c.chalk }}
             style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.raised }]}>
-            <Text v="label" tabular tone="faint" center style={{ width: 24 }}>{r.rank ?? '–'}</Text>
+            <Num size={21} center color={c.faint} style={{ width: 24 }}>{r.rank ?? '–'}</Num>
             <Avatar member={member(r.member_id)} size={narrow ? 34 : 42} ring={r.is_mvp ? c.accent : undefined} />
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -52,7 +53,7 @@ export function Pagelle({ match, ratings, roster }: { match: Match; ratings: Rat
               </Text>
             </View>
             {r.rating !== null ? (
-              <Text tabular style={{ fontFamily: font.display, fontSize: 24, lineHeight: 30, letterSpacing: -0.5, color: voteColor(r.rating, c) }}>{r.rating === 10 ? '10' : fmtFixed(r.rating)}</Text>
+              <Num size={30} color={voteColor(r.rating, c)}>{r.rating === 10 ? '10' : fmtFixed(r.rating)}</Num>
             ) : (
               <Text v="small" tone="dim">s.v.</Text>
             )}

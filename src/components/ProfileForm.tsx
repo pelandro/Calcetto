@@ -72,7 +72,7 @@ export function ProfileForm({ profile, stats, card, submitLabel, onSaved, header
         <PlayerCard
           width={Math.min(width * 0.58, 240)}
           stats={stats}
-          card={card ?? { kind: 'lavagna', reason: 'Mai votato' }}
+          card={card ?? { kind: 'prova', reason: 'Mai votato' }}
           player={{ name: nickname.trim() || fullName.trim() || 'Tu', role: role ?? 'JOL', number: jersey, avatarPath: photo ? null : profile.avatar_path, avatarUrl: shownUrl }}
         />
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>

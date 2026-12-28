@@ -1,7 +1,7 @@
 /**
  * Ognissanti FC, design system.
- * Superfici chiare e ariose, angoli ampi, numeri grandi e leggeri. Il blu del sintetico guida azioni e dati,
- * il lime dei fratini segna gli stati. Il carattere da maglia vive solo sulle carte.
+ * Superfici chiare e ariose, angoli ampi. Il blu del sintetico guida azioni e dati, il lime dei fratini segna gli stati.
+ * I numeri che contano hanno il carattere delle maglie, dappertutto; il resto e' Figtree.
  */
 const dark = {
   bg: '#0C0E11',
@@ -83,18 +83,18 @@ export function faceColors(seed: string, isDark: boolean): readonly [string, str
 }
 
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 20, xxl: 28, xxxl: 40 } as const;
-/** Pillole per le azioni, angoli ampi per le superfici. Solo le carte hanno gli angoli a lunetta. */
+/** Pillole per le azioni, angoli ampi per le superfici. */
 export const radius = { control: 16, surface: 26, pill: 999 } as const;
 
 export const font = {
-  /** numeri e titoli dell'interfaccia */
+  /** titoli dell'interfaccia */
   display: 'Figtree500',
   regular: 'Figtree400',
   medium: 'Figtree500',
   semibold: 'Figtree600',
-  /** solo sulle carte, come i numeri stampati sulle maglie */
-  jersey: 'BigShoulders800',
-  jerseyBold: 'BigShoulders700',
+  /** i numeri, come quelli stampati sulle maglie: vedi src/ui/Num.tsx */
+  number: 'Saira700',
+  numberBold: 'Saira800',
 } as const;
 
 export const type = {

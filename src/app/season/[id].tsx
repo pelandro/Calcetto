@@ -9,11 +9,12 @@ import type { Award, AwardKind } from '@/domain/types';
 import { count, fmtAvg, joinNames } from '@/lib/format';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
-import { font } from '@/theme';
+import { useTheme } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { Empty, Loading, Skeleton } from '@/ui/feedback';
 import { Group, Row, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
+import { Num } from '@/ui/Num';
 import { Text } from '@/ui/Text';
 
 const AWARD_VALUE: Record<AwardKind, (v: number) => string> = {
@@ -27,6 +28,7 @@ const AWARD_VALUE: Record<AwardKind, (v: number) => string> = {
 };
 
 export default function SeasonScreen() {
+  const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { league } = useCurrentLeague();
   const { seasons, name, member, career, playerOf } = useLeagueData();
@@ -71,7 +73,7 @@ export default function SeasonScreen() {
             return rows.length ? (
               <Section key={key} title={def.label}>
                 <Group>
-                  {rows.map((r) => <Row key={r.stats.member_id} left={<><Text v="label" tone="faint" center style={{ width: 20 }}>{r.position}</Text><Avatar member={member(r.stats.member_id)} size={36} /></>} title={name(r.stats.member_id)} subtitle={def.detail(r.stats)} right={<Text tabular style={{ fontFamily: font.display, fontSize: 23, lineHeight: 30, letterSpacing: -0.4 }}>{def.format(r.value)}</Text>} onPress={() => router.push(`/player/${r.stats.member_id}`)} />)}
+                  {rows.map((r) => <Row key={r.stats.member_id} left={<><Num size={21} center color={c.faint} style={{ width: 20 }}>{r.position}</Num><Avatar member={member(r.stats.member_id)} size={36} /></>} title={name(r.stats.member_id)} subtitle={def.detail(r.stats)} right={<Num size={29}>{def.format(r.value)}</Num>} onPress={() => router.push(`/player/${r.stats.member_id}`)} />)}
                 </Group>
               </Section>
             ) : null;

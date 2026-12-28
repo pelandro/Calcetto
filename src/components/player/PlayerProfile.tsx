@@ -20,6 +20,7 @@ import { Segmented } from '@/ui/controls';
 import { Loading, Skeleton } from '@/ui/feedback';
 import { Icon } from '@/ui/icons';
 import { Group, Row, Section } from '@/ui/List';
+import { Num } from '@/ui/Num';
 import { Text } from '@/ui/Text';
 import { HistoryRow } from './HistoryRow';
 import { StatTable } from './StatTable';
@@ -44,7 +45,7 @@ export function PlayerProfile({ member: m, own }: { member: Member; own?: boolea
     <>
       <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
         <Pressable testID="open-card" accessibilityRole="button" accessibilityHint="Apre la carta a tutto schermo" onPress={() => router.push(`/player/${m.id}/card`)} style={({ pressed }) => pressed && { opacity: 0.8, transform: [{ scale: 0.98 }] }}>
-          <PlayerCard player={playerOf(m)} stats={all} card={cardOf(m.id)} width={Math.min(190, width * 0.45)} />
+          <PlayerCard compact player={playerOf(m)} stats={all} card={cardOf(m.id)} width={Math.min(190, width * 0.45)} />
         </Pressable>
         <View style={{ flex: 1, gap: 10 }}>
           <View>
@@ -104,7 +105,7 @@ function OverallNow({ stats, last, own }: { stats: Stats; last: HistoryEntry | u
   return (
     <Section card gap={16}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
-        <Gauge value={stats.overall}><Text v="hero" tabular allowFontScaling={false}>{roundOverall(stats.overall)}</Text></Gauge>
+        <Gauge value={stats.overall}><Num bold size={60}>{roundOverall(stats.overall)}</Num></Gauge>
         <View style={{ flex: 1, gap: 2 }}>
           <Text v="heading">{provisional ? 'Overall provvisorio' : 'Overall'}</Text>
           <Text v="small" tone="dim">
@@ -116,7 +117,7 @@ function OverallNow({ stats, last, own }: { stats: Stats; last: HistoryEntry | u
         <View style={{ gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
             <Text v="strong">{stats.form.length === 1 ? 'Ultima pagella' : `Ultime ${stats.form.length} pagelle`}</Text>
-            <Text v="heading" tabular>{fmtAvg(stats.form_avg!)}</Text>
+            <Num size={27}>{fmtAvg(stats.form_avg!)}</Num>
           </View>
           <Form values={stats.form} />
         </View>
@@ -192,7 +193,7 @@ function Path({ history, seasons }: { history: HistoryEntry[]; seasons: Season[]
   if (rows.length < 2) return null;
   return (
     <Section title="Stagione per stagione">
-      <Group>{rows.map((r) => <Row key={r.season.id} title={r.season.name} subtitle={r.text} right={<Text v="heading" tabular>{r.end ? roundOverall(r.end) : '–'}</Text>} onPress={() => router.push(`/season/${r.season.id}`)} />)}</Group>
+      <Group>{rows.map((r) => <Row key={r.season.id} title={r.season.name} subtitle={r.text} right={<Num size={29}>{r.end ? roundOverall(r.end) : '–'}</Num>} onPress={() => router.push(`/season/${r.season.id}`)} />)}</Group>
       <Text v="small" tone="dim">A destra l&apos;Overall con cui è finita la stagione.</Text>
     </Section>
   );

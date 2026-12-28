@@ -7,13 +7,14 @@ import { statsQuery } from '@/data/queries';
 import { rank, RANKING_GROUPS, rankingLabel, RANKINGS, type RankedRow, type RankingKey } from '@/domain/rankings';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
-import { font, radius, useTheme } from '@/theme';
+import { radius, useTheme } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { You } from '@/ui/You';
 import { Chips, Segmented } from '@/ui/controls';
 import { Empty, Loading, Skeleton } from '@/ui/feedback';
 import { Group, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
+import { Num } from '@/ui/Num';
 import { Text } from '@/ui/Text';
 
 export default function Rankings() {
@@ -76,7 +77,7 @@ function Leader({ row, label, value, detail }: { row: RankedRow; label: string; 
     <Pressable testID="rank-1" accessibilityRole="button" accessibilityLabel={`Primo: ${m.name}, ${label} ${value}`} onPress={() => router.push(`/player/${id}`)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 20, padding: 18, borderRadius: radius.surface, backgroundColor: c.surface }, pressed && { opacity: 0.8 }]}>
       <PlayerCard compact player={playerOf(m)} stats={career.get(id)} card={cardOf(id)} width={124} />
       <View style={{ flex: 1 }}>
-        <Text v="hero" tabular style={{ fontSize: 64, lineHeight: 72, letterSpacing: -2 }} adjustsFontSizeToFit numberOfLines={1}>{value}</Text>
+        <Num bold size={76} numberOfLines={1} style={{ marginBottom: -26 }}>{value}</Num>
         <Text v="heading" numberOfLines={1}>{m.name}</Text>
         <Text v="small" tone="dim">{detail}</Text>
       </View>
@@ -98,7 +99,7 @@ function Line({ row, value, detail }: { row: RankedRow; value: string; detail: s
       onPress={() => router.push(`/player/${id}`)}
       android_ripple={{ color: c.chalk }}
       style={({ pressed }) => [styles.line, pressed && { backgroundColor: c.raised }]}>
-      <Text v="label" tabular tone={mine ? 'text' : 'faint'} center style={{ width: 26 }}>{row.position ?? '–'}</Text>
+      <Num size={21} center color={mine ? c.text : c.faint} style={{ width: 26 }}>{row.position ?? '–'}</Num>
       <Avatar member={member(id)} size={40} />
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -107,7 +108,7 @@ function Line({ row, value, detail }: { row: RankedRow; value: string; detail: s
         </View>
         <Text v="small" tone="dim" numberOfLines={1}>{detail}</Text>
       </View>
-      <Text tabular style={{ fontFamily: font.display, fontSize: 23, lineHeight: 30, letterSpacing: -0.4 }}>{value}</Text>
+      <Num size={29}>{value}</Num>
     </Pressable>
   );
 }

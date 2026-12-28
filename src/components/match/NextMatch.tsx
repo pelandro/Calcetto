@@ -1,44 +1,60 @@
 import { router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { Attendance } from '@/data/hooks';
 import type { Match } from '@/domain/types';
-import { fmtDate, fmtDay } from '@/lib/format';
-import { useLeagueData } from '@/state/league-data';
-import { AvatarStack } from '@/ui/Avatar';
+import { fmtDay, splitDay } from '@/lib/format';
+import { useNow } from '@/lib/now';
+import { radius, useTheme } from '@/theme';
 import { Icon } from '@/ui/icons';
 import { Text } from '@/ui/Text';
-import { caption, Glass, onPitch, PitchHero } from '../PitchHero';
 import { attendanceLine } from './attendance';
+import { Pitch } from './Pitch';
 import { RsvpButtons } from './Rsvp';
-import { Slots } from './Slots';
 import { When } from './When';
+
+/** La superficie della prossima partita, uguale in Home e nella convocazione: quando, il campo, chi c'e'. */
+export function MatchCard({ match, who, place, children }: { match: Match; who: Attendance; place: ReactNode; children: ReactNode }) {
+  const { c } = useTheme();
+  return (
+    <View style={[styles.card, { backgroundColor: c.surface }]}>
+      <View style={styles.text}><When iso={match.starts_at} />{place}</View>
+      <Pitch match={match} who={who} />
+      <Text v="strong" style={styles.text}>{attendanceLine(who, match.max_players)}</Text>
+      {children}
+    </View>
+  );
+}
+
+/** Lista d'attesa: detta solo a chi ci sta dentro. */
+export const Waiting = ({ who }: { who: Attendance }) =>
+  who.mine?.waitlisted ? <Text v="small" tone="dim" style={styles.text}>Sei in lista d&apos;attesa. Se si libera un posto entri da solo e ti avvisiamo.</Text> : null;
 
 /** La prossima partita: quando, dove, quanti siamo, e la tua risposta. */
 export function NextMatch({ match, who }: { match: Match; who: Attendance }) {
-  const { member } = useLeagueData();
+  const { c } = useTheme();
+  const [, day] = splitDay(match.starts_at, new Date(useNow()));
+  const open = () => router.push(`/match/${match.id}`);
   return (
-    <PitchHero minHeight={420}>
-      <Pressable testID="next-match" accessibilityRole="button" accessibilityLabel={`Apri la partita di ${fmtDay(match.starts_at)}`} onPress={() => router.push(`/match/${match.id}`)} style={({ pressed }) => [styles.top, pressed && { opacity: 0.8 }]}>
-        <View style={{ flex: 1, gap: 6 }}>
-          <When iso={match.starts_at} color={onPitch.text} />
-          <Text v="small" numberOfLines={3} style={caption}>{fmtDate(match.starts_at)}{'\n'}{match.venue}</Text>
-        </View>
-        <View style={styles.open}><Icon name="right" size={22} color="#12151B" /></View>
-      </Pressable>
-      <Glass>
-        <Slots going={who.squad.length} maybe={who.maybe.length} max={match.max_players} onImage />
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 32 }}>
-          <Text v="smallStrong" style={{ flex: 1, color: onPitch.text }}>{attendanceLine(who, match.max_players, true)}</Text>
-          {who.squad.length > 0 && <AvatarStack members={who.squad.map((r) => member(r.member_id))} max={5} size={28} />}
-        </View>
-        <RsvpButtons matchId={match.id} value={who.mine?.response ?? null} onImage />
-        {who.mine?.waitlisted && <Text v="small" style={{ color: onPitch.dim }}>Sei in lista d&apos;attesa. Se si libera un posto entri da solo e ti avvisiamo.</Text>}
-      </Glass>
-    </PitchHero>
+    <Pressable accessible={false} onPress={open} style={({ pressed }) => pressed && { opacity: 0.9 }}>
+      <MatchCard
+        match={match}
+        who={who}
+        place={
+          <Pressable testID="next-match" accessibilityRole="button" accessibilityLabel={`Apri la partita di ${fmtDay(match.starts_at)}`} onPress={open} style={styles.place}>
+            <Text tone="dim" numberOfLines={2} style={{ flex: 1 }}>{day}, {match.venue}</Text>
+            <Icon name="right" size={20} color={c.dim} />
+          </Pressable>
+        }>
+        <RsvpButtons matchId={match.id} value={who.mine?.response ?? null} />
+        <Waiting who={who} />
+      </MatchCard>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', gap: 12, paddingLeft: 10, paddingTop: 8 },
-  open: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  card: { borderRadius: radius.surface + 4, padding: 12, paddingTop: 18, gap: 14 },
+  text: { paddingHorizontal: 8, gap: 2 },
+  place: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
 });

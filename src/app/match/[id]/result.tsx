@@ -2,7 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { TeamDot } from '@/components/match/Score';
+import { TeamDot, TeamShirt } from '@/components/match/Score';
 import { TeamBoard } from '@/components/match/TeamBoard';
 import { api, newId, useAction } from '@/data/actions';
 import { useMatch } from '@/data/hooks';
@@ -23,6 +23,7 @@ import { Loading, Skeleton, useToast } from '@/ui/feedback';
 import { Icon } from '@/ui/icons';
 import { Group, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
+import { Num } from '@/ui/Num';
 import { Text } from '@/ui/Text';
 
 /** Nella bozza c'e' anche l'impronta del risultato da cui si e' partiti, per non riproporre dati superati. */
@@ -198,8 +199,7 @@ function Goals({ draft, set, names, score, setAsking }: { setAsking: (i: number 
   const column = (s: Side) => (
     <View style={{ flex: 1, gap: 8 }}>
       <View style={{ alignItems: 'center' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}><TeamDot side={s} /><Text v="smallStrong" numberOfLines={1}>{names[s]}</Text></View>
-        <Text testID={`score-${s}`} v="hero" tabular style={{ fontSize: 88, lineHeight: 92 }}>{score[s]}</Text>
+        <TeamShirt testID={`score-${s}`} side={s} goals={score[s]} name={names[s]} width={138} />
       </View>
       {idsOf(s).map((id) => {
         const n = draft.goals.filter((g) => g.scorer_id === id && !g.own_goal).length;
@@ -251,7 +251,7 @@ function Goals({ draft, set, names, score, setAsking }: { setAsking: (i: number 
               <TeamDot side={s} />
               <Text v="strong" style={{ flex: 1 }} numberOfLines={1}>{names[s]}</Text>
               <IconButton icon="minus" filled label={`Un gol in meno a ${names[s]}`} disabled={!draft.unknown[s]} onPress={() => unknown(s, -1)} />
-              <Text v="heading" center tabular style={{ minWidth: 32 }}>{draft.unknown[s]}</Text>
+              <Num size={28} center style={{ minWidth: 32 }}>{draft.unknown[s]}</Num>
               <IconButton testID={`unknown-${s}`} icon="plus" filled label={`Un gol in più a ${names[s]}`} onPress={() => unknown(s, 1)} />
             </View>
           ))}

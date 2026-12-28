@@ -18,6 +18,7 @@ import { ToggleRow } from '@/ui/controls';
 import { Empty, Loading, Skeleton, useToast } from '@/ui/feedback';
 import { Group } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
+import { Num } from '@/ui/Num';
 import { Text } from '@/ui/Text';
 
 export default function Teams() {
@@ -102,10 +103,10 @@ function Balance({ candidates, sides }: { candidates: Candidate[]; sides: Record
   const verdict = gap < 0.75 ? 'Squadre pari' : gap < 2 ? 'Leggero vantaggio' : gap < 4 ? 'Una è più forte' : 'Partita sbilanciata';
   return (
     <View accessible accessibilityLabel={`Overall medio ${fmtFixed(a, 1)} contro ${fmtFixed(b, 1)}. ${verdict}`} style={{ gap: 6 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-        <Text v="heading" tabular style={{ flex: 1 }}>{fmtFixed(a, 1)}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Num size={27} style={{ flex: 1 }}>{fmtFixed(a, 1)}</Num>
         <Text v="small" tone={gap < 2 ? 'dim' : 'warm'}>{verdict}</Text>
-        <Text v="heading" tabular style={{ flex: 1, textAlign: 'right' }}>{fmtFixed(b, 1)}</Text>
+        <Num size={27} style={{ flex: 1, textAlign: 'right' }}>{fmtFixed(b, 1)}</Num>
       </View>
       <View style={{ flexDirection: 'row', height: 12, gap: 3 }}>
         <View style={{ flex: share, borderRadius: 4, backgroundColor: c.teamA, borderWidth: 1.5, borderColor: c.chalkStrong }} />

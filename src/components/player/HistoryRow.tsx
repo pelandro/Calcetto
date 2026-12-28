@@ -3,8 +3,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { outcome, OUTCOME_NAME } from '@/domain/explain';
 import type { HistoryEntry } from '@/domain/types';
 import { fmtAvg, fmtFixed, fmtShort } from '@/lib/format';
-import { font, useTheme, voteColor } from '@/theme';
+import { useTheme, voteColor } from '@/theme';
 import { Icon } from '@/ui/icons';
+import { Num } from '@/ui/Num';
 import { Text } from '@/ui/Text';
 
 export function HistoryRow({ h }: { h: HistoryEntry }) {
@@ -25,14 +26,14 @@ export function HistoryRow({ h }: { h: HistoryEntry }) {
       </View>
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-          <Text v="strong" tabular>{own}-{theirs}</Text>
+          <Num size={22}>{own}–{theirs}</Num>
           <Text v="small" tone="dim">{fmtShort(h.starts_at)}</Text>
           {h.is_mvp && <Icon name="crown" size={15} color={c.good} />}
         </View>
         <Text v="small" tone="dim" numberOfLines={1}>{did}</Text>
       </View>
       {h.rating !== null ? (
-        <Text tabular style={{ fontFamily: font.display, fontSize: 24, lineHeight: 30, letterSpacing: -0.5, color: voteColor(h.rating, c) }}>{h.rating === 10 ? '10' : fmtFixed(h.rating)}</Text>
+        <Num size={30} color={voteColor(h.rating, c)}>{h.rating === 10 ? '10' : fmtFixed(h.rating)}</Num>
       ) : (
         <Text v="small" tone="dim">{h.status === 'voting' ? 'Si vota' : 's.v.'}</Text>
       )}

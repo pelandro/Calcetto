@@ -16,6 +16,7 @@ import { useCurrentLeague } from '@/state/session';
 import { useTheme, voteColor } from '@/theme';
 import { Button, IconButton } from '@/ui/Button';
 import { Loading, Skeleton } from '@/ui/feedback';
+import { Num } from '@/ui/Num';
 import { Text } from '@/ui/Text';
 
 /** Il momento del terzo tempo: la carta si gira e l'Overall si muove davanti ai tuoi occhi. */
@@ -83,7 +84,7 @@ export default function Reveal() {
 function Fact({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
     <View accessible style={{ alignItems: 'center' }}>
-      <Text v="hero" tabular style={color ? { color } : undefined}>{value}</Text>
+      <Num bold size={54} color={color}>{value}</Num>
       <Text v="small" tone="dim">{label}</Text>
     </View>
   );

@@ -4,13 +4,13 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { font } from '@/theme';
 import { useToast } from '@/ui/feedback';
-import { onPitch, PitchImage } from '../PitchHero';
+import { onPitch, PitchImage } from '../PitchImage';
 
 const W = 360;
 const H = 450;
 
 /**
- * Immagine da mandare nel gruppo: 1080x1350, sempre sul sintetico qualunque sia il tema.
+ * Immagine da mandare nel gruppo: 1080x1350, sempre sullo stesso sfondo qualunque sia il tema.
  * Sta montata fuori schermo cosi' foto e caratteri sono gia' caricati quando si preme Condividi.
  */
 export function useShareImage(content: ReactNode, caption: string) {
