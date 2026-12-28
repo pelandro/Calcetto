@@ -7,8 +7,10 @@ import { LiveCard } from '@/components/card/LiveCard';
 import { PlayerCard } from '@/components/card/PlayerCard';
 import { useShareImage } from '@/components/card/ShareCard';
 import { useMatch } from '@/data/hooks';
-import { roundOverall } from '@/domain/cards';
-import { explainOverall } from '@/domain/explain';
+import { PigFlag } from '@/components/player/PigFlag';
+import { XpBar, XpLines } from '@/components/player/XpBar';
+import { worstOf } from '@/domain/cards';
+import { fmtXp, shownOverall, START_OVERALL } from '@/domain/xp';
 import { count, fmtAvg, fmtShort } from '@/lib/format';
 import { success, tick } from '@/lib/haptics';
 import { useLeagueData } from '@/state/league-data';
@@ -31,8 +33,8 @@ export default function Reveal() {
   const { width, height } = useWindowDimensions();
 
   const mine = data?.ratings.find((r) => r.member_id === me.id);
-  const before = mine?.overall_before ?? null;
-  const after = mine?.overall_after ?? null;
+  const before = mine?.overall_before ?? START_OVERALL;
+  const after = mine?.overall_after ?? before;
   const { value: shown, done: settled } = useCountUp(before, data ? after : undefined);
   const m = member(me.id);
   // la carta di oggi puo' essere gia' cambiata: qui si mostra quella con l'Overall di questa partita
@@ -66,11 +68,18 @@ export default function Reveal() {
                 <Fact label="Posizione" value={mine.rank ? `${mine.rank}°` : '–'} />
                 <Fact label="Voti ricevuti" value={String(mine.votes_count)} />
               </View>
-              <View style={{ gap: 6 }}>
-                {mine.is_mvp && <Text v="heading" center tone="good">MVP della partita</Text>}
-                <Text center>{explainOverall(mine.rating, before, after)}</Text>
-                {mine.rating === null && <Text v="small" tone="dim" center>Servono almeno {count(league.min_ballots, 'scheda', 'schede')} per avere una media.</Text>}
-              </View>
+              {mine.is_mvp && <Text v="heading" center tone="good">MVP della partita</Text>}
+              {worstOf(data.ratings).has(me.id) && (
+                <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 }}><PigFlag size={20} /><Text v="heading">Porcobaleno della partita</Text></View>
+              )}
+              {mine.rating === null && <Text center>Troppi pochi voti: niente XP, l&apos;Overall resta com&apos;è. Servono almeno {count(league.min_ballots, 'scheda', 'schede')}.</Text>}
+              {mine.rating !== null && mine.xp && (
+                <View testID="xp" style={{ gap: 14 }}>
+                  <Text v="heading" center tone={mine.xp.total < 0 ? 'warm' : 'good'}>{fmtXp(mine.xp.total)}</Text>
+                  <XpBar overall={after} from={before} style={m?.card_style} />
+                  <XpLines xp={mine.xp} rating={mine.rating} before={before} />
+                </View>
+              )}
               <Button testID="all-ratings" title="Vedi tutte le pagelle" onPress={all} />
             </Animated.View>
           )}
@@ -91,15 +100,14 @@ function Fact({ label, value, color }: { label: string; value: string; color?: s
 }
 
 /** Dal vecchio Overall al nuovo, un punto alla volta, dopo che la carta si e' girata. */
-function useCountUp(from: number | null, to: number | null | undefined): { value: number | null; done: boolean } {
+function useCountUp(from: number, to: number | undefined): { value: number; done: boolean } {
   const still = useReducedMotion();
-  const start = from === null ? null : roundOverall(from);
-  const target = to === undefined || to === null ? null : roundOverall(to);
-  const ready = to !== undefined;
-  const [state, setState] = useState<{ value: number | null; done: boolean } | null>(null);
+  const start = shownOverall(from);
+  const target = to === undefined ? null : shownOverall(to);
+  const [state, setState] = useState<{ value: number; done: boolean } | null>(null);
   useEffect(() => {
-    if (!ready) return;
-    if (still || target === null || start === null || start === target) {
+    if (target === null) return;
+    if (still || start === target) {
       const t = setTimeout(() => setState({ value: target, done: true }), still ? 0 : 1100);
       return () => clearTimeout(t);
     }
@@ -113,6 +121,6 @@ function useCountUp(from: number | null, to: number | null | undefined): { value
       } else if (target > start) success();
     }, 1300);
     return () => clearTimeout(timer);
-  }, [ready, start, target, still]);
+  }, [start, target, still]);
   return state ?? { value: start, done: false };
 }

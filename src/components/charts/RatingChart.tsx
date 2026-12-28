@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import type { HistoryEntry } from '@/domain/types';
+import { shownOverall } from '@/domain/xp';
 import { fmtAvg, fmtShort } from '@/lib/format';
 import { useTheme } from '@/theme';
 import { Text } from '@/ui/Text';
@@ -44,7 +45,7 @@ export function RatingChart({ history, onOpen }: { history: HistoryEntry[]; onOp
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <View style={{ width: 14, height: 3, borderRadius: 2, backgroundColor: c.accentInk }} />
-          <Text v="small" tone="dim">Overall <Text v="smallStrong">{Math.round(selected.overall_after!)}</Text></Text>
+          <Text v="small" tone="dim">Overall <Text v="smallStrong">{shownOverall(selected.overall_after!)}</Text></Text>
         </View>
       </Pressable>
       <View

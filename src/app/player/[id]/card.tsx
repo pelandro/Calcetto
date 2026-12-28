@@ -38,7 +38,7 @@ export default function CardScreen() {
       {id === me.id && <Button testID="edit-card" kind="secondary" icon="edit" title="Modifica la carta" onPress={() => router.push('/settings/profile')} />}
       {guide ? (
         <Section title="Le altre carte">
-          <Text tone="dim">{m.card_style === 'club' ? 'Le foglie d\'oro crescono con l\'Overall, e i portieri hanno la maglia nera.' : 'Il disegno della maglia cresce con l\'Overall.'} Le ultime quattro si vincono e durano finché regge il motivo.</Text>
+          <Text tone="dim">{m.card_style === 'club' ? 'Le foglie d\'oro crescono con l\'Overall, e i portieri hanno la maglia nera.' : 'Il disegno della maglia cresce con l\'Overall.'} Le ultime si prendono sul campo e durano finché regge il motivo.</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 16 }}>
             {ALL.map((kind) => (
               <View key={kind} style={{ width: 150, gap: 8 }}>

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { CardPlayer } from '@/components/card/PlayerCard';
 import { matchesQuery, matchQuery, membersQuery, seasonsQuery, statsQuery, useArchivedAwards, useAvatarUrls } from '@/data/queries';
-import { activeCard, awardsOf, milestoneJustReached, type ActiveCard } from '@/domain/cards';
+import { activeCard, awardsOf, milestoneJustReached, worstOf, type ActiveCard } from '@/domain/cards';
 import type { SkillsOf } from '@/domain/lineup';
 import { ageOn } from '@/domain/person';
 import { rank, RANKINGS } from '@/domain/rankings';
@@ -67,6 +67,7 @@ export function LeagueDataProvider({ children }: { children: ReactNode }) {
       rank(current.data ?? [], averageRanking, minMatches).filter((r) => r.position === 1).map((r) => r.stats.member_id),
     );
     const mvps = new Set((last?.ratings ?? []).filter((r) => r.is_mvp).map((r) => r.member_id));
+    const worst = worstOf(last?.ratings ?? []);
     const lastPlayed = new Set((last?.roster ?? []).filter((r) => r.played).map((r) => r.member_id));
     const lastAwards = archive[0]?.awards ?? [];
 
@@ -85,6 +86,7 @@ export function LeagueDataProvider({ children }: { children: ReactNode }) {
         career: s,
         seasonRated: currentMap.get(memberId)?.rated ?? 0,
         isLastMvp: mvps.has(memberId),
+        isLastWorst: worst.has(memberId),
         isLeader: leaders.has(memberId),
         milestone,
         lastSeasonAwards: awardsOf(lastAwards, memberId),

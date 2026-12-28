@@ -4,8 +4,8 @@
 
 | Verifica | Esito |
 | --- | --- |
-| Regole e permessi sul database vero (`npm run test:db`) | 86 su 86 |
-| Calcoli dell'app e scelta delle prove (`npm test`) | 54 su 54 |
+| Regole e permessi sul database vero (`npm run test:db`) | 87 su 87 |
+| Calcoli dell'app e scelta delle prove (`npm test`) | 55 su 55 |
 | Giro completo con l'interfaccia (`npm run test:e2e`) | 28 passaggi su 28 |
 | TypeScript, lint, `expo-doctor` | Nessun errore, 20 controlli su 20 |
 | Pacchetti JavaScript iOS e Android | Generati |

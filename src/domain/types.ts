@@ -127,6 +127,9 @@ export interface Goal {
   own_goal: boolean;
 }
 
+/** Gli XP di una partita, voce per voce: la somma e' sempre `total`. */
+export type Xp = Record<'vote' | 'played' | 'goals' | 'assists' | 'defense' | 'mvp' | 'debut' | 'limit' | 'total', number>;
+
 export interface Rating {
   match_id: string;
   member_id: string;
@@ -136,6 +139,8 @@ export interface Rating {
   is_mvp: boolean;
   overall_before: number | null;
   overall_after: number | null;
+  /** null se la partita non e' stata votata abbastanza; assente nei dati salvati da una versione precedente */
+  xp?: Xp | null;
 }
 
 export interface Vote {
@@ -203,6 +208,8 @@ export interface HistoryEntry {
   is_mvp: boolean;
   overall_before: number | null;
   overall_after: number | null;
+  /** null se la partita non e' stata votata abbastanza; assente nei dati salvati da una versione precedente */
+  xp?: Xp | null;
 }
 
 export interface Award {

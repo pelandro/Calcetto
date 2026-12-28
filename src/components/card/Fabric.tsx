@@ -1,9 +1,10 @@
 import { memo, useId } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { ClipPath, Defs, G, Image as SvgImage, LinearGradient, Path, Pattern, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, Image as SvgImage, LinearGradient, Path, Pattern, Rect, Stop } from 'react-native-svg';
 import { Foliage, LEAVES_RATIO } from '../club/Foliage';
 import { CARD_H as H, CARD_W as W, CORNER, CUT, PENNANT } from './geometry';
 import type { Kit } from './kits';
+import { RAINBOW } from '@/theme/tokens';
 
 function Print({ kit }: { kit: Kit }) {
   const f = kit.alt;
@@ -15,8 +16,22 @@ function Print({ kit }: { kit: Kit }) {
     case 'checks': return <G>{Array.from({ length: 24 }, (_, i) => <Rect key={i} x={((i % 3) * 2 + (Math.floor(i / 3) % 2)) * 53.4} y={Math.floor(i / 3) * 57} width={53.4} height={57} fill={f} />)}</G>;
     case 'sash': return <Path d={`M0 ${H * 0.94}L${W} ${H * 0.24}V${H * 0.5}L0 ${H * 1.2}Z`} fill={f} />;
     case 'pins': return <G>{Array.from({ length: 11 }, (_, i) => <Rect key={i} x={14 + i * 29} width={2} height={H} fill={f} />)}</G>;
+    case 'pig': return <Pig fill={f} hole={kit.base} />;
   }
 }
+
+/** Il muso di un maiale, grande e tenue dietro ai dati. */
+const Pig = ({ fill, hole }: { fill: string; hole: string }) => (
+  <G>
+    <Path d="M112 330Q92 268 146 292ZM248 330Q268 268 214 292Z" fill={fill} />
+    <Ellipse cx={180} cy={386} rx={92} ry={98} fill={fill} />
+    <Ellipse cx={180} cy={408} rx={42} ry={30} fill={hole} />
+    <Ellipse cx={166} cy={408} rx={7} ry={11} fill={fill} />
+    <Ellipse cx={194} cy={408} rx={7} ry={11} fill={fill} />
+    <Circle cx={146} cy={360} r={8} fill={hole} />
+    <Circle cx={214} cy={360} r={8} fill={hole} />
+  </G>
+);
 
 /** Larghezza delle foglie, da dove partono, e quanta parte resta sotto il bordo della carta, a ogni gradino. */
 const GROWN = [null, { w: 210, x: 150, sunk: 0.3 }, { w: 290, x: 84, sunk: 0.42 }, { w: 370, x: -6, sunk: 0.48 }] as const;
@@ -73,7 +88,9 @@ export const Fabric = memo(function Fabric({ kit, width, photo, compact }: { kit
             </>
           )}
           <Path d={panel} fill={`url(#${id}s)`} />
-          <Path d={`M-4 ${l}L${W + 4} ${r}`} stroke={kit.trim} strokeWidth={compact ? 9 : 7} />
+          {kit.rainbow
+            ? RAINBOW.map((color, i) => <Path key={color} d={`M-4 ${l - (5 - i) * 6}L${W + 4} ${r - (5 - i) * 6}`} stroke={color} strokeWidth={6.5} />)
+            : <Path d={`M-4 ${l}L${W + 4} ${r}`} stroke={kit.trim} strokeWidth={compact ? 9 : 7} />}
           <Path d={pennant} fill={kit.badge} />
           <Path d={`M${x + 7} -4V${h - 4}L${x + w / 2} ${h + tip - 9}L${x + w - 7} ${h - 4}V-4`} fill="none" stroke={kit.badgeInk} strokeOpacity={0.22} strokeWidth={2.5} />
           {/* bianca su bianco o nera su nero, la maglia ha bisogno di un orlo */}

@@ -85,7 +85,7 @@ describe('modificare ed eliminare', () => {
     expect(await getMatch(a, two)).toMatchObject({ duration_min: 75, venue: 'Altro campo', status: 'closed', score_a: 1 });
     const now = await overall();
     expect(now.last_rating).toBe(6);
-    expect(now.overall).toBeLessThan(was.overall);
+    expect(now.overall).not.toBe(was.overall);
     expect(await refused(await edit(admin, two, { p_starts_at: inHours(5) }) as any)).toBe('bad_date');
     expect(await refused(await edit(admin, two, { p_duration: 5 }) as any)).toBe('23514');
     expect(await refused(await edit(b, one) as any)).toBe('not_allowed');
@@ -105,7 +105,7 @@ describe('modificare ed eliminare', () => {
     await ok(b.api.rpc('delete_match', { p_match: wrong }));
     expect(await sql('select 1 from public.votes where match_id = $1 union all select 1 from public.goals where match_id = $1 union all select 1 from public.match_participants where match_id = $1', [wrong])).toEqual([]);
     const st = (await ok<any[]>(a.api.rpc('get_league_stats', { p_league: leagueId }))).find((s) => s.member_id === a.memberId);
-    expect(st).toMatchObject({ played: 1, goals: 0, overall: 60 });
+    expect(st).toMatchObject({ played: 1, goals: 0, last_rating: 6 });
     const [log] = await ok<any[]>(a.api.from('audit_log').select().eq('action', 'match_deleted'));
     expect(log).toMatchObject({ actor_id: b.memberId, match_id: null, details: { score: '3-0', venue: 'Campo Test' } });
     expect(await refused(b.api.rpc('delete_match', { p_match: wrong }))).toBe('not_found');

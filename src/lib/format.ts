@@ -20,11 +20,6 @@ export const fmtTime = (iso: string) => time.format(new Date(iso));
 export const fmtAvg = (v: number) => String(Math.round(v * 100) / 100).replace('.', ',');
 /** Voto o media con decimali fissi, per incolonnare. */
 export const fmtFixed = (v: number, digits = 2) => v.toFixed(digits).replace('.', ',');
-/** Variazione con segno: "+0,4", "−1,2". */
-export const fmtSigned = (v: number) => {
-  const r = Math.round(v * 10) / 10;
-  return `${r > 0 ? '+' : r < 0 ? '−' : ''}${String(Math.abs(r)).replace('.', ',')}`;
-};
 
 export function daysUntil(iso: string, now = new Date()): number {
   const a = new Date(iso);

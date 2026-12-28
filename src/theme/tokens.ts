@@ -77,6 +77,9 @@ export const club = {
   rival: '#59616D',
 } as const;
 
+/** Le sei strisce del Porcobaleno: bandierina e carta di chi ha preso il voto piu' basso. */
+export const RAINBOW = ['#E5484D', '#F5903D', '#F5CE3E', '#4CB782', '#4A84F0', '#9A63D8'] as const;
+
 /** Fondo e lettera di chi non ha una foto: ognuno ha sempre lo stesso colore, cosi' in un elenco si riconosce. */
 const faces = {
   light: [['#D9E3FF', '#1B3A9E'], ['#D6F0DE', '#0F5A34'], ['#FFE3D3', '#8A3108'], ['#EADFFB', '#55309A'], ['#FFF0BF', '#6A4C00'], ['#FBDCE7', '#8E1F4C'], ['#D3EEF2', '#0E5563'], ['#E6E9D3', '#47520F']],

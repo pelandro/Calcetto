@@ -10,9 +10,11 @@ import { NextMatch } from '@/components/match/NextMatch';
 import { ShirtScore } from '@/components/match/Score';
 import { isOver, useMatch, useUpcomingAttendance } from '@/data/hooks';
 import { inboxQuery, openBallotsQuery } from '@/data/queries';
-import { cardName, isProvisional, MILESTONE_LABEL, nextLevel, nextMilestone, PROVISIONAL_BELOW, roundOverall } from '@/domain/cards';
+import { XpBar } from '@/components/player/XpBar';
+import { PROVISIONAL_BELOW } from '@/domain/cards';
+import { fmtXp, overallOf, XP_PER_POINT } from '@/domain/xp';
 import type { CardStyle, Stats } from '@/domain/types';
-import { count, fmtAvg, fmtDay, fmtSigned, formatCode, joinNames, timeLeft } from '@/lib/format';
+import { count, fmtAvg, fmtDay, formatCode, joinNames, timeLeft } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { useLeagueData } from '@/state/league-data';
 import { shareInvite } from '@/state/invite';
@@ -223,24 +225,16 @@ function MyCard() {
   );
 }
 
-/** Un solo obiettivo alla volta, il piu' vicino. */
+/** Cosa ha dato l'ultima partita e quanto manca al prossimo punto. */
 function NextGoal({ stats, style }: { stats: Stats | undefined; style?: CardStyle }) {
-  if (!stats || isProvisional(stats)) {
-    const missing = PROVISIONAL_BELOW - (stats?.rated ?? 0);
-    return <Text>{stats?.rated ? <>Ancora <Text v="strong">{count(missing, 'partita votata', 'partite votate')}</Text> e l&apos;Overall diventa definitivo.</> : 'Gioca e fatti votare: il tuo Overall nasce dalle pagelle degli amici.'}</Text>;
-  }
-  const level = nextLevel(stats.overall!);
-  const m = nextMilestone(stats);
+  if (!stats?.rated) return <Text>Si parte da 60: gioca e fatti votare per salire.</Text>;
+  const gained = Math.round((stats.overall_delta ?? 0) * XP_PER_POINT);
+  const left = PROVISIONAL_BELOW - stats.rated;
   return (
     <View style={{ gap: 10 }}>
-      {stats.overall_delta !== null && Math.abs(stats.overall_delta) >= 0.05 && (
-        <Text>Overall <Text v="strong" tone={stats.overall_delta > 0 ? 'good' : 'warm'}>{fmtSigned(stats.overall_delta)}</Text> con l&apos;ultima.</Text>
-      )}
-      {level && level.from - roundOverall(stats.overall!) <= 3 ? (
-        <Text>{level.from - roundOverall(stats.overall!) === 1 ? 'Manca' : 'Mancano'} <Text v="strong">{count(level.from - roundOverall(stats.overall!), 'punto', 'punti')}</Text> alla maglia {cardName(level.kind, style).toLowerCase()}.</Text>
-      ) : m ? (
-        <Text>{m.missing === 1 ? 'Manca' : 'Mancano'} <Text v="strong">{m.missing}</Text> per arrivare a {m.value} {MILESTONE_LABEL[m.kind]}.</Text>
-      ) : null}
+      <Text><Text v="strong" tone={gained < 0 ? 'warm' : 'good'}>{fmtXp(gained)}</Text> con l&apos;ultima.</Text>
+      <XpBar overall={overallOf(stats)} style={style} />
+      {left > 0 && <Text v="small" tone="dim">{left === 1 ? 'La prossima vale' : `Le prossime ${left} valgono`} doppio.</Text>}
     </View>
   );
 }

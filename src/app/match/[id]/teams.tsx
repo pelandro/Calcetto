@@ -95,7 +95,7 @@ function Editor({ d }: { d: MatchDetail }) {
 function Balance({ candidates, sides }: { candidates: Candidate[]; sides: Record<string, Side> }) {
   const a = strength(candidates.filter((x) => sides[x.id] === 'A'), candidates);
   const b = strength(candidates.filter((x) => sides[x.id] === 'B'), candidates);
-  if (a === null || b === null) return <Text v="small" tone="dim">Nessuno ha ancora un Overall: «Equilibra» distribuisce i ruoli.</Text>;
+  if (a === null || b === null) return <Text v="small" tone="dim">Nessuno ha ancora ricevuto voti: «Equilibra» distribuisce i ruoli.</Text>;
   const gap = Math.abs(a - b);
   // 6 punti di scarto medio sono gia' una partita a senso unico
   const share = 0.5 + Math.max(-0.45, Math.min(0.45, (a - b) / 12));

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { activeCard, awardList, cardName, milestoneJustReached, nextMilestone, nextLevel, levelFor, type CardContext } from '@/domain/cards';
+import { activeCard, worstOf, awardList, cardName, milestoneJustReached, nextMilestone, nextLevel, levelFor, type CardContext } from '@/domain/cards';
 import { kitFor } from '@/components/card/kits';
 import { keysFor } from '@/data/keys';
-import { explainOverall, headToHead, outcome } from '@/domain/explain';
+import { headToHead, outcome } from '@/domain/explain';
+import { fmtXp, overallOf, progressOf, shownOverall, toOverall, xpLines } from '@/domain/xp';
 import { rebase, sameFields } from '@/domain/form';
 import { callMessage, debtsMessage, scorersOf, voteMessage } from '@/domain/messages';
 import { canEditMember, canSeeVotes, permissionsOf, visibilityOf } from '@/domain/permissions';
@@ -15,7 +16,7 @@ import { balancedSplit, randomSplit, strength, type Candidate } from '@/domain/t
 import type { Goal, HistoryEntry, Match, Partnership, Role, RosterEntry, Side, Stats, TeamBest } from '@/domain/types';
 import { venuesOf } from '@/domain/venues';
 import { groupVotes, isValidVote, voteAt, VOTE_SCALE } from '@/domain/votes';
-import { fmtAvg, fmtSigned, formatCode, relativeDay, seasonNameFor, timeLeft } from '@/lib/format';
+import { fmtAvg, formatCode, relativeDay, seasonNameFor, timeLeft } from '@/lib/format';
 import { fmtEuro, parseEuro } from '@/lib/money';
 import { faceColors, palettes, voteColor } from '@/theme/tokens';
 
@@ -80,23 +81,30 @@ describe('squadre', () => {
 });
 
 describe('carte', () => {
-  const ctx = (o: Partial<CardContext>): CardContext => ({ career: stats({}), seasonRated: 5, isLastMvp: false, isLeader: false, milestone: null, lastSeasonAwards: [], ...o });
+  const ctx = (o: Partial<CardContext>): CardContext => ({ career: stats({}), seasonRated: 5, isLastMvp: false, isLastWorst: false, isLeader: false, milestone: null, lastSeasonAwards: [], ...o });
   it('il terreno segue l\'Overall mostrato, provvisorio sotto le 5 partite', () => {
     const s = (overall: number | null, rated = 9) => levelFor({ overall, rated });
-    expect([s(59.4), s(59.5), s(64.4), s(64.5), s(70.6), s(76.5)]).toEqual(['unita', 'fascia', 'fascia', 'cerchi', 'righe', 'scacchi']);
+    expect([s(63.98), s(64), s(69.98), s(70), s(76), s(82)]).toEqual(['unita', 'fascia', 'fascia', 'cerchi', 'righe', 'scacchi']);
     expect(s(90, 4)).toBe('prova');
     expect(levelFor(undefined)).toBe('prova');
-    expect(nextLevel(63)).toEqual({ kind: 'cerchi', from: 65 });
-    expect(nextLevel(80)).toBeNull();
+    expect(nextLevel(69.9)).toEqual({ kind: 'cerchi', from: 70 });
+    expect(nextLevel(82)).toBeNull();
   });
   it('rispetta la precedenza fra carte speciali', () => {
     const all = { isLastMvp: true, isLeader: true, milestone: { kind: 'goals', value: 50 } as const };
     expect(activeCard(ctx({ ...all, seasonRated: 0, lastSeasonAwards: ['most_present', 'top_scorer'] }))).toEqual({ kind: 'stagione', reason: 'Capocannoniere' });
     expect(activeCard(ctx({ ...all, lastSeasonAwards: ['top_scorer'] })).kind).toBe('mvp');
+    expect(activeCard(ctx({ ...all, isLastMvp: false, isLastWorst: true })).kind).toBe('porcobaleno');
     expect(activeCard(ctx({ ...all, isLastMvp: false }))).toEqual({ kind: 'traguardo', reason: '50 gol' });
     expect(activeCard(ctx({ isLeader: true })).kind).toBe('capolista');
     expect(activeCard(ctx({})).kind).toBe('cerchi');
     expect(activeCard(ctx({ career: undefined })).reason).toBe('Mai votato');
+  });
+  it('il voto piu\' basso: pari merito compreso, nessuno se sono tutti uguali o senza voto', () => {
+    const r = (...v: (number | null)[]) => [...worstOf(v.map((rating, i) => ({ member_id: `p${i}`, rating })))];
+    expect(r(7, 5.5, null, 6)).toEqual(['p1']);
+    expect(r(7, 5, 5)).toEqual(['p1', 'p2']);
+    expect([r(6, 6), r(6), r(null, null), r()]).toEqual([[], [], [], []]);
   });
   it('riconosce il traguardo solo nella partita in cui si supera', () => {
     const t = (played: number, goals: number) => ({ played, goals, assists: 0, mvps: 0 });
@@ -198,11 +206,15 @@ describe('inserimento risultato', () => {
 });
 
 describe('spiegazioni e formati', () => {
-  it('racconta il cambio di Overall', () => {
-    expect(explainOverall(7.4, 69, 70.2)).toBe('7,4 è sopra il tuo livello di 6,9: l\'Overall sale di 1,2.');
-    expect(explainOverall(6, 70, 69.4)).toBe('6 è sotto il tuo livello di 7: l\'Overall scende di 0,6.');
-    expect(explainOverall(7, null, 70)).toContain('parte da 70');
-    expect(explainOverall(null, 70, 70)).toContain('non conta');
+  it('gli XP: barra, prossimo punto e voci che hanno contato', () => {
+    expect([overallOf(undefined), shownOverall(72.98), shownOverall(73)]).toEqual([60, 72, 73]);
+    expect(progressOf(72.64)).toEqual({ have: 32, missing: 18, next: 73 });
+    expect(progressOf(60)).toEqual({ have: 0, missing: 50, next: 61 });
+    expect(progressOf(99).missing).toBeNull();
+    expect([toOverall(73), toOverall(80), toOverall(90)]).toEqual(['al 73', 'all\'80', 'al 90']);
+    expect([fmtXp(41), fmtXp(-20), fmtXp(0)]).toEqual(['+41 XP', '−20 XP', '0 XP']);
+    const xp = { vote: 0, played: 12, goals: 13, assists: 0, defense: 0, mvp: 0, debut: 0, limit: 0, total: 25 };
+    expect(xpLines(xp, 7.2, 72).map((l) => [l.label, l.value])).toEqual([['Voto 7,2 (livello 7,2)', 0], ['Partita giocata', 12], ['Gol', 13]]);
   });
   it('bilancio fra due giocatori', () => {
     const h = (id: string, team: 'A' | 'B', a: number, b: number, rating: number | null) => ({ match_id: id, team, score_a: a, score_b: b, rating }) as HistoryEntry;
@@ -211,7 +223,7 @@ describe('spiegazioni e formati', () => {
     expect(r).toEqual({ together: { V: 1, N: 0, P: 0 }, against: { V: 0, N: 0, P: 1 }, betterA: 1, betterB: 1 });
   });
   it('formatta in italiano', () => {
-    expect([fmtAvg(7.25), fmtAvg(7), fmtSigned(0.42), fmtSigned(-1.25), fmtSigned(0.01), formatCode('ABCD2345')]).toEqual(['7,25', '7', '+0,4', '−1,2', '0', 'ABCD-2345']);
+    expect([fmtAvg(7.25), fmtAvg(7), formatCode('ABCD2345')]).toEqual(['7,25', '7', 'ABCD-2345']);
     const now = new Date(2027, 0, 5, 12);
     expect(relativeDay(new Date(2027, 0, 6, 1).toISOString(), now)).toBe('Domani');
     expect(relativeDay(new Date(2027, 0, 7, 20).toISOString(), now)).toBe('Giovedì');

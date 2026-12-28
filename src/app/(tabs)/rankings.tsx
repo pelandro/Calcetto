@@ -46,7 +46,7 @@ export default function Rankings() {
         )}
         <Segmented value={def.group} onChange={(g) => setKey(RANKINGS.find((r) => r.group === g)!.key)} options={RANKING_GROUPS} />
         <Chips value={key} onChange={setKey} options={RANKINGS.filter((r) => r.group === def.group).map((r) => ({ value: r.key, label: rankingLabel(r, scope === 'career') }))} />
-        {key === 'overall' && scope !== 'career' && <Text v="small" tone="dim">Conta solo le partite di questa stagione: può essere diverso dall&apos;Overall sulla carta.</Text>}
+        {key === 'overall' && scope !== 'career' && <Text v="small" tone="dim">A ogni stagione si riparte tutti da 60: può essere diverso dall&apos;Overall sulla carta.</Text>}
       </View>
       {!data ? (
         <Loading of={[...essential, stats]}><Skeleton height={220} /><Skeleton height={300} /></Loading>

@@ -223,7 +223,7 @@ describe('ospiti gia\' iscritti', () => {
     await ok(admin.api.rpc('respond_to_match', { p_match: next, p_response: 'going', p_member: guest }));
     const code = await ok<string>(admin.api.rpc('create_guest_claim', { p_member: guest }));
     await ok(franco.api.rpc('join_league', { p_code: code }));
-    expect(await statsOf(franco, leagueId)).toMatchObject({ played: 1, goals: 1, wins: 1, avg_rating: 8, overall: 80, mvps: 1 });
+    expect(await statsOf(franco, leagueId)).toMatchObject({ played: 1, goals: 1, wins: 1, avg_rating: 8, mvps: 1 });
     expect(await sql('select 1 from public.league_members where id = $1', [guest])).toEqual([]);
     expect((await roster(admin, id)).map((r) => r.member_id)).toContain(franco.memberId);
     // la risposta data di persona vale piu' di quella segnata per l'ospite
@@ -308,14 +308,21 @@ describe('date, stagioni, servizio', () => {
     await sql('delete from cron.job_run_details where runid < 0');
   });
 
-  it('l\'Overall resta quello della formula anche dopo molte partite', async () => {
-    const { admin, players, leagueId } = await makeLeague(4);
+  it('ricalcolare gli XP da capo non cambia niente, e la nuova stagione riparte da 60 senza toccare la carriera', async () => {
+    const { admin, players, leagueId, seasonId } = await makeLeague(4);
     const votes = [7, 5.5, 9, 6, 8.5, 6.5];
     for (const [i, v] of votes.entries()) await playMatch(admin, leagueId, players.slice(0, 2), players.slice(2), [1, 0], () => v, [], 200 - i * 24);
-    const decay = 0.5 ** (1 / 12);
-    let s = 0, w = 0;
-    for (const v of votes) { s = s * decay + v; w = w * decay + 1; }
-    const [mine] = await ok<any[]>(admin.api.rpc('get_league_stats', { p_league: leagueId }));
-    expect(mine.overall).toBeCloseTo((s / w) * 10, 1);
+    const read = () => sql('select r.match_id, r.member_id, r.overall_after, r.season_overall_after, r.xp from public.match_ratings r join public.matches m on m.id = r.match_id where m.league_id = $1 order by m.starts_at, r.member_id', [leagueId]);
+    const was = await read();
+    await sql('select private.recompute_overalls($1)', [leagueId]);
+    expect(await read()).toEqual(was);
+    expect(was.every((r) => r.overall_after === r.season_overall_after)).toBe(true);
+    await ok(admin.api.rpc('close_season', { p_season: seasonId, p_new_name: 'Dopo' }));
+    await playMatch(admin, leagueId, players.slice(0, 2), players.slice(2), [1, 0], () => 7, [], 2);
+    const last = (await read()).slice(-4);
+    for (const r of last) {
+      expect(Number(r.season_overall_after)).toBeGreaterThan(60);
+      expect(Number(r.season_overall_after)).toBeLessThan(Number(r.overall_after));
+    }
   });
 });

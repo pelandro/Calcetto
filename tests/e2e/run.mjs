@@ -319,6 +319,8 @@ await step('Anna vota offline; con l\'ultima scheda le pagelle escono da sole pe
   const r = await row('select r.rating, r.is_mvp from match_ratings r join members_view v on v.id = r.member_id where match_id = $1 and v.name = $2', [matchId, 'Dino']);
   must(Number(r.rating) === 8 && r.is_mvp, JSON.stringify(r)); // Beppe 8, Carla 7, Anna 9
   must(/8,00/.test(await beppe.t('pagella-Dino').textContent()), 'media sbagliata a schermo');
+  const low = await row("select string_agg(v.name, ',') n from (select member_id, rank() over (order by rating) p from match_ratings where match_id = $1 and rating is not null) r join members_view v on v.id = r.member_id where p = 1", [matchId]);
+  for (const name of low.n.split(',')) must((await beppe.t(`pagella-${name}`).getAttribute('aria-label')).includes('Porcobaleno'), `${name} senza bandierina`);
   await beppe.shot('pagelle');
 });
 
@@ -326,7 +328,9 @@ await step('La carta di Beppe si aggiorna con il suo Overall', async () => {
   await beppe.go(`/match/${matchId}/reveal`);
   await beppe.t('all-ratings').waitFor();
   await beppe.see('6,83'); // 6,5 + 7 + 7
-  await beppe.see(/Il tuo Overall parte da 68/);
+  await beppe.t('xp').waitFor();
+  await beppe.see('Voto 6,83 (livello 6)'); // si parte da 60
+  must((await row('select r.overall_after::float8 n from match_ratings r join members_view v on v.id = r.member_id where match_id = $1 and v.name = $2', [matchId, 'Beppe'])).n > 60, 'Beppe non sale');
   await beppe.shot('rivelazione');
 });
 

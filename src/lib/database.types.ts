@@ -239,14 +239,14 @@ isOneToOne: false
                   ]
                 },"match_ratings": {
                   Row: {
-                    "is_mvp": boolean,"match_id": string,"member_id": string,"overall_after": number | null,"overall_before": number | null,"rank": number | null,"rating": number | null,"season_overall_after": number | null,"votes_count": number
+                    "is_mvp": boolean,"match_id": string,"member_id": string,"overall_after": number | null,"overall_before": number | null,"rank": number | null,"rating": number | null,"season_overall_after": number | null,"votes_count": number,"xp": Json | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "is_mvp"?: boolean,"match_id": string,"member_id": string,"overall_after"?: number | null,"overall_before"?: number | null,"rank"?: number | null,"rating"?: number | null,"season_overall_after"?: number | null,"votes_count"?: number
+                    "is_mvp"?: boolean,"match_id": string,"member_id": string,"overall_after"?: number | null,"overall_before"?: number | null,"rank"?: number | null,"rating"?: number | null,"season_overall_after"?: number | null,"votes_count"?: number,"xp"?: Json | null
                   }
                   Update: {
-                    "is_mvp"?: boolean,"match_id"?: string,"member_id"?: string,"overall_after"?: number | null,"overall_before"?: number | null,"rank"?: number | null,"rating"?: number | null,"season_overall_after"?: number | null,"votes_count"?: number
+                    "is_mvp"?: boolean,"match_id"?: string,"member_id"?: string,"overall_after"?: number | null,"overall_before"?: number | null,"rank"?: number | null,"rating"?: number | null,"season_overall_after"?: number | null,"votes_count"?: number,"xp"?: Json | null
                   }
                   Relationships: [
                     {
@@ -599,7 +599,7 @@ isOneToOne: false
                            },
 "get_member_history":
 { Args: { "p_member": string }; Returns: {
-              "assists": number,"goals": number,"is_mvp": boolean,"match_id": string,"overall_after": number,"overall_before": number,"played_role": Database["public"]['Enums']["player_role"],"rank": number,"rating": number,"score_a": number,"score_b": number,"season_id": string,"starts_at": string,"status": Database["public"]['Enums']["match_status"],"team": Database["public"]['Enums']["team_side"],"team_a_name": string,"team_b_name": string,"venue": string,"votes_count": number
+              "assists": number,"goals": number,"is_mvp": boolean,"match_id": string,"overall_after": number,"overall_before": number,"played_role": Database["public"]['Enums']["player_role"],"rank": number,"rating": number,"score_a": number,"score_b": number,"season_id": string,"starts_at": string,"status": Database["public"]['Enums']["match_status"],"team": Database["public"]['Enums']["team_side"],"team_a_name": string,"team_b_name": string,"venue": string,"votes_count": number,"xp": Json
             }[]
                            },
 "get_partnerships":
