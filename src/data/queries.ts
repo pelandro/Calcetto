@@ -44,10 +44,13 @@ export const seasonsQuery = (leagueId: string) =>
     queryFn: async () => (await unwrap(supabase.from('seasons').select('*').eq('league_id', leagueId).order('started_at', { ascending: false }))) as Season[],
   });
 
+/** Solo le colonne che l'app usa: l'elenco delle partite e' la lettura piu' pesante e si ripete a ogni aggiornamento. */
+const MATCH = 'id, league_id, season_id, series_id, starts_at, duration_min, venue, address, max_players, notes, fee_cents, status, cancel_reason, team_a_name, team_b_name, score_a, score_b, voting_opened_at, voting_closes_at, voting_closed_at, version' as const;
+
 export const matchesQuery = (leagueId: string) =>
   queryOptions({
     queryKey: keys.matches(leagueId),
-    queryFn: async () => (await unwrap(supabase.from('matches').select('*').eq('league_id', leagueId).order('starts_at', { ascending: false }).limit(500))) as Match[],
+    queryFn: async () => (await unwrap(supabase.from('matches').select(MATCH).eq('league_id', leagueId).order('starts_at', { ascending: false }).limit(500))) satisfies Match[],
   });
 
 /** Presenze di tutte le partite da giocare, per Home e calendario. */
@@ -74,7 +77,7 @@ export const matchQuery = (leagueId: string, matchId: string) =>
     queryKey: keys.match(leagueId, matchId),
     queryFn: async (): Promise<MatchDetail> => {
       const [match, roster, goals, ratings, voting] = await Promise.all([
-        unwrap(supabase.from('matches').select('*').eq('id', matchId).single()),
+        unwrap(supabase.from('matches').select(MATCH).eq('id', matchId).single()),
         unwrap(supabase.from('roster_view').select('*').eq('match_id', matchId)),
         unwrap(supabase.from('goals').select('*').eq('match_id', matchId).order('seq')),
         unwrap(supabase.from('match_ratings').select('*').eq('match_id', matchId).order('rank')),

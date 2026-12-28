@@ -368,7 +368,9 @@ await step('Anna mette la sua foto direttamente dalla carta, e gli altri la vedo
   await chooser.setFiles('assets/icon.png');
   await anna.see('Foto aggiornata');
   const first = (await row('select avatar_path from profiles where id = $1', [mine.user_id])).avatar_path;
-  must(first?.startsWith(`${mine.user_id}/`), 'foto non salvata');
+  must(first?.startsWith(`${mine.user_id}/`) && first.endsWith('.webp'), `foto non salvata: ${first}`);
+  const { metadata } = await row('select metadata from storage.objects where name = $1', [first]);
+  must(metadata.mimetype === 'image/webp' && metadata.cacheControl === 'max-age=604800', `foto salvata male: ${JSON.stringify(metadata)}`);
   await beppe.go(`/player/${mine.id}/card`);
   await beppe.page.locator('svg image').first().waitFor({ state: 'attached' });
   must((await beppe.t('card-photo').count()) === 0, 'la foto degli altri non si cambia');

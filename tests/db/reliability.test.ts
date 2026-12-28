@@ -300,6 +300,14 @@ describe('date, stagioni, servizio', () => {
     expect(await refused(p.api.from('client_errors').select())).toBe('42501');
   });
 
+  it('il registro dei lavori periodici non cresce all\'infinito', async () => {
+    const [job] = await sql("select command from cron.job where jobname = 'terzo-tempo-pulizia'");
+    await sql("insert into cron.job_run_details (jobid, runid, command, status, start_time) values (1, -1, 'vecchio', 'succeeded', now() - interval '3 days'), (1, -2, 'recente', 'succeeded', now() - interval '1 day')");
+    await sql(job.command);
+    expect((await sql('select command from cron.job_run_details where runid < 0')).map((r) => r.command)).toEqual(['recente']);
+    await sql('delete from cron.job_run_details where runid < 0');
+  });
+
   it('l\'Overall resta quello della formula anche dopo molte partite', async () => {
     const { admin, players, leagueId } = await makeLeague(4);
     const votes = [7, 5.5, 9, 6, 8.5, 6.5];
