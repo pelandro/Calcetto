@@ -37,7 +37,7 @@ const config: ExpoConfig = {
     intentFilters: inviteHost
       ? [{ action: 'VIEW', autoVerify: true, data: [{ scheme: 'https', host: inviteHost, pathPrefix: '/join' }], category: ['BROWSABLE', 'DEFAULT'] }]
       : undefined,
-    blockedPermissions: ['android.permission.RECORD_AUDIO'],
+    blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.SYSTEM_ALERT_WINDOW'],
   },
   web: { bundler: 'metro', output: 'single' },
   plugins: [

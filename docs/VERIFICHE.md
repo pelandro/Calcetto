@@ -9,7 +9,7 @@
 | Giro completo con l'interfaccia (`npm run test:e2e`) | 18 passaggi su 18 |
 | TypeScript, lint, `expo-doctor` | Nessun errore, 20 controlli su 20 |
 | Pacchetti JavaScript iOS e Android | Generati |
-| Compilazione nativa Android | In corso, esito non ancora disponibile |
+| Compilazione nativa Android | Riuscita: APK arm64 di 39 MB, non ancora avviato su un telefono |
 | Contrasto dei testi, chiaro e scuro | Almeno 4,5:1 |
 
 **Il giro completo** usa due browser separati contro un Supabase locale: iscrizione, profilo, lega, invito aperto senza account, convocazione che compare all'altro senza ricaricare, risposta offline, ospite, squadre, risultato con autogol, bozza dopo la chiusura, voto offline, pubblicazione automatica, carta, due correzioni insieme, immagine da condividere, cambio stagione, due leghe, password dimenticata, eliminazione dell'account.
