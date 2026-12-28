@@ -3,6 +3,11 @@ name: TestFlight
 
 on:
   workflow_dispatch:
+    inputs:
+      solo_prova:
+        description: Compila, firma e fa controllare l'app ad Apple, senza caricarla
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -42,9 +47,10 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          SOLO_PROVA: ${{ inputs.solo_prova }}
         run: fastlane ios testflight_upload
-      - name: Elimina il certificato se qualcosa e' andato storto
-        if: failure() || cancelled()
+      - name: Elimina il certificato dopo una prova o se qualcosa e' andato storto
+        if: failure() || cancelled() || inputs.solo_prova
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

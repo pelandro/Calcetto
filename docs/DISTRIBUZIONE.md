@@ -20,7 +20,7 @@ Il nome su App Store Connect è «Ognissanti FC». Prima di una pubblicazione ap
 
 Avvia **Actions, Configura Supabase, Run workflow**. Si può ripetere quando si vuole: applica solo le novità.
 
-**iPhone.** In App Store Connect, Utenti e accessi, Integrazioni, crea una chiave API con ruolo **Admin** e aggiungi `ASC_KEY_ID`, `ASC_ISSUER_ID` e `ASC_KEY_P8` (tutto il contenuto del file `.p8`). Poi avvia **TestFlight**. La prima volta registra l'identificativo e si ferma chiedendo di creare l'app in App Store Connect: creala e rilancia.
+**iPhone.** In App Store Connect, Utenti e accessi, Integrazioni, crea una chiave API con ruolo **Admin** e aggiungi `ASC_KEY_ID`, `ASC_ISSUER_ID` e `ASC_KEY_P8` (tutto il contenuto del file `.p8`). Poi avvia **TestFlight**. La prima volta registra l'identificativo e si ferma chiedendo di creare l'app in App Store Connect: creala e rilancia. Con l'opzione **solo prova** il flusso compila, firma e fa controllare l'app ad Apple senza caricarla, poi elimina il certificato.
 
 **Notifiche.** Crea un progetto gratuito su expo.dev e metti il suo identificativo in **Variables** con nome `EAS_PROJECT_ID`.
 

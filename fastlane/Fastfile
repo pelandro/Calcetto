@@ -1,5 +1,7 @@
 # Firma l'app e la carica su TestFlight con una chiave App Store Connect. La lancia il flusso "TestFlight" su GitHub.
 
+require "tmpdir"
+
 APP_ID = ENV.fetch("APP_ID", "it.terzotempo.app")
 PROFILE = "Ognissanti FC GitHub"
 API = Spaceship::ConnectAPI
@@ -74,8 +76,18 @@ platform :ios do
       output_directory: "build",
       include_symbols: true
     )
-    upload_to_testflight(api_key: key, app_identifier: APP_ID, skip_waiting_for_build_processing: true)
-    FileUtils.rm_f(PENDING)
+    if ENV["SOLO_PROVA"] == "true"
+      # Stesso controllo che Apple fa al caricamento, ma l'app non parte. Il certificato lo toglie certificate_cleanup.
+      Dir.mktmpdir do |dir|
+        File.write(File.join(dir, "AuthKey_#{key[:key_id]}.p8"), key[:key], perm: 0o600)
+        sh({ "API_PRIVATE_KEYS_DIR" => dir }, "xcrun", "altool", "--validate-app", "-f", lane_context[SharedValues::IPA_OUTPUT_PATH],
+           "-t", "ios", "--apiKey", key[:key_id], "--apiIssuer", key[:issuer_id])
+      end
+      UI.success("Prova riuscita: firma e controlli di Apple superati, niente caricato")
+    else
+      upload_to_testflight(api_key: key, app_identifier: APP_ID, skip_waiting_for_build_processing: true)
+      FileUtils.rm_f(PENDING)
+    end
   end
 
   desc "Se la pubblicazione si e' interrotta, elimina il certificato che aveva creato (e nessun altro)"
