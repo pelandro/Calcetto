@@ -20,3 +20,5 @@ compila() {
 compila attivo CODE_SIGN_IDENTITY=-
 # la seconda volta e' gia' tutto compilato: cambia solo la firma
 compila negato CODE_SIGNING_ALLOWED=NO
+# quanto si e' ripreso dai giri precedenti
+[ -z "${USE_CCACHE:-}" ] || ccache --show-stats
