@@ -6,9 +6,9 @@ import { supabase } from './supabase';
 
 export interface PickedPhoto { uri: string; mime: 'image/jpeg' | 'image/webp' }
 
-/** Sceglie o scatta una foto e la riduce: in carta non serve piu' di 900 px. */
+/** Sceglie o scatta un'immagine, ritagliata quadrata come lo spazio della carta, e la riduce: in carta non serve piu' di 900 px. */
 export async function pickPhoto(from: 'library' | 'camera'): Promise<PickedPhoto | null> {
-  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [4, 5], quality: 1 };
+  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 };
   if (from === 'camera') {
     const { granted } = await ImagePicker.requestCameraPermissionsAsync();
     if (!granted) throw new AppError('camera', 'Per scattare una foto consenti l\'uso della fotocamera nelle impostazioni del telefono.');
@@ -16,7 +16,7 @@ export async function pickPhoto(from: 'library' | 'camera'): Promise<PickedPhoto
   const res = from === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
   const asset = res.canceled ? null : res.assets[0];
   if (!asset) return null;
-  // un PNG puo' avere lo sfondo trasparente, e il ritratto scontornato si fonde con la carta: il WebP lo conserva e pesa un decimo
+  // un PNG puo' avere lo sfondo trasparente, e uno stemma o un ritratto scontornato si fonde con la maglia: il WebP lo conserva e pesa un decimo
   const cutout = asset.mimeType === 'image/png';
   const context = ImageManipulator.manipulate(asset.uri);
   if (asset.width > 900) context.resize({ width: 900 });

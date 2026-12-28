@@ -45,7 +45,7 @@ export const seasonsQuery = (leagueId: string) =>
   });
 
 /** Solo le colonne che l'app usa: l'elenco delle partite e' la lettura piu' pesante e si ripete a ogni aggiornamento. */
-const MATCH = 'id, league_id, season_id, series_id, starts_at, duration_min, venue, address, max_players, notes, fee_cents, status, cancel_reason, team_a_name, team_b_name, score_a, score_b, voting_opened_at, voting_closes_at, voting_closed_at, vote_visibility, version' as const;
+const MATCH = 'id, league_id, season_id, series_id, starts_at, duration_min, venue, address, max_players, notes, fee_cents, status, cancel_reason, team_a_name, team_b_name, score_a, score_b, voting_opened_at, voting_closes_at, voting_closed_at, vote_visibility, formation, version' as const;
 
 export const matchesQuery = (leagueId: string) =>
   queryOptions({

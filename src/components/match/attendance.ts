@@ -1,12 +1,13 @@
 import type { Attendance } from '@/data/hooks';
+import { perSide } from '@/domain/lineup';
+import type { Match } from '@/domain/types';
 import { count } from '@/lib/format';
 
-/** "8 su 10, 1 in forse, 2 posti liberi". La versione breve tace quel che gia' si capisce. */
-export function attendanceLine(a: Attendance, max: number, short = false): string {
-  const free = max - a.squad.length;
-  const parts = [`${a.squad.length} su ${max}`];
-  if (a.maybe.length) parts.push(`${a.maybe.length} in forse`);
-  if (a.waiting.length) parts.push(`${a.waiting.length} in attesa`);
-  if (!short) parts.push(free > 0 ? count(free, 'posto libero', 'posti liberi') : 'al completo');
-  return parts.join(', ');
+/** "7 confermati, 1 in forse, ne mancano 2". */
+export function attendanceLine(a: Attendance, m: Pick<Match, 'max_players'>): string {
+  const n = perSide(m);
+  const here = a.squad.length;
+  const extra = [a.maybe.length && `${a.maybe.length} in forse`, a.waiting.length && `${a.waiting.length} in attesa`].filter(Boolean);
+  const need = here < n ? (n - here === 1 ? 'ne manca 1' : `ne mancano ${n - here}`) : here === n ? 'siete giusti' : count(here - n, 'cambio', 'cambi');
+  return [count(here, 'confermato', 'confermati'), ...extra, need].join(', ');
 }

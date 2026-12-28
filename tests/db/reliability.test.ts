@@ -157,7 +157,7 @@ describe('avvisi', () => {
     expect(await count()).toBe('01110');
     await teams(admin, id, [a, c], [b, d]);
     expect(await count()).toBe('02210');
-    expect((await inbox(b, 'teams_published', id)).at(-1)).toEqual({ title: 'Hai cambiato squadra', body: 'Ora la tua è Scuri. Guarda con chi giochi.' });
+    expect((await inbox(b, 'teams_published', id)).at(-1)).toEqual({ title: 'Formazione cambiata', body: 'Questa volta giochi con Scuri.' });
     await teams(admin, id, [a, b, e], [c, d], { p_notify: false });
     expect(await count()).toBe('02210');
   });

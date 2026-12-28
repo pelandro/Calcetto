@@ -41,13 +41,17 @@ export function Chips<T extends string>({ options, value, onChange, bleed = 20 }
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -bleed }} contentContainerStyle={{ paddingHorizontal: bleed, gap: 8 }}>
       {options.map((o) => (
-        <Chip key={o.value} label={o.label} on={o.value === value} onPress={() => onChange(o.value)} />
+        <Chip key={o.value} testID={`chip-${o.value}`} label={o.label} on={o.value === value} onPress={() => onChange(o.value)} />
       ))}
     </ScrollView>
   );
 }
 
-export function Chip({ label, on, onPress, icon, testID }: { label: string; on: boolean; onPress: () => void; icon?: IconName; testID?: string }) {
+export function Chip({ label, on, onPress, icon, testID, filled }: {
+  label: string; on: boolean; onPress: () => void; icon?: IconName; testID?: string;
+  /** Dentro una superficie: fondo piu' scuro e bordi stretti, per stare in fila. */
+  filled?: boolean;
+}) {
   const { c } = useTheme();
   const ink = on ? c.onAccent : c.text;
   return (
@@ -59,15 +63,17 @@ export function Chip({ label, on, onPress, icon, testID }: { label: string; on: 
         tick();
         onPress();
       }}
-      style={({ pressed }) => [styles.chip, { backgroundColor: on ? c.accent : c.surface }, pressed && { opacity: 0.7 }]}>
+      style={({ pressed }) => [styles.chip, { backgroundColor: on ? c.accent : filled ? c.raised : c.surface }, filled && { paddingHorizontal: 4 }, pressed && { opacity: 0.7 }]}>
       {icon && <Icon name={icon} size={16} color={ink} />}
       <Text v="smallStrong" style={{ color: ink }}>{label}</Text>
     </Pressable>
   );
 }
 
-export function Stepper({ value, onChange, min, max, label, format = String, step = 1 }: {
+export function Stepper({ value, onChange, min, max, label, format = String, step = 1, testID }: {
   value: number; onChange: (v: number) => void; min: number; max: number; label: string; format?: (v: number) => string; step?: number;
+  /** Quello del tasto che aumenta; l'altro finisce in -less. */
+  testID?: string;
 }) {
   const set = (v: number) => {
     tick();
@@ -82,9 +88,9 @@ export function Stepper({ value, onChange, min, max, label, format = String, ste
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) => set(value + (e.nativeEvent.actionName === 'increment' ? step : -step))}
       style={styles.stepper}>
-      <IconButton icon="minus" label={`Meno, ${label}`} filled disabled={value <= min} onPress={() => set(value - step)} />
+      <IconButton testID={testID && `${testID}-less`} icon="minus" label={`Meno, ${label}`} filled disabled={value <= min} onPress={() => set(value - step)} />
       <Num size={28} center style={{ minWidth: 44 }}>{format(value)}</Num>
-      <IconButton icon="plus" label={`Più, ${label}`} filled disabled={value >= max} onPress={() => set(value + step)} />
+      <IconButton testID={testID} icon="plus" label={`Più, ${label}`} filled disabled={value >= max} onPress={() => set(value + step)} />
     </View>
   );
 }

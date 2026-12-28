@@ -1,20 +1,24 @@
 import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { CARD_NAME, isLevel, isProvisional, roundOverall, type ActiveCard } from '@/domain/cards';
+import { FOOT_LABEL, tagOf } from '@/domain/person';
 import { ROLE_NAME } from '@/domain/roles';
-import type { Role, Stats } from '@/domain/types';
+import type { Foot, Role, Stats } from '@/domain/types';
 import { fmtFixed } from '@/lib/format';
 import { font } from '@/theme';
+import { Icon, type IconName } from '@/ui/icons';
 import { NUM_LINE } from '@/ui/Num';
-import { Badge, BADGE_RATIO, Fabric } from './Fabric';
-import { CARD_H, CARD_W } from './geometry';
+import { Fabric } from './Fabric';
+import { CARD_H, CARD_W, PENNANT } from './geometry';
 import { kitFor } from './kits';
 
 export interface CardPlayer {
   name: string;
   role: Role;
-  number: number | null;
-  avatarPath: string | null;
+  tag: string | null;
+  age: number | null;
+  foot: Foot | null;
+  /** Un'immagine qualsiasi, scelta da chi gioca. */
   avatarUrl: string | undefined;
 }
 
@@ -23,94 +27,94 @@ interface Props {
   stats: Stats | undefined;
   card: ActiveCard;
   width: number;
-  /** Versione ridotta per elenchi: senza riga delle statistiche. */
+  /** Versione ridotta per elenchi: senza la riga dei dettagli. */
   compact?: boolean;
   /** Overall mostrato, quando e' animato dall'esterno. */
   overall?: number | null;
 }
 
-/** Larghezza media di una lettera del nome, in em: serve a farci stare anche i nomi lunghi. */
+/** Larghezza media di una lettera, in em: serve a farci stare anche i nomi lunghi. */
 const LETTER = 0.56;
-const fit = (name: string, room: number, max: number) => Math.min(max, room / (Math.max(3, name.length) * LETTER));
+const fit = (text: string, room: number, max: number, letter = LETTER) => Math.min(max, room / (Math.max(3, text.length) * letter));
 
-/** La carta e' la maglia del giocatore: nome e numero sulla schiena, oppure la sua foto che esce dal colletto. */
+/**
+ * La carta: in alto l'immagine che vuoi tu, con l'Overall sul gagliardetto; sotto il nome, gol, assist e MVP in grande
+ * e una riga su chi sei. Il disegno e i colori sono quelli della maglia conquistata.
+ */
 export const PlayerCard = memo(function PlayerCard({ player, stats, card, width, compact, overall }: Props) {
   const k = width / CARD_W;
   const kit = kitFor(card.kind, player.role);
   const value = overall !== undefined ? overall : (stats?.overall ?? null);
-  const photo = !!player.avatarUrl;
   // il disegno della maglia si vede da se': si scrive solo il motivo di una carta speciale
   const why = !compact && !isLevel(card.kind) ? card.reason : '';
+  const tag = tagOf(player.name, player.tag);
   const text = (size: number, color = kit.ink) => ({ fontFamily: font.semibold, fontSize: size * k, lineHeight: size * k * 1.25, color, includeFontPadding: false }) as const;
-  /** Cifre centrate su un'altezza precisa della carta. */
-  const digits = (size: number, centerY: number, color = kit.ink) =>
-    ({ position: 'absolute', left: 0, right: 0, top: (centerY - (size * NUM_LINE) / 2) * k, textAlign: 'center', fontFamily: font.numberBold, fontSize: size * k, lineHeight: size * NUM_LINE * k, color, includeFontPadding: false }) as const;
+  /** Una cifra senza l'aria che il carattere lascia sopra e sotto: occupa quanto si vede. */
+  const digits = (size: number, color = kit.ink, bold = false) =>
+    ({ fontFamily: bold ? font.numberBold : font.number, fontSize: size * k, lineHeight: size * NUM_LINE * k, marginVertical: -((NUM_LINE - 0.8) / 2) * size * k, color, includeFontPadding: false }) as const;
 
-  const cells: [string, string][] = [
-    ['Media', stats?.avg_rating ? fmtFixed(stats.avg_rating, stats.avg_rating === 10 ? 1 : 2) : '–'],
-    ['Gol', String(stats?.goals ?? 0)],
-    ['Assist', String(stats?.assists ?? 0)],
-    ['Presenze', String(stats?.played ?? 0)],
-    ['MVP', String(stats?.mvps ?? 0)],
-  ];
+  const main: [string, number, IconName][] = [['Gol', stats?.goals ?? 0, 'ball'], ['Assist', stats?.assists ?? 0, 'boot'], ['MVP', stats?.mvps ?? 0, 'star']];
+  // solo quello che c'e': chi non scrive l'eta' non si ritrova un buco
+  const details = ([
+    ['Età', player.age], ['Piede', player.foot && FOOT_LABEL[player.foot]],
+    ['Presenze', stats?.played ?? 0], ['Media', stats?.avg_rating ? fmtFixed(stats.avg_rating, 1) : '–'],
+  ] as [string, string | number | null][]).filter(([, v]) => v !== null);
+
   const label = [
-    player.name, ROLE_NAME[player.role], player.number !== null ? `numero ${player.number}` : '',
+    player.name, ROLE_NAME[player.role],
     value !== null ? `Overall ${roundOverall(value)}${isProvisional(stats) ? ' provvisorio' : ''}` : 'senza Overall',
-    `carta ${CARD_NAME[card.kind]}`, card.reason !== CARD_NAME[card.kind] ? card.reason : '', ...cells.map(([a, b]) => `${a} ${b}`),
+    `carta ${CARD_NAME[card.kind]}`, card.reason !== CARD_NAME[card.kind] ? card.reason : '',
+    ...main.map(([a, b]) => `${a} ${b}`), ...details.map(([a, b]) => `${a} ${b}`),
   ].filter(Boolean).join(', ');
-
-  const badge = (w: number) => (
-    <View style={{ width: w * k, height: w * BADGE_RATIO * k }}>
-      <Badge width={w * k} fill={kit.badge} line={kit.badgeInk} />
-      <Text allowFontScaling={false} style={digits(w * (compact ? 0.68 : 0.58), w * (compact ? 0.52 : 0.44), kit.badgeInk)}>{value === null ? '–' : roundOverall(value)}</Text>
-      {!compact && <Text allowFontScaling={false} style={[text(w * 0.17, kit.badgeInk), styles.role, { top: w * 0.72 * k }]}>{player.role}</Text>}
-    </View>
-  );
 
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width, height: CARD_H * k }}>
       <Fabric kit={kit} width={width} photo={player.avatarUrl} compact={compact} />
 
-      {!photo && (
-        <Text allowFontScaling={false} numberOfLines={1} style={digits(player.number === null ? 170 : compact ? 214 : 252, compact ? 196 : why ? 218 : 208)}>
-          {player.number ?? player.name.charAt(0).toUpperCase()}
-        </Text>
+      {!player.avatarUrl && (
+        <View style={[styles.center, { left: (PENNANT.x + PENNANT.w) * k, right: 0, top: 0, height: (compact ? 300 : 256) * k }]}>
+          <Text allowFontScaling={false} numberOfLines={1} style={digits(fit(tag, 172, 92, 0.68), kit.ink, true)}>{tag}</Text>
+        </View>
       )}
 
-      {compact && photo ? (
-        <View style={[styles.bar, { left: 20 * k, right: 14 * k, bottom: 20 * k, gap: 14 * k }]}>
-          {badge(78)}
-          <Text allowFontScaling={false} numberOfLines={1} style={[text(fit(player.name, 194, 46)), { flex: 1 }]}>{player.name}</Text>
-        </View>
-      ) : (
-        <View style={[styles.name, { left: 20 * k, right: 20 * k, top: (compact ? 46 : photo ? 280 : 46) * k }]}>
-          <Text allowFontScaling={false} numberOfLines={1} style={text(fit(player.name, 280, compact ? 46 : 32))}>{player.name}</Text>
+      <View style={[styles.center, { left: PENNANT.x * k, width: PENNANT.w * k, top: 0, height: (PENNANT.h + 6) * k, gap: 9 * k }]}>
+        <Text allowFontScaling={false} style={digits(value !== null && value >= 99.5 ? 58 : 78, kit.badgeInk, true)}>{value === null ? '–' : roundOverall(value)}</Text>
+        <Text allowFontScaling={false} style={text(compact ? 31 : 25, kit.badgeInk)}>{player.role}</Text>
+        {!compact && !!player.avatarUrl && <Text allowFontScaling={false} style={[text(16, kit.badgeInk), { marginTop: -8 * k, opacity: 0.72 }]}>{tag}</Text>}
+      </View>
+
+      <View style={[styles.panel, { left: 20 * k, right: 20 * k, top: (compact ? 332 : 286) * k, bottom: (compact ? 20 : 17) * k }]}>
+        <View>
+          <Text allowFontScaling={false} numberOfLines={1} style={text(fit(player.name, 280, compact ? 46 : 36))}>{player.name}</Text>
           {!!why && <Text allowFontScaling={false} numberOfLines={1} style={text(14.5)}>{why}</Text>}
         </View>
-      )}
-
-      {compact && !photo && <View style={{ position: 'absolute', left: ((CARD_W - 94) / 2) * k, bottom: 22 * k }}>{badge(94)}</View>}
-
-      {!compact && (
-        <View style={[styles.bar, { left: 22 * k, right: 16 * k, bottom: 22 * k, gap: 18 * k }]}>
-          {badge(76)}
-          <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 * k }}>
-            {/* con la foto il numero di maglia non e' piu' sulla schiena: si aggiunge qui */}
-            {(photo && player.number !== null ? [...cells, ['Maglia', String(player.number)]] : cells).map(([name, v]) => (
-              <View key={name} style={{ width: '33.3%' }}>
-                <Text allowFontScaling={false} style={{ fontFamily: font.number, fontSize: 27 * k, lineHeight: 27 * NUM_LINE * k, marginVertical: -8.5 * k, color: kit.ink, includeFontPadding: false }}>{v}</Text>
-                <Text allowFontScaling={false} style={text(12)}>{name}</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingRight: (compact ? 10 : 0) * k }}>
+          {main.map(([name, v, icon]) => (
+            <View key={name} style={{ flexDirection: 'row', alignItems: 'center', gap: 7 * k }}>
+              {compact ? (
+                <><Icon name={icon} size={25 * k} color={kit.ink} /><Text allowFontScaling={false} style={digits(34)}>{v}</Text></>
+              ) : (
+                <><Text allowFontScaling={false} style={digits(v > 99 ? 34 : 42, kit.ink, true)}>{v}</Text><Text allowFontScaling={false} style={text(15)}>{name}</Text></>
+              )}
+            </View>
+          ))}
+        </View>
+        {!compact && (
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            {details.map(([name, v]) => (
+              <View key={name} style={{ gap: 3 * k }}>
+                <Text allowFontScaling={false} style={text(15.5)}>{v}</Text>
+                <Text allowFontScaling={false} style={[text(11), { opacity: 0.86, marginTop: -3 * k }]}>{name}</Text>
               </View>
             ))}
           </View>
-        </View>
-      )}
+        )}
+      </View>
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  name: { position: 'absolute', alignItems: 'center' },
-  bar: { position: 'absolute', flexDirection: 'row', alignItems: 'center' },
-  role: { position: 'absolute', left: 0, right: 0, textAlign: 'center' },
+  center: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
+  panel: { position: 'absolute', justifyContent: 'space-between' },
 });

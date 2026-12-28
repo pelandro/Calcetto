@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { pitchSpots, type OnPitch } from '@/domain/pitch';
 import { activeCard, milestoneJustReached, nextMilestone, nextLevel, levelFor, type CardContext } from '@/domain/cards';
 import { keysFor } from '@/data/keys';
 import { explainOverall, headToHead, outcome } from '@/domain/explain';
@@ -7,7 +6,9 @@ import { rebase, sameFields } from '@/domain/form';
 import { callMessage, debtsMessage, resultMessage } from '@/domain/messages';
 import { canEditMember, canSeeVotes, permissionsOf, visibilityOf } from '@/domain/permissions';
 import { rank, RANKING_GROUPS, rankingLabel, RANKINGS } from '@/domain/rankings';
-import { addGoal, assignSide, leftOut, removeGoal, resultProblem, resultStamp, scoreOf, setAssist, takenOff, type ResultDraft } from '@/domain/result';
+import { autoLineup, currentLineup, enter, formationsFor, move, perSide, placed, placesOf, playedRoles, reconcile, reshape, savedLineup, sidesOf, spotsOf, suggestFormation, type Lineup } from '@/domain/lineup';
+import { ageOn, birthText, parseBirth, tagOf, typeBirth } from '@/domain/person';
+import { addGoal, leftOut, removeGoal, resultProblem, resultStamp, scoreOf, setAssist, takenOff, withLineup, type ResultDraft } from '@/domain/result';
 import { balancedSplit, randomSplit, strength, type Candidate } from '@/domain/teams';
 import type { Goal, HistoryEntry, Match, Rating, Role, RosterEntry, Side, Stats } from '@/domain/types';
 import { venuesOf } from '@/domain/venues';
@@ -161,7 +162,8 @@ describe('colori', () => {
 });
 
 describe('inserimento risultato', () => {
-  const empty: ResultDraft = { sides: { a: 'A', b: 'A', c: 'B' }, roles: {}, goals: [], unknown: { A: 0, B: 0 } };
+  const empty: ResultDraft = { lineup: { formation: '1-1', field: ['a', 'b', null], bench: [], others: ['c'] }, goals: [], unknown: { A: 0, B: 0 } };
+  const put = (d: ResultDraft, id: string, to: 'others' | 'out' | 'bench') => withLineup(d, move(d.lineup, id, to));
   it('gol, autogol, assist, gol senza autore', () => {
     let d = addGoal(empty, 'a', false);
     d = setAssist(d, 0, 'b');
@@ -171,11 +173,12 @@ describe('inserimento risultato', () => {
     expect(scoreOf(removeGoal(d, 0))).toEqual({ A: 1, B: 1 });
   });
   it('spostare un giocatore trascina i suoi gol e scioglie gli assist impossibili', () => {
-    const d = assignSide(setAssist(addGoal(empty, 'a', false), 0, 'b'), 'a', 'B');
+    const d = put(setAssist(addGoal(empty, 'a', false), 0, 'b'), 'a', 'others');
     expect(d.goals[0]).toMatchObject({ team: 'B', assist_id: null });
-    expect(assignSide(d, 'a', null).goals).toEqual([]);
-    expect(resultProblem(assignSide(empty, 'c', null))).not.toBeNull();
-    expect(resultProblem(empty)).toBeNull();
+    expect(put(d, 'a', 'out').goals).toEqual([]);
+    // degli avversari non serve sapere niente, dei nostri almeno uno
+    expect(resultProblem(put(empty, 'c', 'out'))).toBeNull();
+    expect(resultProblem(put(put(empty, 'a', 'others'), 'b', 'out'))).not.toBeNull();
   });
   it('la bozza scade solo se cambia il risultato registrato', () => {
     const p = (member_id: string, team: Side | null, played: boolean) => ({ member_id, team, played, in_squad: true });
@@ -225,26 +228,27 @@ describe('quote', () => {
 });
 
 describe('messaggi per il gruppo', () => {
-  const m = { starts_at: '2026-12-31T20:00:00Z', venue: 'Parri', max_players: 4, fee_cents: 600, team_a_name: 'Chiari', team_b_name: 'Scuri', status: 'scheduled', score_a: 3, score_b: 1 } as Match;
+  const m = { starts_at: '2026-12-31T20:00:00Z', venue: 'Parri', max_players: 8, fee_cents: 600, team_a_name: 'Noi', team_b_name: 'Bar Sport', status: 'scheduled', score_a: 3, score_b: 1 } as Match;
   const row = (member_id: string, team: Side | null) => ({ member_id, team, in_squad: true }) as RosterEntry;
   const name = (id: string) => id;
-  const base = { league: 'Giovedì', match: m, name, link: 'LINK' };
+  const base = { league: 'Giovedì', match: m, name, link: 'LINK', lineup: null };
   it('convocazione: dice quanti mancano e dove rispondere', () => {
     const t = callMessage({ ...base, roster: [row('Ale', null), row('Bea', null), row('Ciro', null)] });
-    expect(t).toContain('Siamo in 3 su 4, manca 1.');
+    expect(t).toContain('Contro Bar Sport, 4 contro 4.');
+    expect(t).toContain('Siamo in 3, manca 1.');
     expect(t).toContain('Quota: 6 € a testa.');
     expect(t).toMatch(/LINK$/);
   });
-  it('a squadre fatte le elenca e non chiede piu\' di rispondere', () => {
-    const t = callMessage({ ...base, roster: [row('Ale', 'A'), row('Bea', 'B'), row('Ciro', 'A'), row('Dino', 'B')] });
-    expect(t).toContain('Chiari: Ale, Ciro\nScuri: Bea, Dino');
+  it('a formazione fatta la elenca per reparto e non chiede piu\' di rispondere', () => {
+    const t = callMessage({ ...base, roster: ['Ale', 'Bea', 'Ciro', 'Dino', 'Elio'].map((x) => row(x, 'A')), lineup: { formation: '1-2', field: ['Ale', 'Bea', 'Ciro', null], bench: ['Dino'], others: ['Elio'] } });
+    expect(t).toContain('Formazione 1-2\nPorta: Ale\nDifesa: Bea\nAttacco: Ciro\nIn panchina: Dino\nCon Bar Sport: Elio');
     expect(t).not.toContain('LINK');
   });
   it('risultato: marcatori, autogol dalla parte giusta e MVP', () => {
     const g = (team: Side, scorer_id: string, own_goal = false) => ({ team, scorer_id, own_goal }) as Goal;
     const goals = [g('A', 'Ale'), g('A', 'Ale'), g('A', 'Bea', true), g('B', 'Dino')];
     const t = resultMessage({ league: 'Giovedì', match: { ...m, status: 'closed' }, goals, ratings: [{ member_id: 'Ale', rating: 8.25, is_mvp: true } as Rating], name });
-    expect(t.split('\n').slice(1)).toEqual(['Chiari 3-1 Scuri', 'Gol Chiari: Ale 2, autogol di Bea', 'Gol Scuri: Dino', 'MVP: Ale con 8,25']);
+    expect(t.split('\n').slice(1)).toEqual(['Noi 3-1 Bar Sport', 'Gol Noi: Ale 2, autogol di Bea', 'Gol Bar Sport: Dino', 'MVP: Ale con 8,25']);
   });
   it('a pagelle aperte non anticipa niente', () => {
     expect(resultMessage({ league: 'G', match: { ...m, status: 'voting' }, goals: [], ratings: [], name })).toMatch(/votate!$/);
@@ -252,34 +256,113 @@ describe('messaggi per il gruppo', () => {
   it('conti', () => expect(debtsMessage('G', [{ member_id: 'Teo', matches: 2, cents: 1150 }], name)).toBe('G, quote da saldare:\nTeo 11,50 € (2 partite)'));
 });
 
-describe('posti sul campo', () => {
-  const p = (id: string, role: OnPitch['role'] = 'CEN', team: OnPitch['team'] = null): OnPitch => ({ id, role, team });
-  const n = (k: number) => Array.from({ length: k }, (_, i) => p(`g${i}`));
+describe('formazione', () => {
+  const people: Record<string, { role: Role; second?: Role }> = {
+    por: { role: 'POR' }, d1: { role: 'DIF' }, d2: { role: 'DIF' }, d3: { role: 'DIF', second: 'POR' }, c1: { role: 'CEN' }, c2: { role: 'CEN' }, c3: { role: 'CEN', second: 'ATT' },
+    a1: { role: 'ATT' }, a2: { role: 'ATT' }, jol: { role: 'JOL' },
+  };
+  const skills = (id: string) => people[id] ?? { role: 'CEN' as Role };
+  const roleOf = (l: Lineup, id: string) => placesOf(l.formation)[l.field.indexOf(id)]?.role;
 
-  it('ci sono sempre tanti posti quanti ne prevede la partita, dentro il campo e mai due nello stesso punto', () => {
-    for (let max = 4; max <= 30; max++) {
-      const s = pitchSpots(n(Math.min(max, 7)), 3, max);
-      expect(s).toHaveLength(max);
-      expect(s.filter((x) => x.state === 'going')).toHaveLength(Math.min(max, 7));
-      expect(s.filter((x) => x.state === 'maybe')).toHaveLength(Math.min(3, max - Math.min(max, 7)));
-      expect(new Set(s.map((x) => `${x.x.toFixed(2)},${x.y.toFixed(2)}`)).size).toBe(max);
-      expect(s.every((x) => x.x > 0.05 && x.x < 0.95 && x.y > 0.05 && x.y < 0.95)).toBe(true);
+  it('ogni modulo ha un posto per ciascuno, dentro il campo e mai due nello stesso punto', () => {
+    for (let n = 2; n <= 15; n++) {
+      const list = formationsFor(n);
+      expect(new Set(list).size).toBe(list.length);
+      for (const f of list) {
+        const p = placesOf(f);
+        expect([f, p.length]).toEqual([f, n]);
+        expect(p[0].role).toBe('POR');
+        expect(new Set(p.map((x) => `${x.x.toFixed(3)},${x.y.toFixed(3)}`)).size).toBe(n);
+        expect(p.every((x) => x.x > 0 && x.x < 1 && x.y >= 0 && x.y <= 1)).toBe(true);
+        expect(f).toMatch(/^[1-9](-[1-9]){0,4}$/); // la stessa regola del database
+      }
+    }
+    expect([perSide({ max_players: 18 }), perSide({ max_players: 15 })]).toEqual([9, 8]);
+  });
+
+  it('mette ognuno nel suo ruolo in qualunque ordine rispondano; in dieci per un nove contro nove uno va in panchina', () => {
+    const ids = Object.keys(people);
+    for (let s = 1; s < 40; s++) {
+      const r = rng(s);
+      const order = [...ids].sort(() => r() - 0.5);
+      const l = autoLineup(order, '3-3-2', skills);
+      expect(l.bench).toHaveLength(1);
+      expect(placed(l).sort()).toEqual([...ids].sort());
+      // il portiere parte sempre, anche se ha risposto per ultimo
+      expect(roleOf(l, 'por')).toBe('POR');
+      for (const id of ['d1', 'd2', 'c1', 'c2', 'a1', 'a2']) if (l.field.includes(id)) expect([id, roleOf(l, id)]).toEqual([id, people[id].role]);
     }
   });
 
-  it('due portieri vanno in due porte, e senza portiere la porta resta libera per ultima', () => {
-    const two = pitchSpots([p('a'), p('m', 'POR'), p('z', 'POR')], 0, 10);
-    expect(two.filter((x) => x.id === 'm' || x.id === 'z').map((x) => x.x).sort()).toEqual([0.09, 0.91]);
-    const none = pitchSpots(n(8), 0, 10);
-    expect(none.filter((x) => x.state === 'free').map((x) => x.y)).toEqual([0.5, 0.5]);
+  it('senza portiere ci va chi lo fa come secondo ruolo; il primo ad arrivare non finisce in porta', () => {
+    expect(roleOf(autoLineup(['a1', 'd1', 'd3', 'c1', 'c2'], '1-2-1', skills), 'd3')).toBe('POR');
+    expect(autoLineup(['a1', 'c1'], '1-2-1', skills).field[0]).toBeNull();
   });
 
-  it('con le squadre fatte ognuno sta nella sua meta\', anche se sono dispari', () => {
-    const s = pitchSpots([...['a', 'b', 'c', 'd'].map((id) => p(id, 'CEN', 'B')), p('e', 'POR', 'A'), p('f', 'ATT', 'A')], 1, 6);
-    expect(s.filter((x) => 'abcd'.includes(x.id ?? '?')).every((x) => x.x > 0.5)).toBe(true);
-    expect(s.filter((x) => x.id === 'e' || x.id === 'f').every((x) => x.x < 0.5)).toBe(true);
-    expect(s.filter((x) => x.state === 'going')).toHaveLength(6);
+  it('propone il modulo che fa giocare piu\' gente nel suo ruolo', () => {
+    expect(suggestFormation(['por', 'd1', 'd2', 'd3', 'jol', 'a1', 'c3'], 7, skills)).toBe('3-2-1');
+    expect(suggestFormation(['por', 'c1', 'a1', 'a2', 'd1'], 5, skills)).toBe('1-1-2');
+    expect(suggestFormation([], 9, skills)).toBe('3-3-2');
   });
+
+  it('scambi, panchina, avversari: nessuno si perde e nessuno si raddoppia', () => {
+    const l = autoLineup(Object.keys(people), '3-3-2', skills);
+    const [x, y] = [l.field[1]!, l.field[7]!];
+    const swapped = move(l, x, 7);
+    expect([swapped.field[1], swapped.field[7]]).toEqual([y, x]);
+    const sub = move(l, l.bench[0], 4);
+    expect([sub.field[4], sub.bench]).toEqual([l.bench[0], [l.field[4]]]);
+    expect(move(l, x, 1)).toBe(l);
+    const away = move(l, x, 'others');
+    expect([away.field[1], sidesOf(away)[x], x in spotsOf(away)]).toEqual([null, 'B', false]);
+    expect(enter(away, x, skills).field[1]).toBe(x);
+    for (const z of [swapped, sub, away]) expect([...placed(z)].sort()).toEqual(Object.keys(people).sort());
+    expect(placed(move(l, x, 'out'))).not.toContain(x);
+  });
+
+  it('cambiando modulo restano in campo gli stessi, piu\' o meno dov\'erano', () => {
+    const l = autoLineup(Object.keys(people), '3-3-2', skills);
+    const next = reshape(l, '4-3-1', skills);
+    expect(next.bench).toEqual(l.bench);
+    expect([...next.field].sort()).toEqual([...l.field].sort());
+    for (const id of ['por', 'd1', 'd2']) if (l.field.includes(id)) expect(roleOf(next, id)).toBe(people[id].role);
+  });
+
+  it('chi conferma dopo prende un posto libero o la panchina, chi rinuncia lo lascia, gli altri non si muovono', () => {
+    const l: Lineup = { formation: '1-1', field: ['a1', null, 'd1'], bench: [], others: ['c1'] };
+    const next = reconcile(l, ['a1', 'd1', 'c1', 'c2', 'c3'], skills);
+    expect(next).toMatchObject({ field: ['a1', 'c2', 'd1'], bench: ['c3'], others: ['c1'] });
+    expect(reconcile(next, ['d1', 'c2'], skills)).toMatchObject({ field: [null, 'c2', 'd1'], bench: [], others: [] });
+    expect(reconcile(next, ['a1', 'd1', 'c1', 'c2', 'c3'], skills)).toBe(next);
+  });
+
+  it('la formazione salvata torna uguale; quelle vecchie, senza posti, si dispongono con i ruoli di quel giorno', () => {
+    const row = (member_id: string, spot: number | null, team: Side = 'A', played_role: Role | null = null) => ({ member_id, team, spot, played_role });
+    const m = { max_players: 6, formation: '2' };
+    const l = savedLineup(m, [row('a1', 0), row('d1', 2), row('c1', null), row('c2', null, 'B', 'POR')], skills);
+    expect(l).toMatchObject({ formation: '2', field: ['a1', null, 'd1'], bench: ['c1'], others: ['c2'] });
+    expect(playedRoles(l, skills)).toEqual({ a1: 'POR', d1: 'CEN', c1: 'CEN', c2: 'POR' });
+    const old = savedLineup({ max_players: 6, formation: null }, [row('a1', null, 'A', 'POR'), row('por', null, 'A', 'ATT')], skills);
+    expect(old.field[0]).toBe('a1');
+    // un modulo di quando si giocava in un altro numero non vale piu'
+    expect(formationsFor(5)).toContain(savedLineup({ max_players: 10, formation: '2' }, [row('a1', 0)], skills).formation);
+    expect(currentLineup(m, [{ ...row('a1', null), team: null }], skills)).toMatchObject({ published: false, lineup: { others: [] } });
+  });
+});
+
+describe('dati della carta', () => {
+  const now = new Date(2026, 11, 28);
+  it('eta\' compiuta, anche il giorno del compleanno', () => {
+    expect([ageOn('1998-12-28', now), ageOn('1998-12-29', now), ageOn('1998-01-01', now), ageOn(null, now), ageOn(undefined, now)]).toEqual([28, 27, 28, null, null]);
+  });
+  it('la data si scrive senza barre e quelle impossibili non passano', () => {
+    expect(['0', '04', '0405', '04051998', '04/05/19987'].map(typeBirth)).toEqual(['0', '04', '04/05', '04/05/1998', '04/05/1998']);
+    expect(parseBirth('04/05/1998', now)).toBe('1998-05-04');
+    expect(birthText('1998-05-04')).toBe('04/05/1998');
+    expect(['31/02/1998', '04/05/199', '04/05/2027', '04/13/1998', '04/05/0098'].map((t) => parseBirth(t, now))).toEqual(Array(5).fill(undefined));
+    expect(parseBirth('', now)).toBeNull();
+  });
+  it('sigla scelta o ricavata dal nome', () => expect([tagOf('Nicolò', null), tagOf('Il Diez'), tagOf('Al'), tagOf('Teo', 'T9')]).toEqual(['NIC', 'ILD', 'AL', 'T9']));
 });
 
 describe('ruoli e voti leggibili', () => {

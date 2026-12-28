@@ -6,7 +6,7 @@ import { useToast } from '@/ui/feedback';
 import { toAppError } from './errors';
 import { deletePhotos, pickPhoto, uploadPhoto } from './photo';
 
-/** Cambia la foto direttamente dalla propria carta, senza passare dal modulo del profilo. */
+/** Cambia l'immagine direttamente dalla propria carta, senza passare dal modulo del profilo. */
 export function useCardPhoto(userId: string) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -22,7 +22,7 @@ export function useCardPhoto(userId: string) {
       // la foto nuova e' gia' salvata: se quella vecchia resta li', non e' un errore da mostrare
       await deletePhotos(userId, avatar_path).catch(() => {});
       await Promise.all([qc.invalidateQueries({ queryKey: keys.profile }), qc.invalidateQueries({ queryKey: ['league'] })]);
-      toast('Foto aggiornata');
+      toast('Immagine aggiornata');
     } catch (e) {
       toast(toAppError(e).message, 'error');
     } finally {

@@ -26,6 +26,7 @@ export default function Log() {
       case 'match_updated': return d.changes?.length ? `Partita modificata: ${d.changes.join(', ')}` : 'Partita modificata';
       case 'match_cancelled': return `Partita annullata${d.reason ? `: ${d.reason}` : ''}`;
       case 'match_restored': return 'Partita ripristinata';
+      case 'match_deleted': return `Eliminata la partita di ${d.when}${d.score ? `, finita ${d.score}` : ''}`;
       case 'result_saved': return `Risultato registrato: ${d.score}`;
       case 'result_corrected': {
         const people = [d.added?.length && `aggiunti ${d.added.map((x) => name(x)).join(', ')}`, d.removed?.length && `tolti ${d.removed.map((x) => name(x)).join(', ')}`].filter(Boolean);
