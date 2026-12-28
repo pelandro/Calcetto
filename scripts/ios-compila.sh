@@ -12,7 +12,7 @@ compila() {
   echo "Versione con portachiavi $1"
   xcodebuild build -workspace "ios/$scheme.xcworkspace" -scheme "$scheme" -configuration Release \
     -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
-    ARCHS=arm64 ONLY_ACTIVE_ARCH=NO SKIP_BUNDLING=1 "$2" > "xcodebuild-$1.log" 2>&1 || {
+    ARCHS=arm64 ONLY_ACTIVE_ARCH=NO SKIP_BUNDLING=1 ${MEMORIA_XCODE:-} "$2" > "xcodebuild-$1.log" 2>&1 || {
       grep -E "error:|fatal error|BUILD FAILED" "xcodebuild-$1.log" | sort -u | head -8 | while read -r l; do echo "::error::$l"; done
       tail -60 "xcodebuild-$1.log"; exit 1; }
   ditto build/Build/Products/Release-iphonesimulator/*.app "app-nativa/$1.app"
@@ -20,5 +20,3 @@ compila() {
 compila attivo CODE_SIGN_IDENTITY=-
 # la seconda volta e' gia' tutto compilato: cambia solo la firma
 compila negato CODE_SIGNING_ALLOWED=NO
-# quanto si e' ripreso dai giri precedenti
-[ -z "${USE_CCACHE:-}" ] || ccache --show-stats

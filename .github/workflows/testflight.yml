@@ -69,9 +69,6 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           SOLO_PROVA: ${{ inputs.solo_prova }}
         run: fastlane ios testflight_upload
-      - name: Quanto si e' ripreso dai giri precedenti
-        if: env.USE_CCACHE == '1'
-        run: ccache --show-stats
       - name: Elimina il certificato dopo una prova o se qualcosa e' andato storto
         if: failure() || cancelled() || inputs.solo_prova
         env:

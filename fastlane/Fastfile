@@ -87,7 +87,9 @@ platform :ios do
       export_method: "app-store",
       export_options: { signingStyle: "manual", teamID: team, provisioningProfiles: { APP_ID => PROFILE } },
       output_directory: "build",
-      include_symbols: true
+      include_symbols: true,
+      # le librerie gia' compilate nei giri precedenti (.github/actions/librerie-compilate)
+      xcargs: ENV["MEMORIA_XCODE"]
     )
     if ENV["SOLO_PROVA"] == "true"
       # Stesso controllo che Apple fa al caricamento, ma l'app non parte. Il certificato lo toglie certificate_cleanup.

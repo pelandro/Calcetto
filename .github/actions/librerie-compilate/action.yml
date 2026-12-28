@@ -1,26 +1,20 @@
 name: Librerie gia' compilate
-description: Conserva fra un giro e l'altro i pezzi compilati delle librerie native. Se uno cambia, si ricompila solo quello.
+description: Conserva fra un giro e l'altro la memoria di compilazione di Xcode. Se una libreria cambia, si ricompila solo quella.
 inputs:
   nome:
-    description: Chi li usa. Simulatore e telefono compilano per processori e sistemi diversi
+    description: Chi li usa. Simulatore e telefono compilano per sistemi diversi
     required: true
 runs:
   using: composite
   steps:
-    # Se lo strumento non si installa si compila tutto da capo, come prima: piu' lento ma identico.
-    - id: strumento
+    # un Xcode nuovo compila in modo diverso: i pezzi vecchi non servono piu'
+    - id: xcode
       shell: bash
       run: |
-        if HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install --quiet ccache; then
-          echo USE_CCACHE=1 >> "$GITHUB_ENV"
-        else
-          echo "::warning::ccache non disponibile: si ricompila tutto"
-        fi
-        # un Xcode nuovo compila in modo diverso: i pezzi vecchi non servono piu'
-        echo "xcode=$(xcodebuild -version | awk 'END { print $NF }')" >> "$GITHUB_OUTPUT"
+        echo "versione=$(xcodebuild -version | awk 'END { print $NF }')" >> "$GITHUB_OUTPUT"
+        echo "MEMORIA_XCODE=COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH=$HOME/memoria-xcode COMPILATION_CACHE_LIMIT_SIZE=4G" >> "$GITHUB_ENV"
     - uses: actions/cache@v5
       with:
-        # la cartella predefinita: Xcode non passa ai compilatori le variabili con cui se ne sceglierebbe un'altra
-        path: ~/Library/Caches/ccache
-        key: compilate-${{ inputs.nome }}-${{ steps.strumento.outputs.xcode }}-${{ hashFiles('package-lock.json') }}
-        restore-keys: compilate-${{ inputs.nome }}-${{ steps.strumento.outputs.xcode }}-
+        path: ~/memoria-xcode
+        key: compilate-${{ inputs.nome }}-${{ steps.xcode.outputs.versione }}-${{ hashFiles('package-lock.json') }}
+        restore-keys: compilate-${{ inputs.nome }}-${{ steps.xcode.outputs.versione }}-
