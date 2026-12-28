@@ -39,6 +39,7 @@ export default function LeagueMoney() {
               title={name(d.member_id)}
               subtitle={count(d.matches, 'partita', 'partite')}
               value={fmtEuro(d.cents)}
+              chevron={false}
               onPress={canManage ? () => confirm(`${name(d.member_id)} ha pagato ${fmtEuro(d.cents)}?`, `Salda ${d.matches === 1 ? 'la partita' : `le ${d.matches} partite`} in sospeso.`, 'Ha pagato', () => settle.run(d.member_id), false) : undefined}
             />
           ))}

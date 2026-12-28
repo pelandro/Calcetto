@@ -126,7 +126,9 @@ function Navigation() {
           <Stack.Screen name="league/log" options={{ title: 'Registro modifiche' }} />
           <Stack.Screen name="league/member" options={sheet} />
           <Stack.Screen name="league/switch" options={sheet} />
-          <Stack.Screen name="season/[id]" options={{ title: '' }} />
+          <Stack.Screen name="league/hall" options={{ title: 'Bacheca' }} />
+          <Stack.Screen name="season/[id]/index" options={{ title: '' }} />
+          <Stack.Screen name="season/[id]/recap" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
           <Stack.Screen name="settings/notifications" options={{ title: 'Notifiche' }} />
         </Stack.Protected>
         <Stack.Protected guard={signedIn && onboarded}>

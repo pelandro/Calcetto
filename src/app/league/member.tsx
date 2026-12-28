@@ -44,6 +44,7 @@ function Guest({ m }: { m: Member | undefined }) {
   const save = useMemberAction(() => api.saveGuest(league.id, m?.id ?? null, name, role!), m ? 'Ospite aggiornato' : 'Ospite aggiunto');
   const claim = useAction(() => api.guestClaim(m!.id), { onSuccess: (code) => void shareInvite(league.name, code, m!.name), onError: (e) => toast(e.message, 'error') });
   if (m && m.status !== 'active') return <Restore m={m} />;
+  const fresh = !!m && neverPlayed(m);
   return (
     <Sheet title={m ? m.name : 'Nuovo ospite'}>
       {!m && <Text tone="dim">Per chi gioca con voi ma non ha l&apos;app. Riceve voti e statistiche; se un giorno si iscrive, si riprende tutto lo storico.</Text>}
@@ -57,7 +58,7 @@ function Guest({ m }: { m: Member | undefined }) {
         </View>
       )}
       {m && canGovern && <AlreadyMember guest={m} />}
-      {m && canGovern && <Remove m={m} />}
+      {fresh ? <DeleteGuest m={m} /> : m && canGovern && <Remove m={m} />}
     </Sheet>
   );
 }
@@ -122,9 +123,25 @@ function Permissions({ m }: { m: Member }) {
       ) : (
         <Text tone="dim">{ROLE_LABEL[m.role]}. I ruoli li decidono gli admin.</Text>
       )}
-      <Button kind="secondary" title="Vedi il profilo" onPress={() => { router.back(); router.push(`/player/${m.id}`); }} />
       <Remove m={m} />
     </Sheet>
+  );
+}
+
+/** Se il telefono ha ancora dati di una versione vecchia non lo sa: allora si propone solo la rimozione, che si puo' disfare. */
+const neverPlayed = (m: Member) => m.is_guest && m.has_played === false;
+
+/** Chi non ha mai giocato non lascia niente nello storico: si elimina invece di finire fra i rimossi. */
+function DeleteGuest({ m }: { m: Member }) {
+  const del = useMemberAction(() => api.deleteGuest(m.id), 'Ospite eliminato');
+  return (
+    <Button
+      testID="delete-guest"
+      kind="remove"
+      title="Elimina l'ospite"
+      busy={del.busy}
+      onPress={() => confirm(`Eliminare ${m.name}?`, 'Non ha mai giocato: sparisce del tutto, anche dalle convocazioni. Non si torna indietro.', 'Elimina', () => del.run())}
+    />
   );
 }
 
@@ -145,8 +162,9 @@ function Restore({ m }: { m: Member }) {
   const restore = useMemberAction(() => api.setMemberActive(m.id, true), 'Riammesso nella lega');
   return (
     <Sheet title={m.name}>
-      <Text tone="dim">Non fa più parte della lega. Riammettendolo ritrova le sue statistiche.</Text>
+      <Text tone="dim">Non fa più parte della lega. {neverPlayed(m) ? 'Non ha mai giocato: puoi anche eliminarlo del tutto.' : 'Riammettendolo ritrova le sue statistiche.'}</Text>
       <Button testID="restore-member" title="Riammetti" busy={restore.busy} onPress={() => restore.run()} />
+      {neverPlayed(m) && <DeleteGuest m={m} />}
     </Sheet>
   );
 }

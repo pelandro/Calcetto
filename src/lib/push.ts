@@ -54,7 +54,13 @@ export async function syncPushToken() {
   }
 }
 
+/** Numero sull'icona: quante pagelle aspettano ancora i tuoi voti. Le push lo aggiornano ad app chiusa. */
+export async function setBadge(n: number) {
+  if (native) await Notifications.setBadgeCountAsync(n).catch(() => {}); // senza permesso l'icona resta com'e'
+}
+
 export async function unregisterPush() {
+  await setBadge(0);
   const token = await AsyncStorage.getItem(KEY);
   if (!token) return;
   await supabase.rpc('unregister_push_token', { p_token: token });
@@ -63,7 +69,7 @@ export async function unregisterPush() {
 
 /** Percorso da aprire quando si tocca una notifica. */
 export function routeFor(n: { kind?: unknown; match_id?: unknown }): string {
-  if (typeof n.match_id !== 'string') return n.kind === 'season_closed' ? '/league/seasons' : n.kind === 'role_changed' ? '/league' : '/';
+  if (typeof n.match_id !== 'string') return n.kind === 'season_closed' ? '/season/last/recap' : n.kind === 'role_changed' ? '/league' : '/';
   if (n.kind === 'voting_open' || n.kind === 'voting_reminder') return `/match/${n.match_id}/vote`;
   if (n.kind === 'results_published') return `/match/${n.match_id}/reveal`;
   if (n.kind === 'result_reminder') return `/match/${n.match_id}/result`;

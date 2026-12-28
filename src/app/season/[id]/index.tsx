@@ -3,29 +3,19 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { PlayerCard } from '@/components/card/PlayerCard';
 import { awardsQuery, statsQuery } from '@/data/queries';
-import { AWARD_NAME, AWARD_ORDER } from '@/domain/cards';
+import { AWARD_NAME, awardList } from '@/domain/cards';
 import { rank, RANKINGS } from '@/domain/rankings';
-import type { Award, AwardKind } from '@/domain/types';
-import { count, fmtAvg, joinNames } from '@/lib/format';
+import { joinNames } from '@/lib/format';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { useTheme } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
+import { Button } from '@/ui/Button';
 import { Empty, Loading, Skeleton } from '@/ui/feedback';
 import { Group, Row, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
 import { Num } from '@/ui/Num';
 import { Text } from '@/ui/Text';
-
-const AWARD_VALUE: Record<AwardKind, (v: number) => string> = {
-  best_player: (v) => `Media ${fmtAvg(v)}`,
-  top_scorer: (v) => `${v} gol`,
-  top_assist: (v) => `${v} assist`,
-  most_mvp: (v) => (v === 1 ? '1 volta' : `${v} volte`),
-  most_present: (v) => count(v, 'partita', 'partite'),
-  most_consistent: (v) => `Scarto medio ${fmtAvg(v)}`,
-  best_keeper: (v) => `Media ${fmtAvg(v)} in porta`,
-};
 
 export default function SeasonScreen() {
   const { c } = useTheme();
@@ -38,12 +28,9 @@ export default function SeasonScreen() {
   const statsOf = useQuery(statsQuery(league.id, id));
   const awards = awardsOf.data;
   const stats = statsOf.data;
-  const byKind = AWARD_ORDER.flatMap((kind) => {
-    const list = (awards ?? []).filter((a) => a.kind === kind);
-    return list.length ? [{ kind, list }] : [];
-  });
+  const byKind = awardList(awards ?? []);
   const best = byKind.find((k) => k.kind === 'best_player');
-  const winner = best && member(best.list[0].member_id);
+  const winner = best && member(best.who[0]);
 
   return (
     <Screen refresh>
@@ -58,14 +45,15 @@ export default function SeasonScreen() {
             <Pressable accessibilityRole="button" onPress={() => router.push(`/player/${winner.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
               <PlayerCard compact player={playerOf(winner)} stats={career.get(winner.id)} card={{ kind: 'stagione', reason: '' }} width={140} />
               <View style={{ flex: 1 }}>
-                <Text v="title">{best.list.map((a) => name(a.member_id)).join(' e ')}</Text>
+                <Text v="title">{joinNames(best.who.map(name))}</Text>
                 <Text>{live ? 'Per ora il miglior giocatore' : 'Miglior giocatore'}</Text>
-                <Text tone="dim">{AWARD_VALUE.best_player(Number(best.list[0].value))}</Text>
+                <Text tone="dim">{best.value}</Text>
               </View>
             </Pressable>
           )}
+          {!live && <Button testID="recap" icon="play" title="Rivedi la stagione" onPress={() => router.push(`/season/${id}/recap`)} />}
           <Section title={live ? 'Premi, se finisse oggi' : 'Premi'}>
-            {byKind.length ? <Group>{byKind.map(({ kind, list }) => <AwardRow key={kind} kind={kind} list={list} />)}</Group> : <Text tone="dim">Troppe poche partite per assegnare dei premi.</Text>}
+            {byKind.length ? <Group>{byKind.map((a) => <AwardRow key={a.kind} {...a} />)}</Group> : <Text tone="dim">Troppe poche partite per assegnare dei premi.</Text>}
           </Section>
           {(['avg', 'goals', 'assists'] as const).map((key) => {
             const def = RANKINGS.find((r) => r.key === key)!;
@@ -84,17 +72,17 @@ export default function SeasonScreen() {
   );
 }
 
-function AwardRow({ kind, list }: { kind: AwardKind; list: Award[] }) {
+function AwardRow({ kind, who, value }: ReturnType<typeof awardList>[number]) {
   const { member, name } = useLeagueData();
   return (
     <Row
-      left={<Avatar member={member(list[0].member_id)} size={40} />}
-      title={joinNames(list.map((a) => name(a.member_id)))}
+      left={<Avatar member={member(who[0])} size={40} />}
+      title={joinNames(who.map(name))}
       titleLines={3}
       subtitle={AWARD_NAME[kind]}
-      value={AWARD_VALUE[kind](Number(list[0].value))}
+      value={value}
       chevron={false}
-      onPress={() => router.push(`/player/${list[0].member_id}`)}
+      onPress={() => router.push(`/player/${who[0]}`)}
     />
   );
 }

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { PlayerCard } from '@/components/card/PlayerCard';
 import { ROLE_NAME, ROLES, roleOrder } from '@/domain/roles';
+import { overallOf } from '@/domain/xp';
 import type { Role } from '@/domain/types';
 import { count } from '@/lib/format';
 import { shareInvite } from '@/state/invite';
@@ -22,7 +23,7 @@ export default function Players() {
   const { width } = useWindowDimensions();
   const [sort, setSort] = useState<Sort | Role>('overall');
 
-  const byOverall = (a: string, b: string) => (career.get(b)?.overall ?? -1) - (career.get(a)?.overall ?? -1);
+  const byOverall = (a: string, b: string) => overallOf(career.get(b)) - overallOf(career.get(a));
   const isRole = (ROLES as string[]).includes(sort);
   const list = active
     .filter((m) => !isRole || m.primary_role === sort || m.secondary_role === sort)

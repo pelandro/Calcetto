@@ -5,7 +5,7 @@ import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { placesOf, type Lineup } from '@/domain/lineup';
 import { ROLE_NAME } from '@/domain/roles';
 import { useLeagueData } from '@/state/league-data';
-import { font, useTheme } from '@/theme';
+import { club, font, useTheme } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { Text } from '@/ui/Text';
 
@@ -30,6 +30,9 @@ function Grass({ w, h }: { w: number; h: number }) {
   );
 }
 
+/** Quanto viene alto il campo in piedi, per una data larghezza. */
+export const pitchHeight = (places: { y: number }[], width: number) => ((44 + new Set(places.map((p) => p.y)).size * 76) * width) / W;
+
 /**
  * La nostra squadra in campo. In piedi con i nomi, dove si legge e si tocca; coricata e piccola in Home,
  * dove basta un'occhiata per capire chi c'e' e quanti posti restano.
@@ -47,9 +50,8 @@ export function Pitch({ lineup, maybe = 0, small, selected, onSpot }: {
   const { member, name } = useLeagueData();
   const [w, setW] = useState(0);
   const places = placesOf(lineup.formation);
-  const rows = new Set(places.map((p) => p.y)).size;
   const widest = Math.max(...places.map((p) => places.filter((q) => q.y === p.y).length));
-  const [vw, vh] = small ? [W, 196] : [W, 44 + rows * 76];
+  const [vw, vh] = small ? [W, 196] : [W, pitchHeight(places, W)];
   const k = w / W;
   const size = (small ? Math.min(38, 168 / widest) : widest > 5 ? 38 : 44) * Math.min(1.25, k);
   // in piedi si attacca verso l'alto, e sotto il portiere resta il posto per il nome, che non rimpicciolisce col campo; coricata, verso destra
@@ -84,8 +86,8 @@ export function Pitch({ lineup, maybe = 0, small, selected, onSpot }: {
                   accessibilityLabel={`${id ? name(id) : 'Posto libero'}, ${ROLE_NAME[p.role].toLowerCase()}`}
                   onPress={() => onSpot?.(i)}
                   style={({ pressed }) => [{ alignItems: 'center', gap: 2 }, pressed && { opacity: 0.6 }]}>
-                  <View style={[styles.spot, { width: size, height: size, borderRadius: size }, id ? { borderColor: on ? c.accent : '#FFFFFF' } : unsure.has(i) ? { borderColor: c.accent } : [styles.free, on && { borderColor: c.accent }], on && { borderWidth: 4 }]}>
-                    {id ? <Avatar member={member(id)} size={size - (on ? 8 : 4)} /> : (
+                  <View style={[styles.spot, { width: size, height: size, borderRadius: size }, id ? { borderColor: on ? c.accent : club.goldLight } : unsure.has(i) ? { borderColor: c.accent } : [styles.free, on && { borderColor: c.accent }], on && { borderWidth: 4 }]}>
+                    {id ? <Avatar member={member(id)} size={size - (on ? 8 : 4)} shirt={p.role === 'POR' ? 'keeper' : 'field'} /> : (
                       <Text allowFontScaling={false} style={{ fontFamily: font.semibold, fontSize: size * (unsure.has(i) ? 0.44 : 0.27), lineHeight: size * 0.6, color: unsure.has(i) || on ? c.accent : '#FFFFFF' }}>{unsure.has(i) ? '?' : small ? '' : p.role}</Text>
                     )}
                   </View>

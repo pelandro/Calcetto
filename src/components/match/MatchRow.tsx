@@ -40,11 +40,11 @@ export function MatchRow({ match, who }: { match: Match; who?: Attendance }) {
         {match.status === 'scheduled' && who ? (
           <>
             <Slots going={who.squad.length} maybe={who.maybe.length} max={perSide(match)} />
-            <Text v="small" tone="dim" numberOfLines={1}>{attendanceLine(who, match)}. {match.venue}</Text>
+            <Text v="small" tone="dim" numberOfLines={2}>{attendanceLine(who, match)}. {match.venue}</Text>
           </>
         ) : (
           <Text v="small" tone={match.status === 'voting' ? 'accentInk' : 'dim'} numberOfLines={1} style={match.status === 'voting' && { fontFamily: font.semibold }}>
-            {off ? `Annullata${match.cancel_reason ? `: ${match.cancel_reason}` : ''}` : match.status === 'voting' ? `Pagelle aperte ancora per ${timeLeft(match.voting_closes_at!, now)}` : match.venue}
+            {off ? `Annullata${match.cancel_reason ? `: ${match.cancel_reason}` : ''}` : match.status === 'voting' ? `Si vota ancora per ${timeLeft(match.voting_closes_at!, now)}` : match.venue}
           </Text>
         )}
       </View>

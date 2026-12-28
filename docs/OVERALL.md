@@ -1,40 +1,57 @@
 # L'Overall
 
-`Overall = 40 + 10 × (media − 4)`, cioè la media dei voti per dieci, fra 40 e 100. Chi viaggia sul 7 vale 70.
+Si parte da **60**. Ogni partita votata dà o toglie XP, e **50 XP valgono un punto**. Va da 40 a 99. Il numero sale solo quando il punto è completo.
 
-La media è pesata: **un voto pesa la metà dopo dodici partite votate**. Entrano solo i voti dei compagni, non i gol.
+| Voce | XP |
+| --- | --- |
+| Voto | 4 per ogni decimo di differenza fra il voto e il proprio livello: al 72 il voto alla pari è 7,2, mezzo voto sopra dà +20, mezzo sotto −20 |
+| Partita giocata | +12 |
+| Gol e assist | 32 e 20 divisi per i gol che una squadra segna di solito: con 5, +6 e +4 |
+| MVP | +12 |
+| Pochi gol subiti | Portiere fino a 48, difensore 32, centrocampista e jolly 12, in proporzione a quanti se ne subiscono meno del solito. Subirne di più non toglie nulla |
 
-## Perché dodici
+- Gol, assist, MVP e gol subiti insieme danno al massimo **+40**.
+- Una partita sola sta fra **−50 e +100**: una serata storta costa al massimo un punto.
+- Le **prime 5 partite valgono doppio**, perché il 60 iniziale è uguale per tutti e dice ancora poco. Fino ad allora l'Overall è «provvisorio».
+- «Di solito» è la media delle ultime 20 partite, quella compresa. Finché sono meno di 5 si completa con 5 gol a squadra.
+- Conta il ruolo giocato in quella partita.
+- Senza abbastanza schede niente XP. Chi salta una partita non perde nulla.
 
-Simulazione su 3.000 giocatori e 40–45 partite ciascuno (`python3 scripts/overall-study.py`), ipotizzando che la media di una partita oscilli di 0,55 attorno al livello vero. Errori in punti Overall:
+I conti sono in `private.match_xp`; `match_ratings.xp` conserva le voci di ogni partita e la loro somma è sempre il totale. Ogni correzione ricalcola tutta la storia.
 
-| Metodo | Errore se il livello è stabile | Ritardo 15 partite dopo un miglioramento | Effetto di un voto in più alla 40ª partita |
-| --- | ---: | ---: | ---: |
-| Media semplice | 0,68 | −3,32 | 0,25 |
-| Ultime 10 partite | 1,37 | 0,02 | 1,00 |
-| Dimezza ogni 8 | 0,94 | −1,28 | 0,86 |
-| **Dimezza ogni 12** | **0,83** | **−1,85** | **0,62** |
-| Dimezza ogni 20 | 0,75 | −2,43 | 0,45 |
+## Perché così
 
-La media semplice dopo un anno non si muove più. Le ultime dieci fanno sobbalzare la carta. Dodici sta in mezzo: segue chi migliora e resta credibile. È una simulazione, non una misura su partite reali.
+Se gli XP salissero soltanto, vincerebbe chi gioca di più. Contando il voto **rispetto al proprio livello**, più si sale più è difficile, e ognuno si ferma dove merita: `10 × voto + 3 + XP dal campo ÷ 4`.
 
-## Provvisorio
+Simulazione (`python3 scripts/overall-study.py`), con circa 5 gol a squadra. Sono ipotesi, non partite reali:
 
-Nessun voto, nessun Overall: si mostra un trattino. Sotto le **5 partite votate** è «provvisorio», perché con 5 partite l'errore medio è ancora di circa 2 punti (4,3 dopo una sola).
+| Rendimento costante | Dopo 5 | 10 | 20 | 40 | Si ferma a |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Voto 5 | 56 | 55 | 54 | 53 | 53 |
+| Voto 6 | 62 | 62 | 63 | 63 | 63 |
+| Voto 6,8 | 68 | 69 | 71 | 73 | 73 |
+| Difensore da 7,2 | 71 | 73 | 76 | 78 | 78 |
+| Stella da 8 | 76 | 80 | 85 | 87 | 88 |
+| Attaccante da 8,2, 2 gol e 1 assist | 77 | 82 | 86 | 90 | 90 |
+
+Dopo 40 partite metà dei giocatori sta sotto 73, circa uno su sei arriva a 80 e uno su cento a 90. Le medie dei ruoli restano entro un punto.
 
 ## Cosa si vede
 
-Valore, variazione dell'ultima partita con il motivo, media delle ultime cinque pagelle e grafico storico. In classifica stagionale l'Overall usa solo le partite di quella stagione, quindi può differire da quello sulla carta; la schermata lo dice.
+Numero, XP che mancano al prossimo punto, XP dell'ultima partita voce per voce, ultime cinque pagelle e grafico. In classifica stagionale ogni stagione riparte da 60 per tutti, quindi il numero può differire da quello sulla carta; la schermata lo dice.
 
 ## Carte
 
 | Carta | Quando |
 | --- | --- |
 | Maglia di prova | Meno di 5 partite votate |
-| Tinta unita, con la fascia, a cerchi, a righe, a scacchi | Sotto 60, da 60, da 65, da 71, da 77 |
+| Tinta unita, con la fascia, a cerchi, a righe, a scacchi | Sotto 64, da 64, da 70, da 76, da 82 |
 | Fratino | MVP dell'ultima partita votata |
+| Porcobaleno | Voto più basso dell'ultima partita votata, con la bandierina nel profilo e nelle pagelle. A pari merito tocca a tutti; se i voti sono tutti uguali a nessuno |
 | Maglia rosa | Primo per media voto nella stagione, con il minimo di partite |
 | Traguardo | Numero tondo di presenze, gol, assist o MVP raggiunto nell'ultima partita |
 | Stagione | Premio dell'ultima stagione chiusa |
 
-Se ne valgono più d'una vince la più rara: stagione, MVP, traguardo, maglia rosa, livello.
+Ognuno sceglie lo stile della sua carta, e gli altri la vedono così. **Classica** è quella di partenza, con i nomi qui sopra. **Ognissanti** è la maglia vera, bianca per chi gioca e nera per i portieri: tinta unita, gessata, prime foglie, fogliame, fiorita. Le soglie sono le stesse.
+
+Se ne valgono più d'una vince la più rara: stagione, MVP, voto più basso, traguardo, maglia rosa, livello.

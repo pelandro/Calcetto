@@ -1,19 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { activeCard, milestoneJustReached, nextMilestone, nextLevel, levelFor, type CardContext } from '@/domain/cards';
+import { activeCard, worstOf, awardList, cardName, milestoneJustReached, nextMilestone, nextLevel, levelFor, type CardContext } from '@/domain/cards';
+import { kitFor } from '@/components/card/kits';
 import { keysFor } from '@/data/keys';
-import { explainOverall, headToHead, outcome } from '@/domain/explain';
+import { headToHead, outcome } from '@/domain/explain';
+import { fmtXp, overallOf, progressOf, shownOverall, toOverall, xpLines } from '@/domain/xp';
 import { rebase, sameFields } from '@/domain/form';
-import { callMessage, debtsMessage, resultMessage } from '@/domain/messages';
+import { callMessage, debtsMessage, scorersOf, voteMessage } from '@/domain/messages';
 import { canEditMember, canSeeVotes, permissionsOf, visibilityOf } from '@/domain/permissions';
 import { rank, RANKING_GROUPS, rankingLabel, RANKINGS } from '@/domain/rankings';
 import { autoLineup, currentLineup, enter, formationsFor, move, perSide, placed, placesOf, playedRoles, reconcile, reshape, savedLineup, sidesOf, spotsOf, suggestFormation, type Lineup } from '@/domain/lineup';
 import { ageOn, birthText, parseBirth, tagOf, typeBirth } from '@/domain/person';
 import { addGoal, leftOut, removeGoal, resultProblem, resultStamp, scoreOf, setAssist, takenOff, withLineup, type ResultDraft } from '@/domain/result';
+import { bestPairs, bondsOf, recordsOf, seasonOf, streaksOf } from '@/domain/team';
 import { balancedSplit, randomSplit, strength, type Candidate } from '@/domain/teams';
-import type { Goal, HistoryEntry, Match, Rating, Role, RosterEntry, Side, Stats } from '@/domain/types';
+import type { Goal, HistoryEntry, Match, Partnership, Role, RosterEntry, Side, Stats, TeamBest } from '@/domain/types';
 import { venuesOf } from '@/domain/venues';
 import { groupVotes, isValidVote, voteAt, VOTE_SCALE } from '@/domain/votes';
-import { fmtAvg, fmtSigned, formatCode, relativeDay, seasonNameFor, timeLeft } from '@/lib/format';
+import { fmtAvg, formatCode, relativeDay, seasonNameFor, timeLeft } from '@/lib/format';
 import { fmtEuro, parseEuro } from '@/lib/money';
 import { faceColors, palettes, voteColor } from '@/theme/tokens';
 
@@ -78,23 +81,30 @@ describe('squadre', () => {
 });
 
 describe('carte', () => {
-  const ctx = (o: Partial<CardContext>): CardContext => ({ career: stats({}), seasonRated: 5, isLastMvp: false, isLeader: false, milestone: null, lastSeasonAwards: [], ...o });
+  const ctx = (o: Partial<CardContext>): CardContext => ({ career: stats({}), seasonRated: 5, isLastMvp: false, isLastWorst: false, isLeader: false, milestone: null, lastSeasonAwards: [], ...o });
   it('il terreno segue l\'Overall mostrato, provvisorio sotto le 5 partite', () => {
     const s = (overall: number | null, rated = 9) => levelFor({ overall, rated });
-    expect([s(59.4), s(59.5), s(64.4), s(64.5), s(70.6), s(76.5)]).toEqual(['unita', 'fascia', 'fascia', 'cerchi', 'righe', 'scacchi']);
+    expect([s(63.98), s(64), s(69.98), s(70), s(76), s(82)]).toEqual(['unita', 'fascia', 'fascia', 'cerchi', 'righe', 'scacchi']);
     expect(s(90, 4)).toBe('prova');
     expect(levelFor(undefined)).toBe('prova');
-    expect(nextLevel(63)).toEqual({ kind: 'cerchi', from: 65 });
-    expect(nextLevel(80)).toBeNull();
+    expect(nextLevel(69.9)).toEqual({ kind: 'cerchi', from: 70 });
+    expect(nextLevel(82)).toBeNull();
   });
   it('rispetta la precedenza fra carte speciali', () => {
     const all = { isLastMvp: true, isLeader: true, milestone: { kind: 'goals', value: 50 } as const };
     expect(activeCard(ctx({ ...all, seasonRated: 0, lastSeasonAwards: ['most_present', 'top_scorer'] }))).toEqual({ kind: 'stagione', reason: 'Capocannoniere' });
     expect(activeCard(ctx({ ...all, lastSeasonAwards: ['top_scorer'] })).kind).toBe('mvp');
+    expect(activeCard(ctx({ ...all, isLastMvp: false, isLastWorst: true })).kind).toBe('porcobaleno');
     expect(activeCard(ctx({ ...all, isLastMvp: false }))).toEqual({ kind: 'traguardo', reason: '50 gol' });
     expect(activeCard(ctx({ isLeader: true })).kind).toBe('capolista');
     expect(activeCard(ctx({})).kind).toBe('cerchi');
     expect(activeCard(ctx({ career: undefined })).reason).toBe('Mai votato');
+  });
+  it('il voto piu\' basso: pari merito compreso, nessuno se sono tutti uguali o senza voto', () => {
+    const r = (...v: (number | null)[]) => [...worstOf(v.map((rating, i) => ({ member_id: `p${i}`, rating })))];
+    expect(r(7, 5.5, null, 6)).toEqual(['p1']);
+    expect(r(7, 5, 5)).toEqual(['p1', 'p2']);
+    expect([r(6, 6), r(6), r(null, null), r()]).toEqual([[], [], [], []]);
   });
   it('riconosce il traguardo solo nella partita in cui si supera', () => {
     const t = (played: number, goals: number) => ({ played, goals, assists: 0, mvps: 0 });
@@ -196,11 +206,15 @@ describe('inserimento risultato', () => {
 });
 
 describe('spiegazioni e formati', () => {
-  it('racconta il cambio di Overall', () => {
-    expect(explainOverall(7.4, 69, 70.2)).toBe('7,4 è sopra il tuo livello di 6,9: l\'Overall sale di 1,2.');
-    expect(explainOverall(6, 70, 69.4)).toBe('6 è sotto il tuo livello di 7: l\'Overall scende di 0,6.');
-    expect(explainOverall(7, null, 70)).toContain('parte da 70');
-    expect(explainOverall(null, 70, 70)).toContain('non conta');
+  it('gli XP: barra, prossimo punto e voci che hanno contato', () => {
+    expect([overallOf(undefined), shownOverall(72.98), shownOverall(73)]).toEqual([60, 72, 73]);
+    expect(progressOf(72.64)).toEqual({ have: 32, missing: 18, next: 73 });
+    expect(progressOf(60)).toEqual({ have: 0, missing: 50, next: 61 });
+    expect(progressOf(99).missing).toBeNull();
+    expect([toOverall(73), toOverall(80), toOverall(90)]).toEqual(['al 73', 'all\'80', 'al 90']);
+    expect([fmtXp(41), fmtXp(-20), fmtXp(0)]).toEqual(['+41 XP', '−20 XP', '0 XP']);
+    const xp = { vote: 0, played: 12, goals: 13, assists: 0, defense: 0, mvp: 0, debut: 0, limit: 0, total: 25 };
+    expect(xpLines(xp, 7.2, 72).map((l) => [l.label, l.value])).toEqual([['Voto 7,2 (livello 7,2)', 0], ['Partita giocata', 12], ['Gol', 13]]);
   });
   it('bilancio fra due giocatori', () => {
     const h = (id: string, team: 'A' | 'B', a: number, b: number, rating: number | null) => ({ match_id: id, team, score_a: a, score_b: b, rating }) as HistoryEntry;
@@ -209,7 +223,7 @@ describe('spiegazioni e formati', () => {
     expect(r).toEqual({ together: { V: 1, N: 0, P: 0 }, against: { V: 0, N: 0, P: 1 }, betterA: 1, betterB: 1 });
   });
   it('formatta in italiano', () => {
-    expect([fmtAvg(7.25), fmtAvg(7), fmtSigned(0.42), fmtSigned(-1.25), fmtSigned(0.01), formatCode('ABCD2345')]).toEqual(['7,25', '7', '+0,4', '−1,2', '0', 'ABCD-2345']);
+    expect([fmtAvg(7.25), fmtAvg(7), formatCode('ABCD2345')]).toEqual(['7,25', '7', 'ABCD-2345']);
     const now = new Date(2027, 0, 5, 12);
     expect(relativeDay(new Date(2027, 0, 6, 1).toISOString(), now)).toBe('Domani');
     expect(relativeDay(new Date(2027, 0, 7, 20).toISOString(), now)).toBe('Giovedì');
@@ -247,13 +261,57 @@ describe('messaggi per il gruppo', () => {
   it('risultato: marcatori, autogol dalla parte giusta e MVP', () => {
     const g = (team: Side, scorer_id: string, own_goal = false) => ({ team, scorer_id, own_goal }) as Goal;
     const goals = [g('A', 'Ale'), g('A', 'Ale'), g('A', 'Bea', true), g('B', 'Dino')];
-    const t = resultMessage({ league: 'Giovedì', match: { ...m, status: 'closed' }, goals, ratings: [{ member_id: 'Ale', rating: 8.25, is_mvp: true } as Rating], name });
-    expect(t.split('\n').slice(1)).toEqual(['Noi 3-1 Bar Sport', 'Gol Noi: Ale 2, autogol di Bea', 'Gol Bar Sport: Dino', 'MVP: Ale con 8,25']);
+    expect([scorersOf(goals, 'A', name), scorersOf(goals, 'B', name), scorersOf([], 'A', name)]).toEqual(['Ale 2, autogol di Bea', 'Dino', '']);
   });
   it('a pagelle aperte non anticipa niente', () => {
-    expect(resultMessage({ league: 'G', match: { ...m, status: 'voting' }, goals: [], ratings: [], name })).toMatch(/votate!$/);
+    expect(voteMessage({ league: 'G', match: { ...m, status: 'voting', voting_closes_at: '2027-01-11T21:10:00Z' }, toVote: ['Ale', 'Ivo'], name })).toMatch(/Noi 3-1 Bar Sport\nPagelle aperte su Ognissanti FC fino a .* alle \d\d:\d\d\. Mancano Ale e Ivo\.$/);
   });
   it('conti', () => expect(debtsMessage('G', [{ member_id: 'Teo', matches: 2, cents: 1150 }], name)).toBe('G, quote da saldare:\nTeo 11,50 € (2 partite)'));
+});
+
+describe('stile della carta', () => {
+  it('la classica e\' quella di partenza; lo stile cambia maglia e nome, non il livello', () => {
+    expect([cardName('righe'), cardName('righe', 'classic'), cardName('righe', 'club'), cardName('capolista', 'club')]).toEqual([cardName('righe'), cardName('righe'), 'Fogliame', cardName('capolista')]);
+    expect(kitFor('righe', 'CEN')).toEqual(kitFor('righe', 'CEN', 'classic'));
+    expect(kitFor('righe', 'CEN').leaves).toBeUndefined();
+    expect(kitFor('righe', 'POR', 'club').base).not.toBe(kitFor('righe', 'CEN', 'club').base);
+  });
+  it('premi: nell\'ordine giusto e con chi li divide', () => {
+    const a = (kind: 'best_player' | 'top_scorer', member_id: string, value: number) => ({ kind, member_id, value });
+    expect(awardList([a('top_scorer', 'x', 9), a('best_player', 'y', 7.5), a('top_scorer', 'z', 9)])).toEqual([
+      { kind: 'best_player', who: ['y'], value: 'Media 7,5' }, { kind: 'top_scorer', who: ['x', 'z'], value: '9 gol' }]);
+  });
+});
+
+describe('la squadra', () => {
+  const pair = (a: string, b: string, played: number, wins: number, a_to_b = 0, b_to_a = 0): Partnership => ({ a, b, played, wins, a_to_b, b_to_a });
+
+  it('intese: chi vince di piu\' in proporzione, chi serve e chi e\' servito, da qualunque lato della coppia', () => {
+    const all = [pair('ale', 'bea', 10, 5, 1, 4), pair('ale', 'ciro', 4, 3, 3, 0), pair('ale', 'dino', 2, 2, 0, 0), pair('bea', 'ciro', 9, 9, 9, 9)];
+    expect(bondsOf(all, 'ale')).toEqual([{ kind: 'wins', mate: 'ciro', wins: 3, played: 4 }, { kind: 'given', mate: 'ciro', count: 3 }, { kind: 'taken', mate: 'bea', count: 4 }]);
+    expect(bondsOf([pair('ale', 'bea', 10, 5, 1, 4)], 'bea')).toEqual([{ kind: 'wins', mate: 'ale', wins: 5, played: 10 }, { kind: 'given', mate: 'ale', count: 4 }]);
+    expect(bondsOf(all, 'nuovo')).toEqual([]);
+    expect(bestPairs(all, 2).map((p) => p.a + p.b)).toEqual(['beaciro', 'alebea']);
+  });
+
+  it('serie: un\'assenza ferma le presenze ma non i gol, una partita a secco il contrario', () => {
+    const day = (n: number) => `2026-11-${String(n).padStart(2, '0')}T20:00:00Z`;
+    const games = [1, 2, 3, 4, 5].map((n) => ({ id: `m${n}`, status: 'closed', starts_at: day(n) }) as Match).concat({ id: 'm6', status: 'scheduled', starts_at: day(6) } as Match, { id: 'm7', status: 'cancelled', starts_at: day(4) } as Match);
+    const h = (n: number, goals: number, rating: number | null = 7) => ({ match_id: `m${n}`, season_id: n < 3 ? 's1' : 's2', starts_at: day(n), goals, assists: 1, rating, is_mvp: n === 5 }) as HistoryEntry;
+    const list = [h(1, 0), h(2, 1), h(4, 2, 8), h(5, 1, 8)];
+    expect(streaksOf(list, games)).toEqual({ present: 2, scoring: 3 });
+    expect(streaksOf([], games)).toEqual({ present: 0, scoring: 0 });
+    expect(streaksOf(list.slice(0, 3), games).present).toBe(0);
+    const s = seasonOf([...list, h(3, 0, null)], 's2');
+    expect([s.played, s.goals, s.assists, s.mvps, s.average, s.best?.match_id]).toEqual([3, 3, 3, 1, 8, 'm5']);
+    expect(seasonOf(list, 'altra')).toMatchObject({ played: 0, average: null, best: undefined });
+  });
+
+  it('record: in ordine, con i pari merito; diviso fra piu\' di tre non e\' un record', () => {
+    const r = (kind: TeamBest['kind'], member_id: string | null, value: number) => ({ kind, member_id, match_id: 'm', value }) as TeamBest;
+    const rows = [r('goals', 'ale', 3), r('goals', 'bea', 3), r('win', null, 4), ...['a', 'b', 'c', 'd'].map((x) => r('played_streak', x, 5))];
+    expect(recordsOf(rows)).toEqual([{ kind: 'win', value: 4, match: 'm', who: [] }, { kind: 'goals', value: 3, match: 'm', who: ['ale', 'bea'] }]);
+  });
 });
 
 describe('formazione', () => {

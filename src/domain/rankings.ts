@@ -1,4 +1,4 @@
-import { roundOverall } from './cards';
+import { shownOverall } from './xp';
 import { fmtAvg, fmtFixed } from '@/lib/format';
 import type { Stats } from './types';
 
@@ -23,7 +23,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const perMatch = (n: number, s: Stats) => `${fmtAvg(n / s.played)} a partita`;
 
 export const RANKINGS: RankingDef[] = [
-  { key: 'overall', label: 'Overall', group: 'votes', needsMinimum: true, value: (s) => s.overall, format: (v) => String(roundOverall(v)), detail: (s) => plural(s.rated, 'partita votata', 'partite votate') },
+  { key: 'overall', label: 'Overall', group: 'votes', needsMinimum: true, value: (s) => s.overall, format: (v) => String(shownOverall(v)), detail: (s) => plural(s.rated, 'partita votata', 'partite votate') },
   { key: 'avg', label: 'Media voto', group: 'votes', needsMinimum: true, value: (s) => s.avg_rating, format: (v) => fmtFixed(v), detail: (s) => plural(s.rated, 'partita votata', 'partite votate') },
   { key: 'form', label: 'Forma', group: 'votes', needsMinimum: true, value: (s) => s.form_avg, format: (v) => fmtFixed(v), detail: () => 'Media delle ultime 5' },
   { key: 'mvps', label: 'MVP', group: 'votes', needsMinimum: false, value: (s) => s.mvps, format: String, detail: (s) => plural(s.played, 'partita', 'partite') },

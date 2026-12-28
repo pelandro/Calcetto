@@ -6,7 +6,7 @@ import { Icon, type IconName } from './icons';
 import { Num } from './Num';
 import { Text } from './Text';
 
-export interface Option<T extends string> { value: T; label: string }
+export interface Option<T extends string> { value: T; label: string; testID?: string }
 
 /** Scelta fra poche voci sempre visibili. */
 export function Segmented<T extends string>({ options, value, onChange }: { options: Option<T>[]; value: T; onChange: (v: T) => void }) {
@@ -20,6 +20,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
         return (
           <Pressable
             key={o.value}
+            testID={o.testID}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             onPress={() => {

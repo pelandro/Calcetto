@@ -1,7 +1,9 @@
 import { Platform } from 'react-native';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { openBallotsQuery } from '@/data/queries';
+import { setBadge } from '@/lib/push';
 import { useCurrentLeague } from '@/state/session';
 import { font, useTheme } from '@/theme';
 
@@ -17,8 +19,10 @@ const TABS = [
 export default function TabsLayout() {
   const { c } = useTheme();
   const { league } = useCurrentLeague();
-  const ballots = useQuery(openBallotsQuery).data ?? [];
-  const waiting = ballots.some((b) => b.league_id === league.id);
+  const { data: ballots } = useQuery(openBallotsQuery);
+  const waiting = ballots?.some((b) => b.league_id === league.id);
+  const todo = ballots?.length;
+  useEffect(() => { if (todo !== undefined) void setBadge(todo); }, [todo]);
   return (
     <NativeTabs
       backgroundColor={c.surface}

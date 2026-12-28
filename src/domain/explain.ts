@@ -1,5 +1,4 @@
-import { fmtAvg, fmtSigned } from '@/lib/format';
-import { roundOverall } from './cards';
+import { fmtAvg } from '@/lib/format';
 import type { HistoryEntry, Stats } from './types';
 
 export type Outcome = 'V' | 'N' | 'P';
@@ -10,19 +9,6 @@ export function outcome(h: Pick<HistoryEntry, 'team' | 'score_a' | 'score_b'>): 
 }
 
 export const OUTCOME_NAME: Record<Outcome, string> = { V: 'Vittoria', N: 'Pareggio', P: 'Sconfitta' };
-
-/** Perche' l'Overall e' cambiato, in una frase. La media "pesata" e' l'Overall diviso dieci. */
-export function explainOverall(rating: number | null, before: number | null, after: number | null): string {
-  if (rating === null) return 'Troppi pochi voti: questa partita non conta per l\'Overall.';
-  if (after === null) return '';
-  if (before === null) return `Primo voto ricevuto: ${fmtAvg(rating)}. Il tuo Overall parte da ${roundOverall(after)}.`;
-  const level = before / 10;
-  const delta = after - before;
-  if (Math.abs(delta) < 0.05) return `${fmtAvg(rating)} è in linea con il tuo livello: l'Overall non si muove.`;
-  return delta > 0
-    ? `${fmtAvg(rating)} è sopra il tuo livello di ${fmtAvg(level)}: l'Overall sale di ${fmtSigned(delta).slice(1)}.`
-    : `${fmtAvg(rating)} è sotto il tuo livello di ${fmtAvg(level)}: l'Overall scende di ${fmtSigned(delta).slice(1)}.`;
-}
 
 /** Voci del ruolo nel profilo, oltre alla tabella comune. Solo dati davvero registrati. */
 export function roleHighlights(role: string, s: Stats): { label: string; value: string }[] {

@@ -4,46 +4,51 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { font } from '@/theme';
 import { useToast } from '@/ui/feedback';
-import { onPitch, PitchImage } from '../PitchImage';
+import { CLUB_TONES, ClubBackdrop } from '../club/ClubBackdrop';
+import { Crest } from '../club/Crest';
 
-const W = 360;
-const H = 450;
+/** Larghezza di progetto: l'immagine esce tre volte tanto, 1080 punti. */
+export const SHARE_W = 360;
 
 /**
- * Immagine da mandare nel gruppo: 1080x1350, sempre sullo stesso sfondo qualunque sia il tema.
+ * Immagine da mandare nel gruppo, sulla maglia nera di Ognissanti qualunque sia il tema.
  * Sta montata fuori schermo cosi' foto e caratteri sono gia' caricati quando si preme Condividi.
  */
-export function useShareImage(content: ReactNode, caption: string) {
+export function useShareImage(content: ReactNode, { caption, title, height = 450 }: { caption: string; title: string; height?: number }) {
   const ref = useRef<ComponentRef<typeof View>>(null);
   const toast = useToast();
   const [busy, setBusy] = useState(false);
 
   const share = async () => {
+    if (busy) return;
     setBusy(true);
     try {
-      const uri = await captureRef(ref, { format: 'png', quality: 1, width: 1080, height: 1350, result: Platform.OS === 'web' ? 'data-uri' : 'tmpfile' });
+      const uri = await captureRef(ref, { format: 'png', quality: 1, width: SHARE_W * 3, height: height * 3, result: Platform.OS === 'web' ? 'data-uri' : 'tmpfile' });
       if (Platform.OS === 'web') {
         const a = document.createElement('a');
         a.href = uri;
         a.download = 'ognissanti.png';
         a.click();
-      } else await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Condividi la carta' });
+      } else await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: title });
     } catch {
       toast('Non sono riuscito a creare l\'immagine. Riprova.', 'error');
     }
     setBusy(false);
   };
 
+  const { ink, dim } = CLUB_TONES.black;
   const frame = (
     <View style={styles.off} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      <View ref={ref} collapsable={false} style={{ width: W, height: H, backgroundColor: '#123A9C', alignItems: 'center', justifyContent: 'center' }}>
-        <PitchImage />
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(5, 18, 66, 0.35)' }]} />
-        {content}
-        <View style={styles.foot}>
-          <Text allowFontScaling={false} style={{ fontFamily: font.semibold, fontSize: 16, color: onPitch.text }}>Ognissanti FC</Text>
-          <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 12, color: onPitch.dim, flexShrink: 1 }}>{caption}</Text>
+      <View ref={ref} collapsable={false} style={{ width: SHARE_W, height, overflow: 'hidden' }}>
+        <ClubBackdrop width={SHARE_W} height={height} leaves={0.6} />
+        <View style={styles.head}>
+          <Crest height={52} />
+          <View style={{ flex: 1 }}>
+            <Text allowFontScaling={false} style={{ fontFamily: font.semibold, fontSize: 17, lineHeight: 22, color: ink }}>Ognissanti FC</Text>
+            <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 12.5, lineHeight: 17, color: dim }}>{caption}</Text>
+          </View>
         </View>
+        <View style={styles.body}>{content}</View>
       </View>
     </View>
   );
@@ -52,5 +57,6 @@ export function useShareImage(content: ReactNode, caption: string) {
 
 const styles = StyleSheet.create({
   off: { position: 'absolute', left: -4000, top: 0, pointerEvents: 'none' },
-  foot: { position: 'absolute', left: 28, right: 28, bottom: 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 16 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 22, paddingTop: 18 },
+  body: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 14 },
 });

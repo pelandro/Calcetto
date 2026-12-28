@@ -4,13 +4,13 @@ import { useWindowDimensions, View } from 'react-native';
 import { api } from '@/data/actions';
 import { keys } from '@/data/keys';
 import { useAvatarUrls } from '@/data/queries';
-import type { ActiveCard } from '@/domain/cards';
+import { CARD_STYLE, type ActiveCard } from '@/domain/cards';
 import { ageOn, birthText, FOOT_LABEL, parseBirth, tagOf, typeBirth } from '@/domain/person';
-import type { Foot, Profile, Role, Stats } from '@/domain/types';
+import type { CardStyle, Foot, Profile, Role, Stats } from '@/domain/types';
 import { type AppError, toAppError } from '@/lib/errors';
 import { deletePhotos, pickPhoto, uploadPhoto, type PickedPhoto } from '@/lib/photo';
 import { Button } from '@/ui/Button';
-import { Chip } from '@/ui/controls';
+import { Chip, Segmented } from '@/ui/controls';
 import { Field, Labeled } from '@/ui/Field';
 import { useToast } from '@/ui/feedback';
 import { Text } from '@/ui/Text';
@@ -34,6 +34,7 @@ export function ProfileForm({ profile, stats, card, submitLabel, onSaved, header
   const [foot, setFoot] = useState<Foot | null>(profile.foot);
   const [leftBirth, setLeftBirth] = useState(false);
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
+  const [style, setStyle] = useState<CardStyle>(profile.card_style ?? 'classic');
   const [removed, setRemoved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +63,7 @@ export function ProfileForm({ profile, stats, card, submitLabel, onSaved, header
       await api.updateProfile(profile.id, {
         full_name: fullName.trim(), nickname: nickname.trim() || null, avatar_path,
         primary_role: role!, secondary_role: second, bio: bio.trim() || null,
-        birth_date: birthDate ?? null, tag: tag || null, foot,
+        birth_date: birthDate ?? null, tag: tag || null, foot, card_style: style,
       });
       if (avatar_path !== profile.avatar_path) await deletePhotos(profile.id, avatar_path).catch(() => {});
       await qc.invalidateQueries({ queryKey: keys.profile });
@@ -82,11 +83,12 @@ export function ProfileForm({ profile, stats, card, submitLabel, onSaved, header
           width={Math.min(width * 0.58, 240)}
           stats={stats}
           card={card ?? { kind: 'prova', reason: 'Mai votato' }}
-          player={{ name: name || 'Tu', role: role ?? 'JOL', tag: tag || null, age: ageOn(birthDate), foot, avatarUrl: shownUrl }}
+          player={{ name: name || 'Tu', role: role ?? 'JOL', tag: tag || null, age: ageOn(birthDate), foot, avatarUrl: shownUrl, style }}
         />
+        {card && <View style={{ width: 260 }}><Segmented value={style} onChange={setStyle} options={(Object.keys(CARD_STYLE) as CardStyle[]).map((s) => ({ value: s, label: CARD_STYLE[s], testID: `style-${s}` }))} /></View>}
         <Text v="small" tone="dim" center>L&apos;immagine la scegli tu: una foto, uno stemma, quello che vuoi. Puoi anche lasciarla vuota.</Text>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-          <Button small kind="secondary" title={shownUrl ? 'Cambia immagine' : 'Scegli un\'immagine'} onPress={() => void pick('library')} />
+          <Button testID="pick-image" small kind="secondary" title={shownUrl ? 'Cambia immagine' : 'Scegli un\'immagine'} onPress={() => void pick('library')} />
           <Button small kind="secondary" title="Scatta" onPress={() => void pick('camera')} />
           {shownUrl && <Button small kind="plain" title="Togli" onPress={() => { setPhoto(null); setRemoved(true); }} />}
         </View>

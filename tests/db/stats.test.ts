@@ -4,7 +4,7 @@ import { db, getMatch, inHours, makeLeague, makeMatch, newClient, ok, password, 
 afterAll(() => db.end());
 
 describe('overall, statistiche e stagioni', () => {
-  it('calcola l\'Overall come da formula, in ordine di data, anche inserendo partite in ritardo', async () => {
+  it('gli XP si sommano in ordine di data, anche inserendo partite in ritardo', async () => {
     const { admin, players, leagueId } = await makeLeague(4);
     const [a] = players;
     const votes = [8, 5, 7];
@@ -13,16 +13,41 @@ describe('overall, statistiche e stagioni', () => {
       await playMatch(admin, leagueId, players.slice(0, 2), players.slice(2), [1, 0], (t) => (t === a ? votes[i] : 6), [], hoursAgo[i]);
     const h = await ok<any[]>(a.api.rpc('get_member_history', { p_member: a.memberId }));
     expect(h.map((x) => x.rating)).toEqual([8, 7, 5]);
-    const d = 0.5 ** (1 / 12);
-    const expected = (xs: number[]) => {
-      const w = xs.map((_, i) => d ** (xs.length - 1 - i));
-      return 10 * (xs.reduce((s, x, i) => s + x * w[i], 0) / w.reduce((s, x) => s + x, 0));
-    };
-    expect(h[0].overall_before).toBeNull();
-    [[8], [8, 7], [8, 7, 5]].forEach((xs, i) => expect(h[i].overall_after).toBeCloseTo(expected(xs), 1));
+    // una vittoria 1-0 da centrocampista jolly con le medie iniziali: +12 per esserci, e il voto contro il proprio livello
+    expect(h[0]).toMatchObject({ overall_before: 60, xp: { vote: 80, played: 12, goals: 0, assists: 0 } });
+    for (const x of h) {
+      const { total, ...parts } = x.xp;
+      expect(Object.values(parts as Record<string, number>).reduce((p, v) => p + v, 0)).toBe(total);
+      expect(x.overall_after).toBeCloseTo(x.overall_before + total / 50, 5);
+    }
+    expect(h[1].xp.vote).toBe(Math.round(4 * (70 - h[1].overall_before)));
+    expect(h[2].overall_after).toBeLessThan(h[1].overall_after);
     expect(h[2].overall_before).toBe(h[1].overall_after);
     const [s] = (await ok<any[]>(a.api.rpc('get_league_stats', { p_league: leagueId }))).filter((x) => x.member_id === a.memberId);
     expect(s).toMatchObject({ played: 3, rated: 3, last_rating: 5, form_avg: 6.67, form: [8, 7, 5], wins: 3, overall: h[2].overall_after });
+  });
+
+  it('gli XP di una partita: ruolo, gol, assist, gol subiti, limiti ed esordio', async () => {
+    const xp = async (o: Record<string, unknown> = {}) => {
+      const p = { overall: 70, rated: 9, rating: 7, role: 'ATT', goals: 0, assists: 0, conceded: 5, mvp: false, par: 5, ...o };
+      const [r] = await sql('select private.match_xp($1, $2, $3, $4::public.player_role, $5, $6, $7, $8, $9) x', [p.overall, p.rated, p.rating, p.role, p.goals, p.assists, p.conceded, p.mvp, p.par]);
+      return r.x as Record<string, number>;
+    };
+    expect(await xp()).toEqual({ vote: 0, played: 12, goals: 0, assists: 0, defense: 0, mvp: 0, debut: 0, limit: 0, total: 12 });
+    expect(await xp({ rating: 7.5, goals: 2, assists: 1 })).toMatchObject({ vote: 20, goals: 13, assists: 4, total: 49 });
+    // dove si segna il doppio, un gol vale la meta'
+    expect(await xp({ goals: 2, par: 10 })).toMatchObject({ goals: 6 });
+    const defense = await Promise.all(['POR', 'DIF', 'CEN', 'JOL', 'ATT'].map(async (role) => (await xp({ role, conceded: 2 })).defense));
+    expect(defense).toEqual([29, 19, 7, 7, 0]);
+    // subire piu' del solito non toglie niente
+    expect((await xp({ role: 'POR', conceded: 12 })).defense).toBe(0);
+    // quello che si fa in campo non supera 40; una partita sola sta fra -50 e +100
+    expect(await xp({ goals: 9, mvp: true })).toMatchObject({ total: 52 });
+    expect(await xp({ rating: 4 })).toMatchObject({ vote: -120, total: -50 });
+    expect(await xp({ rating: 10, goals: 9 })).toMatchObject({ total: 100 });
+    expect(await xp({ rated: 4 })).toMatchObject({ debut: 12, total: 24 });
+    // il massimo e' 99
+    expect(await xp({ overall: 98.9, rating: 10 })).toMatchObject({ total: 5 });
   });
 
   it('chi non ha giocato non ha statistiche ne\' Overall inventati', async () => {
@@ -79,7 +104,7 @@ describe('overall, statistiche e stagioni', () => {
     await ok(admin.api.rpc('cancel_match', { p_match: id, p_reason: 'doppione' }));
     expect(await ok(admin.api.rpc('get_league_stats', { p_league: leagueId }))).toEqual([]);
     await ok(admin.api.rpc('restore_match', { p_match: id }));
-    expect((await ok<any[]>(admin.api.rpc('get_league_stats', { p_league: leagueId })))[0]).toMatchObject({ overall: 70, rated: 1 });
+    expect((await ok<any[]>(admin.api.rpc('get_league_stats', { p_league: leagueId })))[0]).toMatchObject({ rated: 1, last_rating: 7 });
   });
 });
 
@@ -132,7 +157,9 @@ describe('sincronizzazione e notifiche', () => {
     const id = await makeMatch(admin, leagueId);
     await ok(saveResult(admin, id, players.slice(0, 2), players.slice(2), [1, 0]) as any);
     await ok(players[1].api.rpc('submit_ballot', { p_match: id, p_request: crypto.randomUUID(), p_votes: players.filter((p) => p !== players[1]).map((p) => ({ member_id: p.memberId, score: 7 })) }));
-    await sql(`update public.matches set voting_closes_at = now() + interval '3 hours' where id = $1`, [id]);
+    await sql(`update public.matches set voting_opened_at = now() - interval '20 hours', voting_closes_at = now() + interval '3 hours' where id = $1`, [id]);
+    // a qualunque ora giri il test, nella lega e' mezzogiorno passato: di notte i solleciti aspettano
+    await sql(`update public.leagues set timezone = (select name from pg_timezone_names where name like 'Etc/%' and (now() at time zone name)::time between '12:00' and '13:00' limit 1) where id = $1`, [leagueId]);
     await sql('select private.run_jobs()'); await sql('select private.run_jobs()');
     const n = await sql(`select user_id from public.notifications where match_id = $1 and kind = 'voting_reminder'`, [id]);
     expect(n.map((x) => x.user_id).sort()).toEqual([players[0], players[2], players[3]].map((p) => p.userId).sort());

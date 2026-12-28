@@ -1,7 +1,10 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { PigFlag } from '@/components/player/PigFlag';
+import { worstOf } from '@/domain/cards';
+import { fmtXp } from '@/domain/xp';
 import type { Match, Rating, RosterEntry } from '@/domain/types';
-import { count, fmtAvg, fmtFixed, fmtSigned } from '@/lib/format';
+import { count, fmtAvg, fmtFixed } from '@/lib/format';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { useTheme, voteColor } from '@/theme';
@@ -20,6 +23,7 @@ export function Pagelle({ match, ratings, roster }: { match: Match; ratings: Rat
   const { me } = useCurrentLeague();
   const narrow = useWindowDimensions().width < 360;
   const sideOf = new Map(roster.map((r) => [r.member_id, r.team]));
+  const worst = worstOf(ratings);
   const rows = [...ratings].sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999) || name(a.member_id).localeCompare(name(b.member_id), 'it'));
   if (rows.every((r) => r.rating === null)) {
     return <Text tone="dim">Hanno votato in troppo pochi per pubblicare delle medie. La partita conta per presenze, gol e assist, non per l&apos;Overall.</Text>;
@@ -28,14 +32,13 @@ export function Pagelle({ match, ratings, roster }: { match: Match; ratings: Rat
     <Group>
       {rows.map((r) => {
         const side = sideOf.get(r.member_id);
-        const delta = r.overall_after !== null && r.overall_before !== null ? r.overall_after - r.overall_before : null;
-        const moved = delta !== null && Math.abs(delta) >= 0.05;
+        const low = worst.has(r.member_id);
         return (
           <Pressable
             key={r.member_id}
             testID={`pagella-${name(r.member_id)}`}
             accessibilityRole="button"
-            accessibilityLabel={`${r.rank ? `${r.rank}°, ` : ''}${name(r.member_id)}, ${r.rating !== null ? `media ${fmtAvg(r.rating)} su ${count(r.votes_count, 'voto', 'voti')}` : 'senza voto'}${r.is_mvp ? ', MVP' : ''}`}
+            accessibilityLabel={`${r.rank ? `${r.rank}°, ` : ''}${name(r.member_id)}, ${r.rating !== null ? `media ${fmtAvg(r.rating)} su ${count(r.votes_count, 'voto', 'voti')}` : 'senza voto'}${r.is_mvp ? ', MVP' : low ? ', Porcobaleno della partita' : ''}`}
             onPress={() => router.push(`/player/${r.member_id}`)}
             android_ripple={{ color: c.chalk }}
             style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.raised }]}>
@@ -47,9 +50,10 @@ export function Pagelle({ match, ratings, roster }: { match: Match; ratings: Rat
                 <Text v="strong" numberOfLines={1} style={{ flexShrink: 1 }}>{name(r.member_id)}</Text>
                 {r.member_id === me.id && <You />}
                 {r.is_mvp && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}><Icon name="crown" size={14} color={c.good} />{!narrow && <Text v="smallStrong" tone="good">MVP</Text>}</View>}
+                {low && <PigFlag />}
               </View>
               <Text v="small" tone="dim" numberOfLines={1}>
-                {[(!narrow || !moved) && count(r.votes_count, 'voto', 'voti'), moved && `Overall ${fmtSigned(delta)}`].filter(Boolean).join(', ')}
+                {[(!narrow || !r.xp) && count(r.votes_count, 'voto', 'voti'), r.xp && fmtXp(r.xp.total)].filter(Boolean).join(', ')}
               </Text>
             </View>
             {r.rating !== null ? (

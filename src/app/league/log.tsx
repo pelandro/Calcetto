@@ -21,7 +21,7 @@ export default function Log() {
 
   const describe = (e: AuditEntry): string => {
     const d = e.details as Record<string, string & string[]>;
-    const who = name(d.member_id);
+    const who = d.name ?? name(d.member_id); // il nome c'e' solo se nel frattempo e' stato eliminato
     switch (e.action) {
       case 'match_updated': return d.changes?.length ? `Partita modificata: ${d.changes.join(', ')}` : 'Partita modificata';
       case 'match_cancelled': return `Partita annullata${d.reason ? `: ${d.reason}` : ''}`;
@@ -41,6 +41,7 @@ export default function Log() {
       case 'member_restored': return `${who} riammesso nella lega`;
       case 'member_left': return 'Ha lasciato la lega';
       case 'guest_merged': return `L'ospite ${d.guest} è diventato ${who}`;
+      case 'guest_deleted': return `Eliminato l'ospite ${who}: non aveva mai giocato`;
       case 'season_closed': return `Archiviata la stagione ${d.season}, comincia ${d.new_season}`;
       default: return e.action;
     }
@@ -58,7 +59,7 @@ export default function Log() {
           {data.map((e) => {
             const m = matches.find((x) => x.id === e.match_id);
             const by = e.actor_id ? name(e.actor_id) : 'Automatico';
-            return <Row key={e.id} title={describe(e)} titleLines={3} subtitle={`${by}, ${timeAgo(e.created_at, now)}${m ? `. Partita del ${fmtShort(m.starts_at)}` : ''}`} onPress={m ? () => router.push(`/match/${m.id}`) : undefined} chevron={false} />;
+            return <Row key={e.id} title={describe(e)} titleLines={3} subtitle={`${by}, ${timeAgo(e.created_at, now)}${m ? `. Partita del ${fmtShort(m.starts_at)}` : ''}`} onPress={m ? () => router.push(`/match/${m.id}`) : undefined} />;
           })}
         </Group>
       )}

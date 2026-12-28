@@ -14,7 +14,7 @@ Fonti: pagine degli store, immagini e recensioni pubbliche. Le app non sono stat
 
 ## Scelte che ne derivano
 
-1. **L'Overall viene solo dai voti.** Gol e assist hanno classifiche proprie. Un portiere cresce quanto un attaccante.
+1. **L'Overall è a esperienza, ma premia chi gioca bene.** Gli XP si guadagnano e si perdono rispetto al proprio livello, quindi giocare tanto non basta. I ruoli restano alla pari: chi difende guadagna subendo meno gol del solito.
 2. **Tutti i voti in una schermata**, un gesto a testa, nessun valore preimpostato. La bozza si salva da sola.
 3. **Solo dati misurabili.** Niente velocità o dribbling inventati. I gol non hanno un ordine perché nessuno lo registra.
 4. **La Home mostra cosa tocca fare a te** e la prossima partita, con la risposta a un tocco.

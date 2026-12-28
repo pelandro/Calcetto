@@ -32,10 +32,6 @@ const dark = {
   danger: '#FF8A80',
   dangerFill: '#B3322A',
   scrim: 'rgba(4, 6, 10, 0.7)',
-  teamA: '#F4F6F8',
-  onTeamA: '#0C0E11',
-  teamB: '#0C0E11',
-  onTeamB: '#F4F6F8',
 };
 
 export type Colors = { [K in keyof typeof dark]: string };
@@ -62,13 +58,27 @@ const light: Colors = {
   danger: '#B3261A',
   dangerFill: '#B3261A',
   scrim: 'rgba(18, 21, 27, 0.45)',
-  teamA: '#FFFFFF',
-  onTeamA: '#12151B',
-  teamB: '#12151B',
-  onTeamB: '#F4F6F8',
 };
 
 export const palettes = { dark, light };
+
+/**
+ * I colori delle maglie di Ognissanti FC, uguali nei due temi. Vestono cio' che e' nostro: maglie, carte, campo,
+ * immagini da mandare nel gruppo. Pulsanti e collegamenti restano blu, cosi' si riconosce sempre cosa si tocca.
+ */
+export const club = {
+  white: '#FBFAF6',
+  black: '#16130F',
+  maroon: '#7E1518',
+  maroonDeep: '#5C0E11',
+  gold: '#CF9440',
+  goldLight: '#F2CC85',
+  /** gli avversari: un grigio qualunque, non si contendono la scena */
+  rival: '#59616D',
+} as const;
+
+/** Le sei strisce del Porcobaleno: bandierina e carta di chi ha preso il voto piu' basso. */
+export const RAINBOW = ['#E5484D', '#F5903D', '#F5CE3E', '#4CB782', '#4A84F0', '#9A63D8'] as const;
 
 /** Fondo e lettera di chi non ha una foto: ognuno ha sempre lo stesso colore, cosi' in un elenco si riconosce. */
 const faces = {

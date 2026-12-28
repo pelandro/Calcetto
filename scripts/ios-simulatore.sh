@@ -28,10 +28,17 @@ export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=420000
 usa() { "$HOME/.maestro/bin/maestro" --device "$device" test --debug-output maestro --flatten-debug-output .maestro/avvio.yaml 2>&1 | tee maestro.log; }
 status=0
 usa || status=$?
-# Si riprova solo se lo strumento non e' partito o si e' spento prima di aprire l'app (capita sui Mac piu' lenti).
-# Da quando l'app e' aperta, un errore resta un errore.
-if [ $status != 0 ] && ! grep -q "Launch app.*COMPLETED" maestro.log && grep -qsE "driver not ready in time|DeviceUnreachableException" maestro.log maestro/maestro.log; then
-  echo "::warning::Lo strumento di prova si e' fermato prima di aprire l'app: secondo tentativo"
+# Si riprova una volta, da capo, solo se si e' spento lo strumento (capita sui Mac piu' lenti): prima di aprire l'app, oppure
+# perche' il simulatore non gli ha dato in tempo l'immagine dello schermo mentre l'app era ancora aperta.
+# Un controllo fallito o un'app che si chiude restano un errore.
+strumento_spento() {
+  if ! grep -q "Launch app.*COMPLETED" maestro.log; then grep -qsE "driver not ready in time|DeviceUnreachableException" maestro.log maestro/maestro.log; return; fi
+  ! grep -q "FAILED" maestro.log \
+    && grep -qs "Failed to get screenshot: Timed out while requesting screenshot" maestro/xctest_runner*.log \
+    && xcrun simctl spawn "$device" launchctl list | grep -c "it.terzotempo.app" > /dev/null
+}
+if [ $status != 0 ] && strumento_spento; then
+  echo "::warning::Lo strumento di prova si e' spento, non l'app: secondo tentativo"
   mv maestro maestro-primo
   status=0
   usa || status=$?

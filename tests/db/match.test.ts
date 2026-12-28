@@ -242,7 +242,7 @@ describe('risultato e pagelle', () => {
     expect((await getMatch(admin, id)).status).toBe('closed');
     const ratings = await ok<any[]>(b.api.from('match_ratings').select().eq('match_id', id));
     const of = (p: any) => ratings.find((r) => r.member_id === p.memberId);
-    expect(of(a)).toMatchObject({ rating: 8, votes_count: 3, rank: 1, is_mvp: true, overall_before: null, overall_after: 80 });
+    expect(of(a)).toMatchObject({ rating: 8, votes_count: 3, rank: 1, is_mvp: true, overall_before: 60, xp: { vote: 80, mvp: 12 } });
     expect(of(c)).toMatchObject({ rating: 7.67, rank: 2, is_mvp: false });
     expect(of(b)).toMatchObject({ rating: 6.67, rank: 3 });
     expect(of(d).rank).toBe(3);
@@ -268,7 +268,7 @@ describe('risultato e pagelle', () => {
     expect(r).toHaveLength(5);
     expect(r.find((x) => x.member_id === d.memberId)).toMatchObject({ rating: 7, votes_count: 3 });
     // a, b, c hanno solo 2 voti: mostrarne la media svelerebbe chi ha votato cosa
-    expect(r.find((x) => x.member_id === a.memberId)).toMatchObject({ rating: null, votes_count: 2, rank: null, is_mvp: false, overall_after: null });
+    expect(r.find((x) => x.member_id === a.memberId)).toMatchObject({ rating: null, votes_count: 2, rank: null, is_mvp: false, xp: null, overall_after: 60 });
   });
 
   it('chi ha giocato e poi lascia la lega non blocca la votazione', async () => {

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { PlayerCard } from '@/components/card/PlayerCard';
 import { historyQuery } from '@/data/queries';
-import { roundOverall } from '@/domain/cards';
+import { overallOf, shownOverall } from '@/domain/xp';
 import { headToHead } from '@/domain/explain';
 import type { Stats } from '@/domain/types';
 import { count, fmtFixed } from '@/lib/format';
@@ -18,7 +18,7 @@ import { Num } from '@/ui/Num';
 import { Text } from '@/ui/Text';
 
 const LINES: { label: string; value: (s: Stats) => number | null; show: (v: number) => string }[] = [
-  { label: 'Overall', value: (s) => s.overall && roundOverall(s.overall), show: String },
+  { label: 'Overall', value: (s) => shownOverall(overallOf(s)), show: String },
   { label: 'Media voto', value: (s) => s.avg_rating, show: (v) => fmtFixed(v) },
   { label: 'Forma', value: (s) => s.form_avg, show: (v) => fmtFixed(v) },
   { label: 'Presenze', value: (s) => s.played, show: String },
