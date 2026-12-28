@@ -1,153 +1,85 @@
 name: Prova iOS
-# Usa l'app in un simulatore iPhone e salva le schermate. Non usa chiavi Apple.
-# Parte solo se cambia qualcosa che tocca l'avvio, l'accesso o la parte nativa (scripts/cosa-provare.mjs).
-
+# TEMPORANEO: banco di misura
 on:
-  pull_request:
   workflow_dispatch:
-  # Su main l'app e' gia' provata: si tiene solo pronta la parte nativa, che le pull request successive riusano.
-  push:
-    branches: [main]
-    paths: [package-lock.json, app.config.ts, 'assets/**.png', scripts/ios-compila.sh]
-
 permissions:
   contents: read
-
 env:
   EXPO_NO_TELEMETRY: '1'
-
 jobs:
-  scelta:
-    name: Cosa provare
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      prova: ${{ github.event_name != 'push' && steps.scelta.outputs.iphone == 'true' && steps.superata.outputs.cache-hit != 'true' }}
-      impronta: ${{ steps.scelta.outputs.iphone_impronta }}
-      nativa: ios-nativa-${{ steps.scelta.outputs.nativa_impronta }}
-      nativa_pronta: ${{ steps.nativa.outputs.cache-hit }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-      - id: scelta
-        run: node scripts/cosa-provare.mjs
-      # Una prova gia' superata con gli stessi identici file non si ripete.
-      - uses: actions/cache/restore@v5
-        id: superata
-        if: github.event_name == 'pull_request'
-        with: { path: .superata, key: 'superata-iphone-${{ steps.scelta.outputs.iphone_impronta }}', lookup-only: true }
-      - uses: actions/cache/restore@v5
-        id: nativa
-        with: { path: app-nativa, key: 'ios-nativa-${{ steps.scelta.outputs.nativa_impronta }}', lookup-only: true }
-
-  # Un quarto d'ora di Mac: si fa una volta sola, e un nuovo commit che non la cambia aspetta questa invece di rifarla.
-  nativa:
-    name: Compila la parte nativa
-    needs: scelta
-    if: (needs.scelta.outputs.prova == 'true' || github.event_name == 'push') && needs.scelta.outputs.nativa_pronta != 'true'
+  zero:
+    strategy: { fail-fast: false, matrix: { metodo: [ccache, xcode] } }
     runs-on: macos-26
     timeout-minutes: 60
-    concurrency:
-      group: ${{ github.ref }}-${{ needs.scelta.outputs.nativa }}
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/cache/restore@v5
-        id: pronta
-        with: { path: app-nativa, key: '${{ needs.scelta.outputs.nativa }}', lookup-only: true }
-      - uses: actions/setup-node@v7
-        if: steps.pronta.outputs.cache-hit != 'true'
-        with:
-          node-version: 22
-          cache: npm
-      - if: steps.pronta.outputs.cache-hit != 'true'
-        run: npm ci --no-audit --no-fund
-      - if: steps.pronta.outputs.cache-hit != 'true'
-        uses: ./.github/actions/librerie-compilate
-        with: { nome: simulatore }
-      - if: steps.pronta.outputs.cache-hit != 'true'
-        run: scripts/ios-compila.sh
-      - uses: actions/cache/save@v5
-        if: steps.pronta.outputs.cache-hit != 'true'
-        with: { path: app-nativa, key: '${{ needs.scelta.outputs.nativa }}' }
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: xcodebuild
-          path: xcodebuild-*.log
-          if-no-files-found: ignore
-          retention-days: 7
-
-  javascript:
-    name: Compila il codice dell'app
-    needs: scelta
-    if: needs.scelta.outputs.prova == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      # Indirizzo finto: qui si controlla che l'app compili e si apra, non i dati.
-      EXPO_PUBLIC_SUPABASE_URL: https://prova.invalid
-      EXPO_PUBLIC_SUPABASE_KEY: sb_publishable_prova
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
+        with: { node-version: 22, cache: npm }
       - run: npm ci --no-audit --no-fund
-      # Gli stessi due passaggi che fa Xcode.
-      - run: |
-          mkdir codice
-          npx expo export:embed --platform ios --dev false --minify false --reset-cache --entry-file node_modules/expo-router/entry.js \
-            --bundle-output main.js --assets-dest codice
-          node_modules/hermes-compiler/hermesc/linux64-bin/hermesc -emit-binary -w -O -out codice/main.jsbundle main.js
-      - uses: actions/upload-artifact@v7
+      - run: npx expo prebuild --platform ios --no-install
+      - if: matrix.metodo == 'ccache'
+        run: HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet ccache && echo USE_CCACHE=1 >> "$GITHUB_ENV"
+      - uses: actions/cache@v5
         with:
-          name: codice-ios
-          path: codice
-          retention-days: 1
-
-  # Un Mac solo per le due versioni: il simulatore e lo strumento si accendono una volta, e sono loro a guastarsi, non l'app.
-  simulatore:
-    name: App nel simulatore iPhone
-    needs: [scelta, nativa, javascript]
-    # la parte nativa e' saltata quando c'e' gia'; se invece e' stata annullata non c'e' niente da provare
-    if: ${{ !cancelled() && needs.javascript.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.nativa.result) }}
+          path: |
+            ~/Library/Caches/ccache
+            ~/memoria-xcode
+          key: banco-${{ matrix.metodo }}-${{ github.run_id }}
+      - run: cd ios && pod install
+      - name: Compila
+        env:
+          METODO: ${{ matrix.metodo }}
+        run: |
+          case $METODO in
+            ccache) extra=(CLANG_ENABLE_EXPLICIT_MODULES=NO) ;;
+            xcode) extra=(COMPILATION_CACHE_ENABLE_CACHING=YES "COMPILATION_CACHE_CAS_PATH=$HOME/memoria-xcode" COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS=YES) ;;
+          esac
+          scheme=$(basename ios/*.xcworkspace .xcworkspace); s=$SECONDS; esito=0
+          xcodebuild build -workspace "ios/$scheme.xcworkspace" -scheme "$scheme" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO SKIP_BUNDLING=1 CODE_SIGN_IDENTITY=- "${extra[@]}" > x.log 2>&1 || esito=$?
+          echo "::notice::$METODO da zero: $((SECONDS - s)) secondi, esito $esito"
+          grep -E "error:|BUILD (FAILED|SUCCEEDED)" x.log | sort | uniq -c | head -20
+          echo "trovati $(grep -ciE "cache (key )?(hit|found)|replayed" x.log) mancanti $(grep -ciE "cache (key )?miss|cache key not found|not cached" x.log)"
+          grep -iE "cache" x.log | grep -iE "remark|note|hit|miss" | cut -c1-200 | head -8
+          [ $METODO != ccache ] || ccache --show-stats
+          du -sh ~/Library/Caches/ccache ~/memoria-xcode 2>/dev/null || true
+          exit $esito
+  ripresa:
+    needs: zero
+    if: ${{ !cancelled() }}
+    strategy: { fail-fast: false, matrix: { metodo: [ccache, xcode] } }
     runs-on: macos-26
-    timeout-minutes: 45
-    # solo qui un commit nuovo ferma la prova di quello vecchio
-    concurrency:
-      group: ios-simulatore-${{ github.ref }}
-      cancel-in-progress: true
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      # Il primo avvio dura minuti: comincia subito, mentre arriva il resto.
-      - run: scripts/ios-simulatore.sh accendi
-      - uses: actions/cache/restore@v5
-        with: { path: app-nativa, key: '${{ needs.scelta.outputs.nativa }}', fail-on-cache-miss: true }
-      - uses: actions/download-artifact@v8
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo prebuild --platform ios --no-install
+      - if: matrix.metodo == 'ccache'
+        run: HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet ccache && echo USE_CCACHE=1 >> "$GITHUB_ENV"
+      - uses: actions/cache@v5
         with:
-          name: codice-ios
-          path: codice
-      - name: Strumento per usare l'app
-        env:
-          # versione fissa: una nuova potrebbe cambiare la prova senza che sia cambiata l'app
-          MAESTRO_VERSION: 2.14.0
-        run: curl -fsSL https://get.maestro.mobile.dev | bash
-      - name: Usa l'app nel simulatore
-        run: scripts/ios-simulatore.sh usa
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: prova-ios
           path: |
-            schermate
-            app.log
-            maestro
-            maestro-primo
-          if-no-files-found: ignore
-          retention-days: 7
-      - run: touch .superata
-      - uses: actions/cache/save@v5
-        with: { path: .superata, key: 'superata-iphone-${{ needs.scelta.outputs.impronta }}' }
+            ~/Library/Caches/ccache
+            ~/memoria-xcode
+          key: banco-${{ matrix.metodo }}-${{ github.run_id }}
+      - run: cd ios && pod install
+      - name: Compila
+        env:
+          METODO: ${{ matrix.metodo }}
+        run: |
+          case $METODO in
+            ccache) extra=(CLANG_ENABLE_EXPLICIT_MODULES=NO) ;;
+            xcode) extra=(COMPILATION_CACHE_ENABLE_CACHING=YES "COMPILATION_CACHE_CAS_PATH=$HOME/memoria-xcode" COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS=YES) ;;
+          esac
+          scheme=$(basename ios/*.xcworkspace .xcworkspace); s=$SECONDS; esito=0
+          xcodebuild build -workspace "ios/$scheme.xcworkspace" -scheme "$scheme" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO SKIP_BUNDLING=1 CODE_SIGN_IDENTITY=- "${extra[@]}" > x.log 2>&1 || esito=$?
+          echo "::notice::$METODO ripresa: $((SECONDS - s)) secondi, esito $esito"
+          grep -E "error:|BUILD (FAILED|SUCCEEDED)" x.log | sort | uniq -c | head -20
+          echo "trovati $(grep -ciE "cache (key )?(hit|found)|replayed" x.log) mancanti $(grep -ciE "cache (key )?miss|cache key not found|not cached" x.log)"
+          grep -iE "cache" x.log | grep -iE "remark|note|hit|miss" | cut -c1-200 | head -8
+          [ $METODO != ccache ] || ccache --show-stats
+          du -sh ~/Library/Caches/ccache ~/memoria-xcode 2>/dev/null || true
+          exit $esito
