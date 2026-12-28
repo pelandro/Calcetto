@@ -1,0 +1,73 @@
+name: Ripristina una copia
+# Rimette online i dati di una copia di sicurezza. Si avvia a mano. Da solo fa una prova che non cambia niente;
+# per sostituire i dati online servono la spunta e la parola di conferma. Come si usa: docs/DISTRIBUZIONE.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      copia:
+        description: Data della copia (2026-12-28) o numero dell'esecuzione. Vuoto, l'ultima
+        type: string
+      online:
+        description: Sostituisci davvero i dati online (senza spunta fa solo una prova)
+        type: boolean
+        default: false
+      conferma:
+        description: Per sostituirli scrivi RIPRISTINA
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency: supabase
+
+jobs:
+  ripristina:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ONLINE: ${{ inputs.online }}
+      BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+    steps:
+      - name: Conferma
+        env:
+          CONFERMA: ${{ inputs.conferma }}
+        run: |
+          if [ "$ONLINE" = true ] && [ "$CONFERMA" != RIPRISTINA ]; then
+            echo "::error::Per sostituire i dati online scrivi RIPRISTINA nella casella di conferma"; exit 1
+          fi
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Trova la copia
+        env:
+          COPIA: ${{ inputs.copia }}
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/trova-copia.sh "$COPIA"
+      - run: npm run db:start
+      - name: Prova sul database di prova
+        run: node scripts/restore.mjs prova copia/*.sql.gpg
+      # Prima di toccare i dati online se ne tiene una copia: da li' si torna indietro.
+      - name: Copia dei dati di adesso
+        if: inputs.online
+        run: node scripts/backup.mjs
+      - if: inputs.online
+        uses: actions/upload-artifact@v7
+        with:
+          name: copia-prima-del-ripristino
+          path: build/copia-*.sql.gpg
+          retention-days: 60
+          if-no-files-found: error
+      - name: Ripristina online
+        if: inputs.online
+        run: |
+          node scripts/restore.mjs online
+          echo "::notice::Per annullare: riavvia questo flusso con $GITHUB_RUN_ID nella casella della copia"

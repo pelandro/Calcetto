@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      prova: ${{ github.event_name != 'push' && steps.scelta.outputs.iphone == 'true' && (steps.attivo.outputs.cache-hit != 'true' || steps.negato.outputs.cache-hit != 'true') }}
+      prova: ${{ github.event_name != 'push' && steps.scelta.outputs.iphone == 'true' && steps.superata.outputs.cache-hit != 'true' }}
       impronta: ${{ steps.scelta.outputs.iphone_impronta }}
       nativa: ios-nativa-${{ steps.scelta.outputs.nativa_impronta }}
       nativa_pronta: ${{ steps.nativa.outputs.cache-hit }}
@@ -34,13 +34,9 @@ jobs:
         run: node scripts/cosa-provare.mjs
       # Una prova gia' superata con gli stessi identici file non si ripete.
       - uses: actions/cache/restore@v5
-        id: attivo
+        id: superata
         if: github.event_name == 'pull_request'
-        with: { path: .superata, key: 'superata-iphone-attivo-${{ steps.scelta.outputs.iphone_impronta }}', lookup-only: true }
-      - uses: actions/cache/restore@v5
-        id: negato
-        if: github.event_name == 'pull_request'
-        with: { path: .superata, key: 'superata-iphone-negato-${{ steps.scelta.outputs.iphone_impronta }}', lookup-only: true }
+        with: { path: .superata, key: 'superata-iphone-${{ steps.scelta.outputs.iphone_impronta }}', lookup-only: true }
       - uses: actions/cache/restore@v5
         id: nativa
         with: { path: app-nativa, key: 'ios-nativa-${{ steps.scelta.outputs.nativa_impronta }}', lookup-only: true }
@@ -67,6 +63,9 @@ jobs:
           cache: npm
       - if: steps.pronta.outputs.cache-hit != 'true'
         run: npm ci --no-audit --no-fund
+      - if: steps.pronta.outputs.cache-hit != 'true'
+        uses: ./.github/actions/librerie-compilate
+        with: { nome: simulatore }
       - if: steps.pronta.outputs.cache-hit != 'true'
         run: scripts/ios-compila.sh
       - uses: actions/cache/save@v5
@@ -109,23 +108,17 @@ jobs:
           path: codice
           retention-days: 1
 
+  # Un Mac solo per le due versioni: il simulatore e lo strumento si accendono una volta, e sono loro a guastarsi, non l'app.
   simulatore:
-    name: Portachiavi ${{ matrix.portachiavi }}
+    name: App nel simulatore iPhone
     needs: [scelta, nativa, javascript]
     # la parte nativa e' saltata quando c'e' gia'; se invece e' stata annullata non c'e' niente da provare
     if: ${{ !cancelled() && needs.javascript.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.nativa.result) }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { portachiavi: attivo, tema: light }
-          # Senza firma iOS nega il portachiavi: l'app deve aprirsi lo stesso.
-          - { portachiavi: negato, tema: dark }
     runs-on: macos-26
     timeout-minutes: 45
     # solo qui un commit nuovo ferma la prova di quello vecchio
     concurrency:
-      group: ios-simulatore-${{ github.ref }}-${{ matrix.portachiavi }}
+      group: ios-simulatore-${{ github.ref }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
@@ -138,15 +131,16 @@ jobs:
           name: codice-ios
           path: codice
       - name: Strumento per usare l'app
+        env:
+          # versione fissa: una nuova potrebbe cambiare la prova senza che sia cambiata l'app
+          MAESTRO_VERSION: 2.14.0
         run: curl -fsSL https://get.maestro.mobile.dev | bash
       - name: Usa l'app nel simulatore
-        env:
-          TEMA: ${{ matrix.tema }}
-        run: scripts/ios-simulatore.sh usa ${{ matrix.portachiavi }}
+        run: scripts/ios-simulatore.sh usa
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: prova-ios-${{ matrix.portachiavi }}
+          name: prova-ios
           path: |
             schermate
             app.log
@@ -156,4 +150,4 @@ jobs:
           retention-days: 7
       - run: touch .superata
       - uses: actions/cache/save@v5
-        with: { path: .superata, key: 'superata-iphone-${{ matrix.portachiavi }}-${{ needs.scelta.outputs.impronta }}' }
+        with: { path: .superata, key: 'superata-iphone-${{ needs.scelta.outputs.impronta }}' }

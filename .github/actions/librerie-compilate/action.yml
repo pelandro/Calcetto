@@ -1,0 +1,20 @@
+name: Librerie gia' compilate
+description: Conserva fra un giro e l'altro la memoria di compilazione di Xcode. Se una libreria cambia, si ricompila solo quella.
+inputs:
+  nome:
+    description: Chi li usa. Simulatore e telefono compilano per sistemi diversi
+    required: true
+runs:
+  using: composite
+  steps:
+    # un Xcode nuovo compila in modo diverso: i pezzi vecchi non servono piu'
+    - id: xcode
+      shell: bash
+      run: |
+        echo "versione=$(xcodebuild -version | awk 'END { print $NF }')" >> "$GITHUB_OUTPUT"
+        echo "MEMORIA_XCODE=COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH=$HOME/memoria-xcode COMPILATION_CACHE_LIMIT_SIZE=4G" >> "$GITHUB_ENV"
+    - uses: actions/cache@v5
+      with:
+        path: ~/memoria-xcode
+        key: compilate-${{ inputs.nome }}-${{ steps.xcode.outputs.versione }}-${{ hashFiles('package-lock.json') }}
+        restore-keys: compilate-${{ inputs.nome }}-${{ steps.xcode.outputs.versione }}-

@@ -5,14 +5,15 @@
 | Verifica | Esito |
 | --- | --- |
 | Regole e permessi sul database vero (`npm run test:db`) | 87 su 87 |
-| Calcoli dell'app e scelta delle prove (`npm test`) | 55 su 55 |
+| Calcoli dell'app, scelta delle prove e via libera alla pubblicazione (`npm test`) | 57 su 57 |
 | Giro completo con l'interfaccia (`npm run test:e2e`) | 28 passaggi su 28 |
 | TypeScript, lint, `expo-doctor` | Nessun errore, 20 controlli su 20 |
 | Pacchetti JavaScript iOS e Android | Generati |
 | Compilazione nativa Android | Riuscita: APK arm64 di 39 MB, non ancora avviato su un telefono |
 | Database online | Migrazioni applicate, registrazione con codice attiva, tabelle chiuse agli estranei |
 | Contrasto dei testi, chiaro e scuro | Almeno 4,5:1 |
-| Copia di sicurezza cifrata, provata sul database locale | Ripristinata su un database vuoto: stessi account, partite, voti e Overall |
+| Copia di sicurezza cifrata, online | Riuscita: tabelle principali presenti, file riaperto e identico |
+| Ripristino, fra due database locali | Ogni tabella identica, accesso e scrittura funzionanti; anche con una copia di una versione precedente. Con password sbagliata, file rovinato, dati sbagliati o permessi mancanti non cambia niente |
 
 **Il giro completo** usa due browser separati contro un Supabase locale: iscrizione, profilo, lega, invito aperto senza account, convocazione che compare all'altro senza ricaricare, risposta offline, ospite, formazione con cambio di modulo e scambio di posizioni, risultato con autogol, bozza dopo la chiusura e dopo una modifica della partita, confermato rimasto fuori dalla formazione, due modifiche insieme, ospite unito a un iscritto, ospite mai sceso in campo eliminato, pagelle aperte dalla Home, promemoria nel gruppo con i nomi di chi manca, voto offline, pubblicazione automatica, carta, voti letti da un admin e nascosti agli altri, nomina di un vice, voti palesi, due correzioni insieme, quote e conti, risultato da mandare nel gruppo, immagine da condividere, cambio stagione, partita contro altri con durata scritta a mano poi corretta ed eliminata, due leghe, password dimenticata, eliminazione dell'account.
 
@@ -32,7 +33,9 @@ Su ogni pull request `scripts/cosa-provare.mjs` guarda i file cambiati e fa part
 | Un file che nessuna regola conosce | Codice e giro completo |
 
 - **Niente si ripete.** Una prova superata non riparte finché i suoi file restano identici, anche se nella stessa pull request cambia altro.
-- **iPhone.** La parte nativa si compila solo quando cambia; il codice JavaScript si aggiunge ogni volta. Dopo l'unione, `main` ne tiene pronta una copia per le pull request successive.
+- **iPhone.** La parte nativa si compila solo quando cambia, riprendendo le librerie già compilate; il codice JavaScript si aggiunge ogni volta. Dopo l'unione, `main` ne tiene pronta una copia per le pull request successive.
+- **Due versioni, un simulatore.** Sulla versione normale si fa tutto il percorso di accesso; quella a cui iOS nega il portachiavi deve aprirsi, riaprirsi e rispondere. Se si spegne lo strumento di prova, e non l'app, si rifà tutto una volta sola.
+- **Prima di TestFlight** `scripts/si-puo-pubblicare.mjs` ferma la pubblicazione se la versione non è quella di `main`, se le sue prove non sono superate o se il database online non è aggiornato. Con «solo prova» avvisa e basta.
 - **A mano** (Actions, Run workflow) si prova sempre tutto. In locale `node scripts/cosa-provare.mjs main` mostra cosa partirebbe.
 
 ## Da provare sui telefoni
