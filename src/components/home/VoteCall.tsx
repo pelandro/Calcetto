@@ -42,6 +42,6 @@ export function VoteCall({ matchId, missing, closesAt }: { matchId: string; miss
 }
 
 const styles = StyleSheet.create({
-  call: { borderRadius: radius.surface + 4, padding: 20, gap: 18 },
+  call: { borderRadius: radius.surface, padding: 20, gap: 18 },
   action: { minHeight: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
 });

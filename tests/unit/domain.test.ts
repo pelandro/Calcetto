@@ -279,7 +279,7 @@ describe('stile della carta', () => {
   it('premi: nell\'ordine giusto e con chi li divide', () => {
     const a = (kind: 'best_player' | 'top_scorer', member_id: string, value: number) => ({ kind, member_id, value });
     expect(awardList([a('top_scorer', 'x', 9), a('best_player', 'y', 7.5), a('top_scorer', 'z', 9)])).toEqual([
-      { kind: 'best_player', who: ['y'], value: 'Media 7,5' }, { kind: 'top_scorer', who: ['x', 'z'], value: '9 gol' }]);
+      { kind: 'best_player', who: ['y'], value: 'Media 7,50' }, { kind: 'top_scorer', who: ['x', 'z'], value: '9 gol' }]);
   });
 });
 

@@ -1,8 +1,9 @@
 import { onlineManager } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInUp, FadeOutUp, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FullWindowOverlay } from 'react-native-screens';
 import { success, warning } from '@/lib/haptics';
 import { radius, useTheme } from '@/theme';
 import { Button } from './Button';
@@ -14,6 +15,11 @@ import { Text } from './Text';
 type Tone = 'ok' | 'error';
 const ToastCtx = createContext<(message: string, tone?: Tone) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
+
+/** Su iOS fogli e schermate a tutto schermo stanno in una finestra sopra l'app: l'avviso deve stare sopra anche a quelli. */
+function Above({ children }: { children: ReactNode }) {
+  return Platform.OS === 'ios' ? <FullWindowOverlay unstable_accessibilityContainerViewIsModal={false}>{children}</FullWindowOverlay> : children;
+}
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const { c } = useTheme();
@@ -34,15 +40,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastCtx.Provider value={show}>
       {children}
       {toast && (
-        <Animated.View key={toast.id} entering={FadeInUp.duration(180)} exiting={FadeOutUp.duration(160)} style={[styles.toastWrap, { top: insets.top + 8, pointerEvents: 'box-none' }]}>
-          <Pressable
-            testID="toast"
-            onPress={() => setToast(null)}
-            style={[styles.toast, { backgroundColor: toast.tone === 'ok' ? c.text : c.dangerFill }]}>
-            <Icon name={toast.tone === 'ok' ? 'check' : 'close'} size={18} color={toast.tone === 'ok' ? c.bg : '#FFFFFF'} />
-            <Text v="smallStrong" style={{ flexShrink: 1, color: toast.tone === 'ok' ? c.bg : '#FFFFFF' }}>{toast.message}</Text>
-          </Pressable>
-        </Animated.View>
+        <Above>
+          <Animated.View key={toast.id} entering={FadeInUp.duration(180)} exiting={FadeOutUp.duration(160)} style={[styles.toastWrap, { top: insets.top + 8, pointerEvents: 'box-none' }]}>
+            <Pressable
+              testID="toast"
+              onPress={() => setToast(null)}
+              style={[styles.toast, { backgroundColor: toast.tone === 'ok' ? c.text : c.dangerFill }]}>
+              <Icon name={toast.tone === 'ok' ? 'check' : 'close'} size={18} color={toast.tone === 'ok' ? c.bg : '#FFFFFF'} />
+              <Text v="smallStrong" style={{ flexShrink: 1, color: toast.tone === 'ok' ? c.bg : '#FFFFFF' }}>{toast.message}</Text>
+            </Pressable>
+          </Animated.View>
+        </Above>
       )}
     </ToastCtx.Provider>
   );

@@ -6,19 +6,23 @@ import { Crest } from '@/components/club/Crest';
 import { Form } from '@/components/charts/Form';
 import { PushPrompt } from '@/components/home/PushPrompt';
 import { VoteCall } from '@/components/home/VoteCall';
+import { MatchRow } from '@/components/match/MatchRow';
 import { NextMatch } from '@/components/match/NextMatch';
 import { ShirtScore } from '@/components/match/Score';
 import { isOver, useMatch, useUpcomingAttendance } from '@/data/hooks';
-import { inboxQuery, openBallotsQuery } from '@/data/queries';
+import { debtsQuery, inboxQuery, openBallotsQuery } from '@/data/queries';
 import { XpBar } from '@/components/player/XpBar';
 import { PROVISIONAL_BELOW } from '@/domain/cards';
 import { fmtXp, overallOf, XP_PER_POINT } from '@/domain/xp';
-import type { CardStyle, Stats } from '@/domain/types';
-import { count, fmtAvg, fmtDay, formatCode, joinNames, timeLeft } from '@/lib/format';
+import type { CardStyle, Match, Stats } from '@/domain/types';
+import { count, fmtDay, formatCode, joinNames, timeLeft, fmtVote } from '@/lib/format';
+import { fmtEuro } from '@/lib/money';
 import { useNow } from '@/lib/now';
 import { useLeagueData } from '@/state/league-data';
 import { shareInvite } from '@/state/invite';
+import { useSeen } from '@/state/seen';
 import { useCurrentLeague, useSession } from '@/state/session';
+import { usePendingInvite } from '@/state/usePendingInvite';
 import { radius, useTheme, voteColor } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { Button, IconButton } from '@/ui/Button';
@@ -33,11 +37,14 @@ export default function Home() {
   const { c } = useTheme();
   const { league, me, canManage } = useCurrentLeague();
   const { leagues, selectLeague } = useSession();
+  // con una lega sola non c'e' niente da cambiare: il nome apre la lega
+  const several = (leagues?.length ?? 0) > 1;
   const data = useLeagueData();
   const inbox = useQuery(inboxQuery).data ?? [];
   const ballots = useQuery(openBallotsQuery).data ?? [];
   const attendanceOf = useUpcomingAttendance();
   const now = useNow();
+  usePendingInvite();
 
   const scheduled = data.matches.filter((m) => m.status === 'scheduled');
   const upcoming = scheduled.filter((m) => !isOver(m, now)).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
@@ -48,6 +55,9 @@ export default function Home() {
   const coming = canManage ? undefined : over.find((m) => now - new Date(m.starts_at).getTime() < 3 * 86_400_000 && attendanceOf(m.id).mine?.in_squad);
   const toVote = [...ballots].sort((a, b) => Number(b.league_id === league.id) - Number(a.league_id === league.id) || a.closes_at.localeCompare(b.closes_at));
   const last = data.matches.find((m) => m.status === 'closed' || m.status === 'voting');
+  // le pagelle uscite da poco: finche' non le apri te le si ricorda
+  const fresh = data.matches.find((m) => m.status === 'closed' && now - new Date(m.starts_at).getTime() < 10 * 86_400_000);
+  const debt = useQuery(debtsQuery(league.id)).data?.find((d) => d.member_id === me.id);
   // per due settimane la stagione archiviata si rivede da qui, poi resta in Bacheca
   const justEnded = data.seasons.find((s) => s.ended_at && now - new Date(s.ended_at).getTime() < 14 * 86_400_000);
   // mentre si vota l'ultima partita viene prima della prossima; se manca il tuo voto c'e' gia' VoteCall
@@ -62,12 +72,12 @@ export default function Home() {
           <Pressable
             testID="switch-league"
             accessibilityRole="button"
-            accessibilityLabel={`${league.name}. Cambia lega`}
-            onPress={() => router.push('/league/switch')}
+            accessibilityLabel={`${league.name}. ${several ? 'Cambia lega' : 'Apri la lega'}`}
+            onPress={() => router.push(several ? '/league/switch' : '/league')}
             style={({ pressed }) => [{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }, pressed && { opacity: 0.6 }]}>
             <Crest height={46} />
             <Text v="label" numberOfLines={1} style={{ flexShrink: 1 }}>{league.name}</Text>
-            <Icon name="down" size={18} color={c.dim} />
+            {several && <Icon name="down" size={18} color={c.dim} />}
           </Pressable>
           <IconButton testID="inbox" filled="surface" icon="bell" label="Notifiche" badge={inbox.some((n) => !n.read_at)} onPress={() => router.push('/notifications')} />
         </>
@@ -101,6 +111,7 @@ export default function Home() {
             ))}
           </View>
         )}
+        {fresh && <RevealCall key={fresh.id} match={fresh} />}
         {coming && (
           <Group><Row testID="votes-coming" icon="star" title="Pagelle in arrivo" subtitle="Si aprono appena chi organizza inserisce il risultato. Ti avvisiamo." onPress={() => router.push(`/match/${coming.id}`)} /></Group>
         )}
@@ -120,14 +131,24 @@ export default function Home() {
             onAction={() => router.push('/match/new')}
           />
         )}
+        {upcoming.length > 1 && (
+          <Section title="Poi" right={upcoming.length > 4 && <Button small kind="plain" title="Tutte" onPress={() => router.push('/matches')} style={{ paddingHorizontal: 0 }} />}>
+            <Group>{upcoming.slice(1, 4).map((m) => <MatchRow key={m.id} match={m} who={attendanceOf(m.id)} />)}</Group>
+          </Section>
+        )}
 
         {alone && (
           <Section title="Chiama gli altri">
             <Text tone="dim">Per ora ci sei solo tu. Manda il codice {formatCode(league.invite_code)} nel gruppo.</Text>
-            <Button icon="share" title="Condividi l'invito" onPress={() => void shareInvite(league.name, league.invite_code)} />
+            <Button icon="share" title="Condividi l'invito" onPress={() => void shareInvite(league, league.invite_code)} />
           </Section>
         )}
 
+        {!!debt?.cents && (
+          <Group>
+            <Row testID="my-debt" icon="wallet" title={`Devi ${fmtEuro(debt.cents)}`} subtitle={`Quote da pagare: ${count(debt.matches, 'partita', 'partite')}`} onPress={() => router.push('/league/money')} />
+          </Group>
+        )}
         <PushPrompt />
         {last?.status === 'closed' && lastCard}
         <MyCard />
@@ -136,20 +157,33 @@ export default function Home() {
   }
 }
 
-/** Cosa aspetta proprio te, in una riga: il lime e' solo per questo e per VoteCall. */
-function Todo({ icon, title, body, onPress, testID }: { icon: 'star' | 'ball'; title: string; body: string; onPress: () => void; testID: string }) {
+/** Le pagelle sono uscite e non hai ancora girato la tua carta. */
+function RevealCall({ match }: { match: Match }) {
+  const { me } = useCurrentLeague();
+  const { data } = useMatch(match.id);
+  const seen = useSeen(`reveal.${match.id}`);
+  if (seen !== false || !data?.ratings.some((r) => r.member_id === me.id)) return null;
+  return <Todo testID="todo-reveal" gold icon="star" title="Pagelle uscite" body={`${fmtDay(match.starts_at)}: scopri il tuo voto`} onPress={() => router.push(`/match/${match.id}/reveal`)} />;
+}
+
+/**
+ * Cosa aspetta proprio te, in una riga. Il lime e' solo per quello che devi fare (come VoteCall);
+ * l'oro per una cosa bella da scoprire, cosi' le due non si fanno concorrenza.
+ */
+function Todo({ icon, title, body, onPress, testID, gold }: { icon: 'star' | 'ball'; title: string; body: string; onPress: () => void; testID: string; gold?: boolean }) {
   const { c } = useTheme();
+  const [fill, ink, tone] = gold ? [c.highlight, c.onHighlight, 'onHighlight' as const] : [c.accent, c.onAccent, 'onAccent' as const];
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, paddingLeft: 20, borderRadius: radius.surface, backgroundColor: c.accent }, pressed && { opacity: 0.85 }]}>
+      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, paddingLeft: 20, borderRadius: radius.surface, backgroundColor: fill }, pressed && { opacity: 0.85 }]}>
       <View style={{ flex: 1 }}>
-        <Text v="heading" tone="onAccent">{title}</Text>
-        <Text v="small" tone="onAccent">{body}</Text>
+        <Text v="heading" tone={tone}>{title}</Text>
+        <Text v="small" tone={tone}>{body}</Text>
       </View>
-      <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.onAccent, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={22} color={c.accent} /></View>
+      <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: ink, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={22} color={fill} /></View>
     </Pressable>
   );
 }
@@ -177,10 +211,10 @@ function LastMatch({ id }: { id: string }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           {mvps.length > 0 ? (
             <>
-              <Avatar member={member(mvps[0].member_id)} size={44} ring={c.accent} />
+              <Avatar member={member(mvps[0].member_id)} size={44} ring={c.highlight} />
               <View style={{ flex: 1 }}>
                 <Text v="strong" numberOfLines={1}>{mvps.map((r) => name(r.member_id)).join(' e ')}</Text>
-                <Text v="small" tone="dim">MVP con {fmtAvg(mvps[0].rating!)}</Text>
+                <Text v="small" tone="dim">MVP con {fmtVote(mvps[0].rating!)}</Text>
               </View>
             </>
           ) : (
@@ -188,7 +222,7 @@ function LastMatch({ id }: { id: string }) {
           )}
           {mine && mine.rating !== null && (
             <View style={{ alignItems: 'flex-end' }}>
-              <Num size={29} color={voteColor(mine.rating, c)}>{fmtAvg(mine.rating)}</Num>
+              <Num size={29} color={voteColor(mine.rating, c)}>{fmtVote(mine.rating)}</Num>
               <Text v="small" tone="dim">{mine.is_mvp ? 'Sei tu' : 'Il tuo voto'}</Text>
             </View>
           )}
@@ -207,7 +241,7 @@ function MyCard() {
   const s = career.get(me.id);
   return (
     <Pressable testID="my-card" accessibilityRole="button" accessibilityLabel="La tua carta. Aprila a tutto schermo" onPress={() => router.push(`/player/${me.id}/card`)} style={({ pressed }) => pressed && { opacity: 0.85 }}>
-      <Section card title="La tua carta" gap={16}>
+      <Section card title="La tua carta" gap={16} right={<Text v="small" tone="dim">di sempre</Text>}>
         <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
           <PlayerCard compact player={playerOf(m)} stats={s} card={cardOf(me.id)} width={Math.min(170, width * 0.38)} />
           <View style={{ flex: 1, gap: 14 }}>

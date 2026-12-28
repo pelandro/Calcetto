@@ -1,26 +1,46 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { enter, formationsFor, move, placesOf, playedRoles, reshape, withThem, type Lineup, type Target } from '@/domain/lineup';
+import { changeSide, enter, flip, formationsFor, joinSide, move, placesOf, playedRoles, reshape, withThem, type Lineup, type Target } from '@/domain/lineup';
+import type { Side } from '@/domain/types';
 import { ROLE_NAME, ROLES } from '@/domain/roles';
 import { tick } from '@/lib/haptics';
 import { useLeagueData } from '@/state/league-data';
 import { radius, useTheme } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
-import { Chip, Chips } from '@/ui/controls';
+import { Chip, Chips, Segmented } from '@/ui/controls';
 import { Icon } from '@/ui/icons';
 import { Text } from '@/ui/Text';
 import { Pitch } from './Pitch';
 
-/**
- * La nostra squadra sul campo, da sistemare a tocchi: due giocatori si scambiano, un giocatore e un posto libero
- * lo spostano. Un tocco, una cosa: niente da trascinare, cosi' funziona anche con il lettore di schermo.
- */
-export function LineupEditor({ lineup, onChange, opponent, pool, poolTitle }: {
-  lineup: Lineup; onChange: (l: Lineup) => void; opponent: string;
+interface Props {
+  lineup: Lineup;
+  onChange: (l: Lineup) => void;
+  teams: Record<Side, string>;
   /** Chi si puo' aggiungere. Se manca, chi c'e' non si puo' neanche togliere. */
-  pool?: string[]; poolTitle?: string;
-}) {
+  pool?: string[];
+  poolTitle?: string;
+}
+
+/**
+ * La squadra sul campo, da sistemare a tocchi: due giocatori si scambiano, un giocatore e un posto libero
+ * lo spostano. Un tocco, una cosa: niente da trascinare, cosi' funziona anche con il lettore di schermo.
+ * Fra di noi ci sono due campi, uno per squadra, e si sistemano allo stesso modo.
+ */
+export function LineupEditor({ lineup, onChange, teams, ...rest }: Props) {
+  const [side, setSide] = useState<Side>('A');
+  if (!lineup.rival) return <Team lineup={lineup} onChange={onChange} opponent={teams.B} {...rest} />;
+  const theirs = side === 'B';
+  return (
+    <View style={{ gap: 18 }}>
+      <Segmented value={side} onChange={setSide} options={[{ value: 'A', label: teams.A, testID: 'side-A' }, { value: 'B', label: teams.B, testID: 'side-B' }]} />
+      <Team key={side} lineup={theirs ? flip(lineup) : lineup} onChange={(l) => onChange(theirs ? flip(l) : l)} opponent={theirs ? teams.A : teams.B} {...rest} />
+    </View>
+  );
+}
+
+/** La squadra di casa della formazione che riceve: per l'altra gliela si passa girata. */
+function Team({ lineup, onChange, opponent, pool, poolTitle }: Omit<Props, 'teams'> & { opponent: string }) {
   const { c } = useTheme();
   const { member, name, skills } = useLeagueData();
   // selezionato: un giocatore, oppure un posto libero in attesa di qualcuno
@@ -34,6 +54,8 @@ export function LineupEditor({ lineup, onChange, opponent, pool, poolTitle }: {
 
   const apply = (l: Lineup) => { tick(); setChosen(null); onChange(l); };
   const send = (to: Target) => player && apply(move(lineup, player, to));
+  // fra di noi l'altra squadra ha un campo suo: non si elenca qui sotto
+  const listed = lineup.rival ? [] : lineup.others;
 
   const onSpot = (i: number) => {
     const id = lineup.field[i];
@@ -63,9 +85,9 @@ export function LineupEditor({ lineup, onChange, opponent, pool, poolTitle }: {
               accessibilityState={{ selected: on }}
               accessibilityLabel={fromPool ? `Aggiungi ${name(id)}` : name(id)}
               onPress={() => onName(id, fromPool)}
-              style={({ pressed }) => [styles.name, { backgroundColor: on ? c.accent : fromPool ? 'transparent' : c.surface, borderColor: fromPool ? c.chalkStrong : 'transparent' }, fromPool && { borderStyle: 'dashed' }, pressed && { opacity: 0.5 }]}>
+              style={({ pressed }) => [styles.name, { backgroundColor: on ? c.highlight : fromPool ? 'transparent' : c.surface, borderColor: fromPool ? c.chalkStrong : 'transparent' }, fromPool && { borderStyle: 'dashed' }, pressed && { opacity: 0.5 }]}>
               <Avatar member={member(id)} size={30} />
-              <Text v="smallStrong" style={{ color: on ? c.onAccent : c.text }}>{name(id)}</Text>
+              <Text v="smallStrong" style={{ color: on ? c.onHighlight : c.text }}>{name(id)}</Text>
               {fromPool && <Icon name="plus" size={16} color={c.accentInk} />}
             </Pressable>
           );
@@ -94,7 +116,7 @@ export function LineupEditor({ lineup, onChange, opponent, pool, poolTitle }: {
               )}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {!lineup.bench.includes(player) && <Button testID="to-bench" small kind="secondary" title="In panchina" onPress={() => send('bench')} />}
-                {!lineup.others.includes(player) && <Button testID="to-others" small kind="secondary" title={withThem(opponent)} onPress={() => send('others')} style={{ flexShrink: 1 }} />}
+                {!lineup.others.includes(player) && <Button testID="to-others" small kind="secondary" title={lineup.rival ? joinSide(opponent) : withThem(opponent)} onPress={() => apply(changeSide(lineup, player, skills))} style={{ flexShrink: 1 }} />}
                 {pool && <Button testID="to-out" small kind="remove" title="Non ha giocato" onPress={() => send('out')} />}
               </View>
             </>
@@ -104,7 +126,7 @@ export function LineupEditor({ lineup, onChange, opponent, pool, poolTitle }: {
         </View>
       </View>
       {names('In panchina', lineup.bench)}
-      {names(withThem(opponent), lineup.others)}
+      {names(withThem(opponent), listed)}
       {pool && names(poolTitle ?? '', pool, true)}
     </View>
   );

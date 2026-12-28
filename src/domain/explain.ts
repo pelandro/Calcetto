@@ -1,4 +1,4 @@
-import { fmtAvg } from '@/lib/format';
+import { fmtAvg, fmtVote } from '@/lib/format';
 import type { HistoryEntry, Stats } from './types';
 
 export type Outcome = 'V' | 'N' | 'P';
@@ -18,7 +18,7 @@ export function roleHighlights(role: string, s: Stats): { label: string; value: 
     case 'POR':
       return [
         { label: 'Presenze in porta', value: String(r?.played ?? 0) },
-        { label: 'Media voto in porta', value: r?.avg_rating ? fmtAvg(r.avg_rating) : '–' },
+        { label: 'Media voto in porta', value: r?.avg_rating ? fmtVote(r.avg_rating) : '–' },
         { label: 'Porta inviolata', value: String(r?.clean_sheets ?? 0) },
         { label: 'Gol subiti a partita', value: per(r?.conceded ?? 0, r?.played ?? 0) },
         { label: 'Vittorie in porta', value: String(r?.wins ?? 0) },
@@ -26,17 +26,17 @@ export function roleHighlights(role: string, s: Stats): { label: string; value: 
     case 'DIF':
       return [
         { label: 'Presenze in difesa', value: String(r?.played ?? 0) },
-        { label: 'Media voto in difesa', value: r?.avg_rating ? fmtAvg(r.avg_rating) : '–' },
+        { label: 'Media voto in difesa', value: r?.avg_rating ? fmtVote(r.avg_rating) : '–' },
         { label: 'Porta inviolata', value: String(r?.clean_sheets ?? 0) },
         { label: 'Gol subiti a partita', value: per(r?.conceded ?? 0, r?.played ?? 0) },
       ];
     case 'CEN':
       return [
-        { label: 'Media voto a centrocampo', value: r?.avg_rating ? fmtAvg(r.avg_rating) : '–' },
+        { label: 'Media voto a centrocampo', value: r?.avg_rating ? fmtVote(r.avg_rating) : '–' },
       ];
     case 'ATT':
       return [
-        { label: 'Media voto in attacco', value: r?.avg_rating ? fmtAvg(r.avg_rating) : '–' },
+        { label: 'Media voto in attacco', value: r?.avg_rating ? fmtVote(r.avg_rating) : '–' },
       ];
     default:
       return [

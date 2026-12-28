@@ -11,9 +11,10 @@ import { PigFlag } from '@/components/player/PigFlag';
 import { XpBar, XpLines } from '@/components/player/XpBar';
 import { worstOf } from '@/domain/cards';
 import { fmtXp, shownOverall, START_OVERALL } from '@/domain/xp';
-import { count, fmtAvg, fmtShort } from '@/lib/format';
+import { count, fmtShort, fmtVote } from '@/lib/format';
 import { success, tick } from '@/lib/haptics';
 import { useLeagueData } from '@/state/league-data';
+import { markSeen } from '@/state/seen';
 import { useCurrentLeague } from '@/state/session';
 import { useTheme, voteColor } from '@/theme';
 import { Button, IconButton } from '@/ui/Button';
@@ -33,6 +34,8 @@ export default function Reveal() {
   const { width, height } = useWindowDimensions();
 
   const mine = data?.ratings.find((r) => r.member_id === me.id);
+  const opened = !!mine;
+  useEffect(() => { if (opened) void markSeen(`reveal.${id}`); }, [opened, id]);
   const before = mine?.overall_before ?? START_OVERALL;
   const after = mine?.overall_after ?? before;
   const { value: shown, done: settled } = useCountUp(before, data ? after : undefined);
@@ -64,12 +67,12 @@ export default function Reveal() {
           {settled && (
             <Animated.View entering={FadeIn.duration(300)} style={{ gap: 18, width: '100%', maxWidth: 420 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
-                <Fact label="La tua media" value={mine.rating === null ? 's.v.' : fmtAvg(mine.rating)} color={mine.rating === null ? c.text : voteColor(mine.rating, c)} />
+                <Fact label="La tua media" value={mine.rating === null ? 's.v.' : fmtVote(mine.rating)} color={mine.rating === null ? c.text : voteColor(mine.rating, c)} />
                 <Fact label="Posizione" value={mine.rank ? `${mine.rank}°` : '–'} />
                 <Fact label="Voti ricevuti" value={String(mine.votes_count)} />
               </View>
               {mine.is_mvp && <Text v="heading" center tone="good">MVP della partita</Text>}
-              {worstOf(data.ratings).has(me.id) && (
+              {league.porcobaleno !== false && worstOf(data.ratings).has(me.id) && (
                 <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 }}><PigFlag size={20} /><Text v="heading">Porcobaleno della partita</Text></View>
               )}
               {mine.rating === null && <Text center>Troppi pochi voti: niente XP, l&apos;Overall resta com&apos;è. Servono almeno {count(league.min_ballots, 'scheda', 'schede')}.</Text>}

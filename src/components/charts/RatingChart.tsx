@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import type { HistoryEntry } from '@/domain/types';
 import { shownOverall } from '@/domain/xp';
-import { fmtAvg, fmtShort } from '@/lib/format';
+import { fmtShort, fmtVote } from '@/lib/format';
 import { useTheme } from '@/theme';
 import { Text } from '@/ui/Text';
 
@@ -41,7 +41,7 @@ export function RatingChart({ history, onOpen }: { history: HistoryEntry[]; onOp
         <Text v="strong">{fmtShort(selected.starts_at)}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.faint }} />
-          <Text v="small" tone="dim">Voto <Text v="smallStrong">{fmtAvg(selected.rating!)}</Text></Text>
+          <Text v="small" tone="dim">Voto <Text v="smallStrong">{fmtVote(selected.rating!)}</Text></Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <View style={{ width: 14, height: 3, borderRadius: 2, backgroundColor: c.accentInk }} />

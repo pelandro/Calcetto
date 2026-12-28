@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { MatchFormView } from '@/components/match/MatchFormView';
 import { api, useAction, type MatchForm } from '@/data/actions';
 import { useMatch } from '@/data/hooks';
 import { OPPONENT } from '@/domain/lineup';
+import { rivalNames } from '@/domain/opponents';
 import { venuesOf } from '@/domain/venues';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
@@ -12,7 +13,7 @@ import { ToggleRow } from '@/ui/controls';
 import { confirm } from '@/ui/dialog';
 import { Field } from '@/ui/Field';
 import { Loading, Skeleton, useToast } from '@/ui/feedback';
-import { Group, Section } from '@/ui/List';
+import { Group, Row, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 
@@ -21,6 +22,7 @@ export default function EditMatch() {
   const { league, canGovern } = useCurrentLeague();
   const { matches } = useLeagueData();
   const venues = useMemo(() => venuesOf(matches), [matches]);
+  const rivals = useMemo(() => rivalNames(matches), [matches]);
   const query = useMatch(id);
   const { data } = query;
   const toast = useToast();
@@ -28,19 +30,20 @@ export default function EditMatch() {
   const [stop, setStop] = useState(false);
   const [reason, setReason] = useState('');
 
+  const leave = useRef<() => void>(undefined);
   const save = useAction((version: number, f: MatchForm) => api.updateMatch(id, version, f, whole), {
     leagueId: league.id,
-    onSuccess: () => { toast('Partita modificata'); router.back(); },
+    onSuccess: () => { toast('Partita modificata'); leave.current?.(); router.back(); },
   });
   const cancel = useAction(() => api.cancelMatch(id, reason, stop), {
     leagueId: league.id,
-    onSuccess: () => { toast('Partita annullata'); router.back(); },
+    onSuccess: () => { toast('Partita annullata'); leave.current?.(); router.back(); },
     onError: (e) => toast(e.message, 'error'),
   });
 
   const remove = useAction(() => api.deleteMatch(id, stop), {
     leagueId: league.id,
-    onSuccess: () => { toast('Partita eliminata'); router.dismissTo('/matches'); },
+    onSuccess: () => { toast('Partita eliminata'); leave.current?.(); router.dismissTo('/matches'); },
     onError: (e) => toast(e.message, 'error'),
   });
 
@@ -53,8 +56,10 @@ export default function EditMatch() {
   return (
     <Screen>
       <MatchFormView
-        initial={{ starts_at: new Date(m.starts_at).toISOString(), duration: m.duration_min, venue: m.venue, address: m.address ?? '', max_players: m.max_players, notes: m.notes ?? '', fee_cents: m.fee_cents, opponent: m.team_b_name === OPPONENT ? '' : m.team_b_name }}
+        initial={{ starts_at: new Date(m.starts_at).toISOString(), duration: m.duration_min, venue: m.venue, address: m.address ?? '', max_players: m.max_players, notes: m.notes ?? '', fee_cents: m.fee_cents, opponent: m.internal || m.team_b_name === OPPONENT ? '' : m.team_b_name, internal: !!m.internal }}
         venues={venues}
+        rivals={rivals}
+        leaveRef={leave}
         submitLabel="Salva modifiche"
         played={played}
         busy={save.busy}
@@ -62,6 +67,9 @@ export default function EditMatch() {
         onSubmit={(f) => save.run(m.version, f)}
         extra={m.series_id && open ? <Group><ToggleRow title="Cambia anche le prossime" subtitle="Vale per tutte le ripetizioni future." value={whole} onChange={setWhole} /></Group> : undefined}
       />
+      {open && !m.date_options?.length && (
+        <Group><Row testID="open-poll" icon="calendarPlus" title="Metti la data ai voti" subtitle="Proponi più date e vedi chi può" onPress={() => router.push(`/match/${id}/dates`)} /></Group>
+      )}
       {open && <Section title="Se salta">
         <Text tone="dim">Annullandola resta in calendario con il motivo, e si può ripristinare.</Text>
         <Field label="Motivo" testID="cancel-reason" value={reason} onChangeText={setReason} maxLength={160} placeholder="Facoltativo, lo leggono tutti" />

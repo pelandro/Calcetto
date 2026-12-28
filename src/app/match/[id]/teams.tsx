@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,8 +7,8 @@ import { teamColor } from '@/components/match/Score';
 import { api, useAction } from '@/data/actions';
 import { attendance, useMatch } from '@/data/hooks';
 import type { MatchDetail } from '@/data/queries';
-import { autoLineup, currentLineup, placed, playedRoles, reconcile, sidesOf, type Lineup } from '@/domain/lineup';
-import { balancedSplit, randomSplit, strength, type Candidate } from '@/domain/teams';
+import { autoLineup, currentLineup, pairLineup, perSide, placed, playedRoles, reconcile, sidesOf, type Lineup } from '@/domain/lineup';
+import { balancedSplit, randomSplit, strength, type Candidate, type Split } from '@/domain/teams';
 import type { Side } from '@/domain/types';
 import { fmtFixed } from '@/lib/format';
 import { thud } from '@/lib/haptics';
@@ -16,11 +16,13 @@ import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { ActionBar, Button } from '@/ui/Button';
 import { ToggleRow } from '@/ui/controls';
+import { confirm } from '@/ui/dialog';
 import { Empty, Loading, Skeleton, useToast } from '@/ui/feedback';
 import { Group, Row, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
 import { Num } from '@/ui/Num';
 import { Text } from '@/ui/Text';
+import { useLeaveGuard } from '@/ui/useLeaveGuard';
 
 export default function Teams() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -42,6 +44,7 @@ function Editor({ d }: { d: MatchDetail }) {
 
   const [start] = useState(() => currentLineup(m, squad, skills));
   const [edited, setLineup] = useState<Lineup>(start.lineup);
+  const leave = useLeaveGuard(edited !== start.lineup);
   // chi conferma o da' forfait mentre si fa la formazione entra o esce da solo
   const lineup = reconcile(edited, ids, skills);
 
@@ -53,38 +56,50 @@ function Editor({ d }: { d: MatchDetail }) {
   const candidates: Candidate[] = ids.map((id) => ({ id, overall: career.get(id)?.overall ?? null, role: skills(id).role }));
   const save = useAction(() => api.saveTeams(m, lineup, roles, !published || notify), {
     leagueId: league.id,
-    onSuccess: () => { toast(published ? 'Formazione aggiornata' : 'Formazione pubblicata'); router.back(); },
+    onSuccess: () => { toast(published ? 'Formazione aggiornata' : m.internal ? 'Squadre pubblicate' : 'Formazione pubblicata'); leave(); router.back(); },
     onError: (e) => toast(e.message, 'error'),
   });
+  // a parita' di equilibrio si cambiano i compagni rispetto all'ultima volta che si e' giocato fra di noi
+  const { matches } = useLeagueData();
+  const previous = useMatch(matches.find((x) => x.internal && x.id !== m.id && (x.status === 'closed' || x.status === 'voting'))?.id);
+  const last: Split | undefined = previous.data && Object.fromEntries(previous.data.roster.flatMap((r) => (r.played && r.team ? [[r.member_id, r.team]] : [])));
+  // una partita contro altri che diventa fra di noi: stesso giorno e stesso campo, due squadre
+  const among = useAction(
+    () => api.updateMatch(m.id, m.version, { starts_at: m.starts_at, duration: m.duration_min, venue: m.venue, address: m.address ?? '', max_players: m.max_players, notes: m.notes ?? '', fee_cents: m.fee_cents, opponent: '', internal: true }, false),
+    { leagueId: league.id, onSuccess: () => split(balancedSplit, true), onError: (e) => toast(e.message, 'error') },
+  );
 
   if (!ids.length) return <Screen><Empty icon="users" title="Non c'è ancora nessuno" body="La formazione si fa con chi ha confermato." /></Screen>;
 
-  const split = (fn: typeof randomSplit) => {
+  const split = (fn: typeof balancedSplit, two = !!lineup.rival) => {
     thud();
-    const sides = fn(candidates);
-    setLineup(autoLineup(ids.filter((id) => sides[id] === 'A'), lineup.formation, skills, ids.filter((id) => sides[id] === 'B')));
+    const sides = fn(candidates, Math.random, last);
+    const team = (s: Side) => ids.filter((id) => sides[id] === s);
+    setLineup(two ? pairLineup(team('A'), team('B'), perSide(m), skills) : autoLineup(team('A'), lineup.formation, skills, team('B')));
   };
-  const among = lineup.others.length > 1;
+  const mixed = !!lineup.rival || lineup.others.length > 1;
   return (
     <Screen
       contentStyle={{ gap: 26 }}
       footer={
         <ActionBar bottom={insets.bottom}>
-          <Button testID="save-teams" title={published ? 'Salva la formazione' : 'Pubblica la formazione'} busy={save.busy} disabled={placed(lineup).length === lineup.others.length} onPress={() => save.run()} />
+          <Button testID="save-teams" title={m.internal ? (published ? 'Salva le squadre' : 'Pubblica le squadre') : published ? 'Salva la formazione' : 'Pubblica la formazione'} busy={save.busy} disabled={placed(lineup).length === lineup.others.length} onPress={() => save.run()} />
         </ActionBar>
       }>
-      <LineupEditor lineup={lineup} onChange={setLineup} opponent={m.team_b_name} />
-      {among ? (
-        <Section title="Fra di voi">
+      <Stack.Screen options={{ title: m.internal ? 'Squadre' : 'Formazione' }} />
+      <LineupEditor lineup={lineup} onChange={setLineup} teams={{ A: m.team_a_name, B: m.team_b_name }} />
+      {mixed ? (
+        <Section title="Equilibrio">
           <Balance candidates={candidates} sides={sidesOf(lineup)} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Button testID="balance" small kind="secondary" icon="scale" title="Equilibra" onPress={() => split(balancedSplit)} style={{ flex: 1 }} />
             <Button testID="random" small kind="secondary" icon="dice" title="A sorte" onPress={() => split(randomSplit)} style={{ flex: 1 }} />
           </View>
-          <Button testID="together" small kind="plain" title="Tutti nella nostra squadra" onPress={() => setLineup(autoLineup(ids, lineup.formation, skills))} />
+          {!lineup.rival && <Button testID="together" small kind="plain" title="Tutti nella nostra squadra" onPress={() => setLineup(autoLineup(ids, lineup.formation, skills))} />}
         </Section>
-      ) : ids.length > 3 && (
-        <Group><Row testID="split" icon="scale" title="Giocate fra di voi?" subtitle="Divide i presenti in due squadre pari" chevron={false} onPress={() => split(balancedSplit)} /></Group>
+      ) : ids.length > 3 && !m.internal && (
+        <Group><Row testID="split" icon="scale" title="Giocate fra di voi?" subtitle="Diventa una partita fra di noi, con due squadre pari" chevron={false}
+          onPress={() => confirm('Giocate fra di voi?', 'La partita diventa «fra di noi»: due squadre nostre, Chiari e Scuri, ognuna con il suo campo.', 'Fai le squadre', () => among.run(), false)} /></Group>
       )}
       {published && <Group><ToggleRow title="Avvisa chi è toccato dal cambio" subtitle="Solo chi entra in squadra o passa dall'altra parte." value={notify} onChange={setNotify} /></Group>}
     </Screen>

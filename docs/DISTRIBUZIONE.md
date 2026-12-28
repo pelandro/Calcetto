@@ -55,7 +55,7 @@ npx supabase db push
 Nel pannello, sezione Authentication:
 
 1. **URL Configuration**: Site URL `ognissanti://`, Redirect URL `ognissanti://**`.
-2. **Email**: codice di 6 cifre, password di almeno 8 caratteri. Copia i testi di `supabase/templates` nei modelli «Confirm signup» e «Reset password».
+2. **Email**: codice di 6 cifre, password di almeno 8 caratteri. Copia i testi di `supabase/templates` nei modelli «Confirm signup», «Reset password» e «Change email address», e lascia attiva la conferma su entrambi gli indirizzi.
 3. **SMTP**: inserisci i dati del tuo servizio email. Senza, Supabase spedisce pochissimi messaggi e i tuoi amici non riceverebbero il codice.
 
 Il piano gratuito mette in pausa i progetti inattivi: per un gruppo che gioca di rado tienilo d'occhio.

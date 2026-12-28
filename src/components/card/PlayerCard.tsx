@@ -55,7 +55,7 @@ export const PlayerCard = memo(function PlayerCard({ player, stats, card, width,
   const digits = (size: number, color = kit.ink, bold = false) =>
     ({ fontFamily: bold ? font.numberBold : font.number, fontSize: size * k, lineHeight: size * NUM_LINE * k, marginVertical: -((NUM_LINE - 0.8) / 2) * size * k, color, includeFontPadding: false }) as const;
 
-  const main: [string, number, IconName][] = [['Gol', stats?.goals ?? 0, 'ball'], ['Assist', stats?.assists ?? 0, 'boot'], ['MVP', stats?.mvps ?? 0, 'star']];
+  const main: [string, number, IconName][] = [['Gol', stats?.goals ?? 0, 'ball'], ['Assist', stats?.assists ?? 0, 'boot'], ['MVP', stats?.mvps ?? 0, 'crown']];
   // solo quello che c'e': chi non scrive l'eta' non si ritrova un buco
   const details = ([
     ['Età', player.age], ['Piede', player.foot && FOOT_LABEL[player.foot]],

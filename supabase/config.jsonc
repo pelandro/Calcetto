@@ -291,6 +291,10 @@
         "confirmation": {
           "subject": "Conferma la tua email",
           "content_path": "./supabase/templates/confirmation.html"
+        },
+        "email_change": {
+          "subject": "Conferma la nuova email",
+          "content_path": "./supabase/templates/email_change.html"
         }
       },
 

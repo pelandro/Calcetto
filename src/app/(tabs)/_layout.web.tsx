@@ -28,7 +28,7 @@ export default function WebTabsLayout() {
         headerShown: false,
         sceneStyle: { backgroundColor: c.bg },
         // imita la barra sospesa di iOS
-        tabBarStyle: { position: 'absolute', left: 16, right: 16, bottom: 16, marginHorizontal: 16, height: 66, paddingTop: 8, paddingBottom: 8, borderRadius: 33, borderTopWidth: 0, backgroundColor: isDark ? 'rgba(32, 37, 44, 0.82)' : 'rgba(255, 255, 255, 0.82)', backdropFilter: 'blur(22px)', boxShadow: '0 8px 28px rgba(10, 16, 30, 0.18)' } as object,
+        tabBarStyle: { position: 'absolute', left: 16, right: 16, bottom: 16, marginHorizontal: 16, height: 66, paddingTop: 8, paddingBottom: 8, borderRadius: 33, borderTopWidth: 0, backgroundColor: isDark ? 'rgba(34, 29, 27, 0.82)' : 'rgba(255, 255, 255, 0.82)', backdropFilter: 'blur(22px)', boxShadow: '0 8px 28px rgba(10, 16, 30, 0.18)' } as object,
         tabBarActiveTintColor: c.accentInk,
         tabBarInactiveTintColor: c.dim,
         tabBarLabelStyle: { fontFamily: font.medium, fontSize: 11 },

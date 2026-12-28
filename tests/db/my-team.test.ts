@@ -150,7 +150,10 @@ describe('dati della carta', () => {
     const mine = { birth_date: '1998-05-04', tag: 'ALE', foot: 'left' };
     await ok(a.api.from('profiles').update(mine).eq('id', a.userId));
     const seen = await ok<any>(b.api.from('members_view').select().eq('league_id', leagueId).eq('id', a.memberId).single());
-    expect(seen).toMatchObject(mine);
+    // del compagno arrivano sigla e piede com'e' scritto; della nascita solo quanto basta per l'eta'
+    expect(seen).toMatchObject({ tag: mine.tag, foot: mine.foot });
+    expect(seen.birth_date).not.toBe(mine.birth_date);
+    expect(await ok<any>(a.api.from('members_view').select().eq('id', a.memberId).single())).toMatchObject(mine);
     for (const bad of [{ tag: 'ale' }, { tag: 'TROPPO' }, { foot: 'su' }, { birth_date: '1800-01-01' }]) {
       expect(await refused(a.api.from('profiles').update(bad).eq('id', a.userId))).toBe('23514');
     }

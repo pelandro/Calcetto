@@ -1,4 +1,4 @@
-import { formatLine, perSide, placesOf, withThem, type Lineup } from './lineup';
+import { flip, formatLine, needed, placesOf, withThem, type Lineup } from './lineup';
 import type { Goal, Match, Role, RosterEntry, Side } from './types';
 import { count, fmtDay, fmtTime, joinNames } from '@/lib/format';
 import { fmtEuro } from '@/lib/money';
@@ -8,32 +8,52 @@ type Name = (id: string) => string;
 
 const LINE: [Role, string][] = [['POR', 'Porta'], ['DIF', 'Difesa'], ['CEN', 'Centrocampo'], ['ATT', 'Attacco']];
 
-/** La formazione reparto per reparto, da leggere anche senza vedere il campo. */
-function lineupText(l: Lineup, opponent: string, name: Name): string {
+/** Una squadra reparto per reparto, da leggere anche senza vedere il campo. */
+function teamText(title: string, l: Lineup, name: Name): string[] {
   const places = placesOf(l.formation);
   const list = (ids: string[]) => ids.map(name).join(', ');
   return [
-    `Formazione ${l.formation}`,
-    ...LINE.map(([role, label]) => [label, list(l.field.filter((id, i): id is string => !!id && places[i].role === role))]),
-    ['In panchina', list(l.bench)],
-    [withThem(opponent), list(l.others)],
-  ].filter((x) => typeof x === 'string' || x[1]).map((x) => (typeof x === 'string' ? x : x.join(': '))).join('\n');
+    title,
+    ...[
+      ...LINE.map(([role, label]) => [label, list(l.field.filter((id, i): id is string => !!id && places[i].role === role))]),
+      ['In panchina', list(l.bench)],
+    ].filter((x) => x[1]).map((x) => x.join(': ')),
+  ];
 }
 
-/** lineup: quella pubblicata, se c'e' gia'. */
-export function callMessage(o: { league: string; match: Match; roster: RosterEntry[]; lineup: Lineup | null; name: Name; link: string }) {
-  const { match: m, roster, name, lineup } = o;
+function lineupText(match: Match, l: Lineup, name: Name): string {
+  if (l.rival) {
+    return [...teamText(`${match.team_a_name} (${l.formation})`, l, name), '', ...teamText(`${match.team_b_name} (${l.rival.formation})`, flip(l), name)].join('\n');
+  }
+  return [...teamText(`Formazione ${l.formation}`, l, name), ...(l.others.length ? [`${withThem(match.team_b_name)}: ${l.others.map(name).join(', ')}`] : [])].join('\n');
+}
+
+const when = (iso: string) => `${fmtDay(iso).toLowerCase()} alle ${fmtTime(iso)}`;
+
+/**
+ * La convocazione per il gruppo. lineup: quella pubblicata, se c'e' gia'.
+ * link: apre proprio questa partita; senza un indirizzo per gli inviti non c'e' niente di toccabile da mandare.
+ */
+export function callMessage(o: { league: string; match: Match; roster: RosterEntry[]; lineup: Lineup | null; name: Name; link: string | null; payLink?: string | null }) {
+  const { match: m, roster, name, lineup, link } = o;
   const squad = roster.filter((r) => r.in_squad);
-  const n = perSide(m);
-  const missing = n - squad.length;
+  const missing = needed(m) - squad.length;
+  const reply = (what: string) => (link ? `${what} su Ognissanti FC: ${link}` : `${what} nell'app Ognissanti FC.`);
+  if (m.date_options) {
+    return [
+      `${o.league}: quando giochiamo? ${formatLine(m)}, ${m.venue}.`,
+      ...m.date_options.map((d) => `- ${when(d)}`),
+      reply('Segna le date in cui puoi'),
+    ].join('\n');
+  }
   return [
-    `${o.league}: si gioca ${fmtDay(m.starts_at).toLowerCase()} alle ${fmtTime(m.starts_at)}, ${m.venue}. ${formatLine(m)}.`,
-    m.fee_cents ? `Quota: ${fmtEuro(m.fee_cents)} a testa.` : '',
+    `${o.league}: si gioca ${when(m.starts_at)}, ${m.venue}. ${formatLine(m)}.`,
+    m.fee_cents ? `Quota: ${fmtEuro(m.fee_cents)} a testa.${o.payLink ? ` Si paga qui: ${o.payLink}` : ''}` : '',
     missing > 0
       ? `Siamo in ${squad.length}, ${missing === 1 ? 'manca 1' : `mancano ${missing}`}.`
       : lineup ? '' : `Ci siamo: ${squad.map((r) => name(r.member_id)).join(', ')}.`,
-    lineup ? `\n${lineupText(lineup, m.team_b_name, name)}\n` : '',
-    missing > 0 || !lineup ? `Rispondi su Ognissanti FC: ${o.link}` : '',
+    lineup ? `\n${lineupText(m, lineup, name)}\n` : '',
+    missing > 0 || !lineup ? reply('Rispondi') : '',
   ].filter(Boolean).join('\n').trim();
 }
 
@@ -57,6 +77,10 @@ export function voteMessage(o: { league: string; match: Match; toVote: string[];
 
 export interface Debt { member_id: string; matches: number; cents: number }
 
-export function debtsMessage(league: string, debts: Debt[], name: Name) {
-  return [`${league}, quote da saldare:`, ...debts.map((d) => `${name(d.member_id)} ${fmtEuro(d.cents)} (${count(d.matches, 'partita', 'partite')})`)].join('\n');
+export function debtsMessage(league: string, debts: Debt[], name: Name, payLink?: string | null) {
+  return [
+    `${league}, quote da saldare:`,
+    ...debts.map((d) => `${name(d.member_id)} ${fmtEuro(d.cents)} (${count(d.matches, 'partita', 'partite')})`),
+    ...(payLink ? [`Si paga qui: ${payLink}`] : []),
+  ].join('\n');
 }

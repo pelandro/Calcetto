@@ -20,6 +20,8 @@ export const fmtTime = (iso: string) => time.format(new Date(iso));
 export const fmtAvg = (v: number) => String(Math.round(v * 100) / 100).replace('.', ',');
 /** Voto o media con decimali fissi, per incolonnare. */
 export const fmtFixed = (v: number, digits = 2) => v.toFixed(digits).replace('.', ',');
+/** Un voto o una media voto, scritti allo stesso modo ovunque: due decimali, ma il 10 resta 10. */
+export const fmtVote = (v: number) => (v === 10 ? '10' : fmtFixed(v));
 
 export function daysUntil(iso: string, now = new Date()): number {
   const a = new Date(iso);

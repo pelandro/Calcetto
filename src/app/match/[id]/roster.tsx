@@ -51,7 +51,7 @@ export default function Roster() {
               </View>
               {OPTIONS.map((o) => {
                 const on = r?.response === o.value;
-                const ink = !on ? c.dim : o.value === 'going' ? c.onAccent : c.bg;
+                const ink = !on ? c.dim : o.value === 'going' ? c.onGood : c.bg;
                 return (
                   <Pressable
                     key={o.value}
@@ -60,7 +60,7 @@ export default function Roster() {
                     accessibilityState={{ checked: on }}
                     accessibilityLabel={`${m.name}: ${THEIRS[o.value]}`}
                     onPress={() => { tick(); set.mutate({ leagueId: league.id, matchId: id, memberId: m.id, response: o.value, onBehalf: true }); }}
-                    style={({ pressed }) => [{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? { going: c.accent, maybe: c.text, out: c.warm }[o.value] : c.raised }, pressed && { opacity: 0.6 }]}>
+                    style={({ pressed }) => [{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? { going: c.good, maybe: c.text, out: c.warm }[o.value] : c.raised }, pressed && { opacity: 0.6 }]}>
                     {o.icon ? <Icon name={o.icon} size={20} color={ink} /> : <Text v="label" style={{ color: ink }}>{o.text}</Text>}
                   </Pressable>
                 );

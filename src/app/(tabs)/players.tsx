@@ -10,23 +10,24 @@ import { shareInvite } from '@/state/invite';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { Button } from '@/ui/Button';
-import { Chips } from '@/ui/controls';
+import { Chips, Segmented } from '@/ui/controls';
 import { Loading, Skeleton } from '@/ui/feedback';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 
 type Sort = 'overall' | 'role' | 'name';
+type Filter = Role | 'all';
 
 export default function Players() {
   const { league } = useCurrentLeague();
   const { active, career, playerOf, cardOf, loading, essential } = useLeagueData();
   const { width } = useWindowDimensions();
-  const [sort, setSort] = useState<Sort | Role>('overall');
+  const [sort, setSort] = useState<Sort>('overall');
+  const [role, setRole] = useState<Filter>('all');
 
   const byOverall = (a: string, b: string) => overallOf(career.get(b)) - overallOf(career.get(a));
-  const isRole = (ROLES as string[]).includes(sort);
   const list = active
-    .filter((m) => !isRole || m.primary_role === sort || m.secondary_role === sort)
+    .filter((m) => role === 'all' || m.primary_role === role || m.secondary_role === role)
     .sort((a, b) =>
       sort === 'name' ? a.name.localeCompare(b.name, 'it') : sort === 'role' ? roleOrder(a.primary_role) - roleOrder(b.primary_role) || byOverall(a.id, b.id) : byOverall(a.id, b.id) || a.name.localeCompare(b.name, 'it'),
     );
@@ -40,15 +41,12 @@ export default function Players() {
       refresh
       title="Giocatori"
       contentStyle={{ gap: 20 }}
-      actions={<Button testID="invite" small kind="secondary" icon="userPlus" title="Invita" onPress={() => void shareInvite(league.name, league.invite_code)} />}>
-      <Chips
-        value={sort}
-        onChange={setSort}
-        options={[
-          { value: 'overall', label: 'Per Overall' }, { value: 'role', label: 'Per ruolo' }, { value: 'name', label: 'Per nome' },
-          ...ROLES.map((r) => ({ value: r, label: ROLE_NAME[r] })),
-        ]}
-      />
+      actions={<Button testID="invite" small kind="secondary" icon="userPlus" title="Invita" onPress={() => void shareInvite(league, league.invite_code)} />}>
+      {/* cosa mostrare e in che ordine sono due domande diverse: due controlli */}
+      <View style={{ gap: 10 }}>
+        <Chips value={role} onChange={setRole} options={[{ value: 'all', label: 'Tutti' }, ...ROLES.map((r) => ({ value: r, label: ROLE_NAME[r] }))]} />
+        <Segmented value={sort} onChange={setSort} options={[{ value: 'overall', label: 'Per Overall' }, { value: 'role', label: 'Per ruolo' }, { value: 'name', label: 'Per nome' }]} />
+      </View>
       {loading ? (
         <Loading of={essential}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>{Array.from({ length: 9 }, (_, i) => <Skeleton key={i} height={w * 1.42} width={w} />)}</View></Loading>
       ) : (

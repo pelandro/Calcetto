@@ -16,7 +16,7 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   icon: './assets/icon.png',
-  backgroundColor: '#F2F3F5',
+  backgroundColor: '#F4F1EC',
   ios: {
     bundleIdentifier: APP_ID,
     supportsTablet: true,
@@ -34,7 +34,7 @@ const config: ExpoConfig = {
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-foreground.png',
       monochromeImage: './assets/adaptive-mono.png',
-      backgroundColor: '#2453DC',
+      backgroundColor: '#7E1518',
     },
     // necessario solo per le notifiche push su Android (vedi docs/DISTRIBUZIONE.md)
     googleServicesFile: existsSync(googleServices) ? googleServices : undefined,
@@ -49,7 +49,7 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-status-bar',
-    ['expo-splash-screen', { image: './assets/splash.png', imageWidth: 160, backgroundColor: '#2453DC' }],
+    ['expo-splash-screen', { image: './assets/splash.png', imageWidth: 160, backgroundColor: '#7E1518' }],
     'expo-font',
     'expo-image',
     'expo-sharing',
@@ -68,7 +68,7 @@ const config: ExpoConfig = {
       // la libreria li prevede e Apple pretende una spiegazione, anche se l'app non li chiede mai
       remindersPermission: 'Ognissanti FC non usa i promemoria.',
     }],
-    ['expo-notifications', { icon: './assets/notification.png', color: '#2350EB', defaultChannel: 'default' }],
+    ['expo-notifications', { icon: './assets/notification.png', color: '#7E1518', defaultChannel: 'default' }],
   ],
   experiments: { typedRoutes: true },
   extra: { eas: EAS_PROJECT_ID ? { projectId: EAS_PROJECT_ID } : undefined },

@@ -39,8 +39,8 @@ export function Screen({ children, title, actions, header, footer, refresh, cont
             <RefreshControl
               refreshing={pulling}
               tintColor={c.accentInk}
-              colors={[c.onAccent]}
-              progressBackgroundColor={c.accent}
+              colors={[c.onPrimary]}
+              progressBackgroundColor={c.primary}
               progressViewOffset={isTab ? insets.top : 0}
               onRefresh={() => {
                 setPulling(true);

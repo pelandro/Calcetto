@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Ticket } from '@/components/Ticket';
@@ -12,13 +12,14 @@ import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { Avatar } from '@/ui/Avatar';
 import { Button, IconButton } from '@/ui/Button';
-import { Segmented, Stepper } from '@/ui/controls';
+import { Segmented, Stepper, ToggleRow } from '@/ui/controls';
 import { confirm } from '@/ui/dialog';
 import { Field, Labeled } from '@/ui/Field';
 import { useToast } from '@/ui/feedback';
 import { Group, Row, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
+import { useLeaveGuard } from '@/ui/useLeaveGuard';
 
 export default function LeagueSettings() {
   const { league, me, isAdmin, canGovern, canManage } = useCurrentLeague();
@@ -36,6 +37,7 @@ export default function LeagueSettings() {
 
   return (
     <Screen refresh>
+      <Stack.Screen options={{ title: canManage ? 'Gestione lega' : 'La lega' }} />
       <Ticket>
         <View style={{ gap: 14 }}>
           <View>
@@ -45,7 +47,7 @@ export default function LeagueSettings() {
               <IconButton icon="copy" label="Copia il codice" onPress={() => void Clipboard.setStringAsync(formatCode(league.invite_code)).then(() => toast('Codice copiato'))} />
             </View>
           </View>
-          <Button testID="share-invite" icon="share" title="Invita nel gruppo" onPress={() => void shareInvite(league.name, league.invite_code)} />
+          <Button testID="share-invite" icon="share" title="Invita nel gruppo" onPress={() => void shareInvite(league, league.invite_code)} />
           {canGovern && (
             <Button small kind="plain" style={{ marginVertical: -8 }} title="Cambia codice" busy={regenerate.busy} onPress={() => confirm('Cambiare il codice?', 'Quello vecchio smette di funzionare. Chi è già dentro resta dentro.', 'Cambia codice', () => regenerate.run())} />
           )}
@@ -82,6 +84,12 @@ export default function LeagueSettings() {
         <Row testID="go-log" icon="history" title="Registro modifiche" subtitle="Correzioni, riaperture, permessi" onPress={() => router.push('/league/log')} />
         <Row testID="leave" icon="logout" danger chevron={false} title="Lascia la lega" onPress={() => confirm('Lasciare la lega?', 'Le partite che hai giocato restano nello storico. Puoi rientrare con il codice.', 'Lascia', () => leave.run())} />
       </Group>
+      <Section title="Altre leghe">
+        <Group>
+          <Row testID="join-league" icon="users" title="Entra in un'altra lega" onPress={() => router.push('/league/join')} />
+          <Row testID="new-league" icon="plus" title="Crea un'altra lega" onPress={() => router.push('/league/new')} />
+        </Group>
+      </Section>
       {isAdmin && <DeleteLeague />}
     </Screen>
   );
@@ -95,8 +103,15 @@ function Rules() {
   const [hours, setHours] = useState(league.voting_hours);
   const [early, setEarly] = useState(league.voting_min_hours);
   const [votes, setVotes] = useState<VoteVisibility>(league.vote_visibility ?? 'admins');
-  const dirty = name.trim() !== league.name || min !== league.ranking_min_matches || hours !== league.voting_hours || early !== league.voting_min_hours || votes !== (league.vote_visibility ?? 'admins');
-  const save = useAction(() => api.updateLeague(league.id, { name: name.trim(), ranking_min_matches: min, voting_hours: hours, voting_min_hours: Math.min(early, hours), vote_visibility: votes }), {
+  const [pay, setPay] = useState(league.pay_link ?? '');
+  const [app, setApp] = useState(league.app_link ?? '');
+  const [pig, setPig] = useState(league.porcobaleno !== false);
+  const payLink = asLink(pay);
+  const appLink = asLink(app);
+  const dirty = name.trim() !== league.name || min !== league.ranking_min_matches || hours !== league.voting_hours || early !== league.voting_min_hours || votes !== (league.vote_visibility ?? 'admins')
+    || payLink !== (league.pay_link ?? null) || appLink !== (league.app_link ?? null) || pig !== (league.porcobaleno !== false);
+  useLeaveGuard(dirty);
+  const save = useAction(() => api.updateLeague(league.id, { name: name.trim(), ranking_min_matches: min, voting_hours: hours, voting_min_hours: Math.min(early, hours), vote_visibility: votes, pay_link: payLink, app_link: appLink, porcobaleno: pig }), {
     leagueId: league.id, onSuccess: () => toast('Regole salvate'), onError: (e) => toast(e.message, 'error'),
   });
   const line = (title: string, body: string, control: React.ReactNode) => (
@@ -116,14 +131,27 @@ function Rules() {
         {line('Durata della votazione', 'Poi si pubblica da sola. Vale dalle prossime partite.', <Stepper label="Durata della votazione" value={hours} min={6} max={168} step={6} format={(v) => `${v} h`} onChange={setHours} />)}
         {line('Chiusura a mano', 'Prima di quanto tempo nessuno può chiudere la votazione.', <Stepper label="Attesa minima" value={early} min={0} max={hours} step={6} format={(v) => `${v} h`} onChange={setEarly} />)}
       </Group>
+      <Group>
+        <ToggleRow testID="porcobaleno" title="Porcobaleno" subtitle="Bandierina arcobaleno a chi prende il voto più basso. Se vi pesa, spegnetela." value={pig} onChange={setPig} />
+      </Group>
       <Labeled
         label="Voti delle pagelle"
         hint={`${votes === 'everyone' ? 'A pagelle uscite tutti vedono chi ha dato quale voto.' : 'I giocatori vedono solo le medie. Chi ha dato quale voto lo vedono solo gli admin.'} Vale dalle prossime partite, e chi vota lo legge prima di inviare.`}>
-        <Segmented value={votes} onChange={setVotes} options={[{ value: 'admins', label: 'Anonimi' }, { value: 'everyone', label: 'Palesi' }]} />
+        <Segmented value={votes} onChange={setVotes} options={[{ value: 'admins', label: 'Riservati' }, { value: 'everyone', label: 'Palesi' }]} />
       </Labeled>
-      {dirty && <Button testID="save-rules" title="Salva le regole" busy={save.busy} disabled={name.trim().length < 2} onPress={() => save.run()} />}
+      <Field label="Link per pagare la quota" testID="pay-link" value={pay} onChangeText={setPay} autoCapitalize="none" autoCorrect={false} keyboardType="url" maxLength={200} placeholder="https://paypal.me/nome" error={payLink === undefined ? LINK_ERROR : undefined} hint="PayPal, Satispay o altro. Compare a chi deve pagare e nel promemoria." />
+      <Field label="Link per scaricare l'app" testID="app-link" value={app} onChangeText={setApp} autoCapitalize="none" autoCorrect={false} keyboardType="url" maxLength={200} placeholder="https://testflight.apple.com/join/…" error={appLink === undefined ? LINK_ERROR : undefined} hint="Finisce nel messaggio d'invito, per chi non l'ha ancora." />
+      {dirty && <Button testID="save-rules" title="Salva le regole" busy={save.busy} disabled={name.trim().length < 2 || payLink === undefined || appLink === undefined} onPress={() => save.run()} />}
     </Section>
   );
+}
+
+const LINK_ERROR = 'Serve un indirizzo completo, che cominci con https://';
+/** null se vuoto, undefined se non e' un indirizzo che si possa aprire. */
+function asLink(text: string): string | null | undefined {
+  const v = text.trim();
+  if (!v) return null;
+  return /^https:\/\/[^\s]+\.[^\s]+$/.test(v) && v.length <= 200 ? v : undefined;
 }
 
 function DeleteLeague() {

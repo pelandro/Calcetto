@@ -62,7 +62,9 @@ function Editor({ d, saved }: { d: MatchDetail; saved: ReturnType<typeof useDraf
   const request = useRef(newId());
 
   const base = resultStamp(d);
-  const draft = saved.value?.base === base ? saved.value.draft : fromMatch(d, skills);
+  // una bozza fatta prima che la partita diventasse (o smettesse di essere) «fra di noi» non vale piu'
+  const usable = saved.value?.base === base && !!saved.value.draft.lineup.rival === !!m.internal;
+  const draft = usable ? saved.value!.draft : fromMatch(d, skills);
   const set = (next: ResultDraft) => saved.save({ base, draft: next });
   // qualcun altro ha registrato o corretto il risultato: la bozza locale e' superata e si riparte dai dati nuovi, dicendolo
   const stale = !!saved.value && saved.value.base !== base;
@@ -92,7 +94,7 @@ function Editor({ d, saved }: { d: MatchDetail; saved: ReturnType<typeof useDraf
     () => {
       const roles = playedRoles(draft.lineup, skills);
       const spots = spotsOf(draft.lineup);
-      return api.saveResult(m.id, m.version, request.current, score, draft.lineup.formation, inside.map((id) => ({ member_id: id, team: sides[id], role: roles[id], spot: spots[id] ?? null })), draft.goals);
+      return api.saveResult(m.id, m.version, request.current, score, { a: draft.lineup.formation, b: draft.lineup.rival?.formation }, inside.map((id) => ({ member_id: id, team: sides[id], role: roles[id], spot: spots[id] ?? null })), draft.goals);
     },
     {
       leagueId: league.id,
@@ -163,7 +165,7 @@ function Editor({ d, saved }: { d: MatchDetail; saved: ReturnType<typeof useDraf
         </Pressable>
       )}
       {step === 'teams' ? (
-        <LineupEditor lineup={draft.lineup} onChange={(l) => set(withLineup(draft, l))} opponent={m.team_b_name} pool={bench} poolTitle={inside.length ? 'Ha giocato anche' : 'Chi ha giocato?'} />
+        <LineupEditor lineup={draft.lineup} onChange={(l) => set(withLineup(draft, l))} teams={names} pool={bench} poolTitle={inside.length ? 'Ha giocato anche' : 'Chi ha giocato?'} />
       ) : (
         <Goals draft={draft} set={set} names={names} score={score} setAsking={setAsking} />
       )}
@@ -219,18 +221,18 @@ function Goals({ draft, set, names, score, setAsking }: { setAsking: (i: number 
       <Stepper testID={`unknown-${s}`} label={title} value={draft.unknown[s]} min={0} max={99} onChange={(n) => unknown(s, n)} />
     </View>
   );
-  const { others } = draft.lineup;
+  const { others, rival } = draft.lineup;
 
   return (
     <View style={{ gap: 22 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 14 }}>
         {(['A', 'B'] as const).map((s) => <TeamShirt key={s} testID={`score-${s}`} side={s} goals={score[s]} name={names[s]} width={138} />)}
       </View>
-      <Group>{counter('B', others.length ? 'Altri gol subiti' : 'Gol subiti', others.length ? 'Oltre a quelli dei nostri, sotto' : names.B)}</Group>
       <View style={{ gap: 10 }}>
         <Text v="label">{own ? 'Chi ha fatto autogol?' : 'Chi ha segnato?'}</Text>
+        {rival && <Text v="small" tone="dim">{names.A}</Text>}
         {scorers(oursOf(draft.lineup))}
-        {others.length > 0 && <><Text v="small" tone="dim">{withThem(names.B)}</Text>{scorers(others)}</>}
+        {others.length > 0 && <><Text v="small" tone="dim">{rival ? names.B : withThem(names.B)}</Text>{scorers(others)}</>}
         <Text v="small" tone="dim">{own ? 'Il gol va agli altri.' : 'Un tocco per ogni gol.'}</Text>
       </View>
       <View style={{ alignItems: 'center' }}><Chip testID="own-goal" label="Autogol" on={own} onPress={() => { setOwn(!own); setAsking(null); }} /></View>
@@ -252,7 +254,12 @@ function Goals({ draft, set, names, score, setAsking }: { setAsking: (i: number 
         </Section>
       )}
 
-      <Group>{counter('A', 'Nostri, senza autore', 'Anche gli autogol loro')}</Group>
+      <Section title="Senza marcatore">
+        <Group>
+          {counter('A', rival ? `Gol dei ${names.A}` : 'Nostri, senza autore', rival ? 'Di cui nessuno ricorda l\'autore' : 'Anche gli autogol loro')}
+          {counter('B', rival ? `Gol degli ${names.B}` : others.length ? 'Altri gol subiti' : 'Gol subiti', rival ? 'Di cui nessuno ricorda l\'autore' : others.length ? 'Oltre a quelli dei nostri, qui sopra' : names.B)}
+        </Group>
+      </Section>
     </View>
   );
 }
@@ -272,8 +279,8 @@ function AssistPicker({ scorer, chosen, mates, onPick }: { scorer: string; chose
             accessibilityRole="button"
             accessibilityState={{ selected: chosen === id }}
             onPress={() => { success(); onPick(id); }}
-            style={({ pressed }) => [styles.assist, { backgroundColor: chosen === id ? c.accent : c.raised }, pressed && { opacity: 0.6 }]}>
-            <Text v="smallStrong" style={{ color: chosen === id ? c.onAccent : c.text }}>{name(id)}</Text>
+            style={({ pressed }) => [styles.assist, { backgroundColor: chosen === id ? c.primary : c.raised }, pressed && { opacity: 0.6 }]}>
+            <Text v="smallStrong" style={{ color: chosen === id ? c.onPrimary : c.text }}>{name(id)}</Text>
           </Pressable>
         ))}
         <Pressable testID="assist-none" accessibilityRole="button" onPress={() => { tick(); onPick(null); }} style={({ pressed }) => [styles.assist, { borderWidth: 1.5, borderColor: c.chalkStrong }, pressed && { opacity: 0.6 }]}>

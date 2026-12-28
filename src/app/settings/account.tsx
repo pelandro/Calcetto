@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
 import { useState } from 'react';
+import { AccountAccess } from '@/components/AccountAccess';
 import { api } from '@/data/actions';
 import { toAppError } from '@/lib/errors';
 import { deletePhotos } from '@/lib/photo';
@@ -45,6 +46,7 @@ export default function Account() {
       </Section>
       <Section title="Account">
         <Text tone="dim">Sei dentro come {session?.user.email ?? 'utente'}.</Text>
+        <AccountAccess />
         <Button testID="sign-out" kind="secondary" icon="logout" title="Esci" onPress={() => confirm('Uscire dall\'account?', 'I tuoi dati restano al sicuro: li ritrovi al prossimo accesso.', 'Esci', () => void signOut(), false)} />
       </Section>
       <Section title="I tuoi dati">

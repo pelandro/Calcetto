@@ -37,6 +37,12 @@ export interface League {
   voting_min_hours: number;
   min_ballots: number;
   vote_visibility: VoteVisibility;
+  /** Dove si paga la quota (PayPal, Satispay...). Come le due sotto, manca nei dati salvati da una versione precedente. */
+  pay_link?: string | null;
+  /** Dove si scarica l'app: va negli inviti. */
+  app_link?: string | null;
+  /** La carta arcobaleno di chi ha preso il voto piu' basso. Accesa se non detto altrimenti. */
+  porcobaleno?: boolean;
 }
 
 export interface Member {
@@ -98,6 +104,12 @@ export interface Match {
   vote_visibility: VoteVisibility;
   /** Il nostro modulo, per esempio 3-3-2. Vuoto finche' nessuno lo sceglie. */
   formation: string | null;
+  /** Si gioca fra di noi: servono giocatori per tutte e due le squadre. Manca nei dati salvati da una versione precedente. */
+  internal?: boolean;
+  /** Il modulo della seconda squadra, solo quando si gioca fra di noi. */
+  formation_b?: string | null;
+  /** Date proposte: finche' ci sono la data e' da decidere, e starts_at e' la prima. */
+  date_options?: string[] | null;
   /** Ultima chiamata a chi non ha ancora detto di si'. Manca nei dati salvati da una versione vecchia dell'app. */
   called_at?: string | null;
   version: number;
@@ -109,13 +121,22 @@ export interface RosterEntry {
   response: Rsvp | null;
   team: Side | null;
   played_role: Role | null;
-  /** Posto in campo nella nostra squadra, da 0 (la porta). Vuoto = in panchina. */
+  /** Posto in campo nella propria squadra, da 0 (la porta). Vuoto = in panchina. */
   spot: number | null;
   played: boolean;
   slot: number | null;
   in_squad: boolean;
   waitlisted: boolean;
   paid_at: string | null;
+  /** Chi ha portato quest'amico. Vuoto per tutti gli altri. */
+  brought_by?: string | null;
+}
+
+/** Le date in cui uno puo', finche' il sondaggio e' aperto. */
+export interface DateVote {
+  match_id: string;
+  member_id: string;
+  picks: string[];
 }
 
 export interface Goal {

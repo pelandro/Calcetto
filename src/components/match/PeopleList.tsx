@@ -6,7 +6,11 @@ import { Avatar } from '@/ui/Avatar';
 import { Text } from '@/ui/Text';
 
 /** Persone con la stessa risposta: facce e nomi in griglia, su due colonne. */
-export function PeopleList({ title, ids, dim, note }: { title: string; ids: string[]; dim?: boolean; note?: ReactNode }) {
+export function PeopleList({ title, ids, dim, note, notes }: {
+  title: string; ids: string[]; dim?: boolean; note?: ReactNode;
+  /** Una riga sotto il nome di qualcuno: chi l'ha portato. */
+  notes?: Record<string, string>;
+}) {
   const { member, name } = useLeagueData();
   if (!ids.length) return null;
   return (
@@ -18,11 +22,12 @@ export function PeopleList({ title, ids, dim, note }: { title: string; ids: stri
       {note}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {ids.map((id) => (
-          <Pressable key={id} accessibilityRole="button" onPress={() => router.push(`/player/${id}`)} style={({ pressed }) => [{ width: '50%', flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingRight: 8 }, (dim || pressed) && { opacity: pressed ? 0.5 : 0.65 }]}>
-            <Avatar member={member(id)} size={34} />
+          <Pressable key={id} accessibilityRole="button" onPress={() => router.push(`/player/${id}`)} style={({ pressed }) => [{ width: '50%', flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingRight: 8 }, pressed && { opacity: 0.5 }]}>
+            {/* chi non gioca si smorza nella faccia e nel colore del nome, che resta leggibile */}
+            <View style={dim && { opacity: 0.55 }}><Avatar member={member(id)} size={34} /></View>
             <View style={{ flex: 1 }}>
-              <Text numberOfLines={1}>{name(id)}</Text>
-              {member(id)?.is_guest && <Text v="tiny" tone="dim">Ospite</Text>}
+              <Text numberOfLines={1} tone={dim ? 'dim' : 'text'}>{name(id)}</Text>
+              {(notes?.[id] || member(id)?.is_guest) && <Text v="tiny" tone="dim" numberOfLines={1}>{notes?.[id] ?? 'Ospite'}</Text>}
             </View>
           </Pressable>
         ))}

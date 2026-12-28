@@ -42,7 +42,7 @@ function Guest({ m }: { m: Member | undefined }) {
   const [name, setName] = useState(m?.name ?? '');
   const [role, setRole] = useState<Role | null>(m?.primary_role ?? 'JOL');
   const save = useMemberAction(() => api.saveGuest(league.id, m?.id ?? null, name, role!), m ? 'Ospite aggiornato' : 'Ospite aggiunto');
-  const claim = useAction(() => api.guestClaim(m!.id), { onSuccess: (code) => void shareInvite(league.name, code, m!.name), onError: (e) => toast(e.message, 'error') });
+  const claim = useAction(() => api.guestClaim(m!.id), { onSuccess: (code) => void shareInvite(league, code, m!.name), onError: (e) => toast(e.message, 'error') });
   if (m && m.status !== 'active') return <Restore m={m} />;
   const fresh = !!m && neverPlayed(m);
   return (

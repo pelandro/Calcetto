@@ -32,7 +32,7 @@ export async function enablePush(): Promise<PushState> {
       name: 'Partite e pagelle',
       // eslint-disable-next-line import/namespace -- enum riesportato con export *, il plugin non lo vede
       importance: Notifications.AndroidImportance.HIGH,
-      lightColor: '#DDF247',
+      lightColor: '#E9B666',
     });
   }
   const { granted, canAskAgain } = await Notifications.requestPermissionsAsync();

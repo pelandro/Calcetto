@@ -52,8 +52,10 @@ export function withLineup(d: ResultDraft, lineup: Lineup): ResultDraft {
   return { ...d, lineup, goals };
 }
 
-/** Degli avversari non serve sapere niente: bastano i nostri. */
-export const resultProblem = (d: ResultDraft): string | null => (oursOf(d.lineup).length ? null : 'Metti almeno uno dei nostri.');
+/** Degli avversari non serve sapere niente: bastano i nostri. Fra di noi servono tutte e due le squadre. */
+export const resultProblem = (d: ResultDraft): string | null =>
+  d.lineup.rival ? (oursOf(d.lineup).length && d.lineup.others.length ? null : 'Servono giocatori in tutte e due le squadre.')
+    : oursOf(d.lineup).length ? null : 'Metti almeno uno dei nostri.';
 
 type Recorded = { match: Pick<Match, 'status' | 'score_a' | 'score_b'>; goals: Pick<Goal, 'team' | 'scorer_id' | 'assist_id' | 'own_goal'>[]; roster: Pick<RosterEntry, 'member_id' | 'team' | 'played' | 'in_squad'>[] };
 

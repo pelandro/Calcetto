@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 import { partnershipsQuery, recordsQuery } from '@/data/queries';
 import { awardList } from '@/domain/cards';
+import { balanceLine, rivalRecords } from '@/domain/opponents';
 import { bestPairs, recordsOf } from '@/domain/team';
 import type { Match, RecordKind } from '@/domain/types';
 import { fmtAvg, fmtFull, joinNames } from '@/lib/format';
@@ -33,7 +34,8 @@ export default function Hall() {
   if (!bests.data || !together.data) return <Screen><Loading of={[bests, together]}><Skeleton height={360} /><Skeleton height={180} /></Loading></Screen>;
   const records = recordsOf(bests.data);
   const pairs = bestPairs(together.data, 3);
-  if (!records.length && !archive.length) return <Screen refresh><Empty icon="medal" title="Ancora nessun record" body="Si comincia dalla prima partita con il risultato." /></Screen>;
+  const rivals = rivalRecords(matches);
+  if (!records.length && !archive.length && !rivals.length) return <Screen refresh><Empty icon="medal" title="Ancora nessun record" body="Si comincia dalla prima partita con il risultato." /></Screen>;
 
   return (
     <Screen refresh>
@@ -55,6 +57,24 @@ export default function Hall() {
                 />
               );
             })}
+          </Group>
+        </Section>
+      )}
+      {rivals.length > 0 && (
+        <Section title="Le sfide">
+          <Group>
+            {rivals.map((r) => (
+              <View key={r.name} testID={`rival-${r.name}`} accessible accessibilityLabel={`Contro ${r.name}: ${balanceLine(r)}, gol ${r.goalsFor} a ${r.goalsAgainst}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 12 }}>
+                <View style={{ flex: 1 }}>
+                  <Text v="strong" numberOfLines={1}>{r.name}</Text>
+                  <Text v="small" tone="dim">{balanceLine(r)}</Text>
+                </View>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Num size={27}>{r.goalsFor}–{r.goalsAgainst}</Num>
+                  <Text v="tiny" tone="dim">gol</Text>
+                </View>
+              </View>
+            ))}
           </Group>
         </Section>
       )}

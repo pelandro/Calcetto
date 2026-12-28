@@ -67,7 +67,7 @@ export function LeagueDataProvider({ children }: { children: ReactNode }) {
       rank(current.data ?? [], averageRanking, minMatches).filter((r) => r.position === 1).map((r) => r.stats.member_id),
     );
     const mvps = new Set((last?.ratings ?? []).filter((r) => r.is_mvp).map((r) => r.member_id));
-    const worst = worstOf(last?.ratings ?? []);
+    const worst = league?.porcobaleno === false ? new Set<string>() : worstOf(last?.ratings ?? []);
     const lastPlayed = new Set((last?.roster ?? []).filter((r) => r.played).map((r) => r.member_id));
     const lastAwards = archive[0]?.awards ?? [];
 
@@ -114,7 +114,7 @@ export function LeagueDataProvider({ children }: { children: ReactNode }) {
     };
     // le query restituiscono riferimenti stabili finche' i dati non cambiano
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [members.data, seasons.data, matches.data, career.data, current.data, last, archive, urls, minMatches, members.isError, seasons.isError, matches.isError, career.isError, members.isPaused, seasons.isPaused, matches.isPaused, career.isPaused]);
+  }, [members.data, seasons.data, matches.data, career.data, current.data, last, archive, urls, minMatches, league?.porcobaleno, members.isError, seasons.isError, matches.isError, career.isError, members.isPaused, seasons.isPaused, matches.isPaused, career.isPaused]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

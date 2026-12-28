@@ -76,8 +76,8 @@ function Payers({ d, fee }: { d: MatchDetail; fee: number }) {
               <Avatar member={member(r.member_id)} size={38} />
               <Text v="strong" numberOfLines={1} style={{ flex: 1 }}>{name(r.member_id)}</Text>
               <Text v="small" tone="dim">{r.paid_at ? 'Pagato' : 'Da pagare'}</Text>
-              <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: r.paid_at ? c.accent : c.raised }}>
-                {r.paid_at && <Icon name="check" size={17} color={c.onAccent} />}
+              <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: r.paid_at ? c.good : c.raised }}>
+                {r.paid_at && <Icon name="check" size={17} color={c.onGood} />}
               </View>
             </>
           );

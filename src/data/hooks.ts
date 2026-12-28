@@ -40,8 +40,13 @@ export function useMatch(id: string | undefined) {
   return useQuery({ ...matchQuery(league.id, id ?? ''), enabled: !!id });
 }
 
-export const isOver = (m: Pick<Match, 'starts_at' | 'duration_min'>, now = Date.now()) => new Date(m.starts_at).getTime() + m.duration_min * 60_000 < now;
-export const hasStarted = (m: Pick<Match, 'starts_at'>, now = Date.now()) => new Date(m.starts_at).getTime() <= now;
+type When = Pick<Match, 'starts_at' | 'date_options'>;
+/** Con il sondaggio aperto la data non e' decisa: la partita comincia, al piu' presto, all'ultima proposta. */
+const startOf = (m: When) => (m.date_options?.length ? Math.max(...m.date_options.map((d) => new Date(d).getTime())) : new Date(m.starts_at).getTime());
+export const isOver = (m: When & Pick<Match, 'duration_min'>, now = Date.now()) => startOf(m) + m.duration_min * 60_000 < now;
+export const hasStarted = (m: When, now = Date.now()) => startOf(m) <= now;
+/** La data e' ancora da scegliere fra piu' proposte. */
+export const isPolling = (m: Pick<Match, 'status' | 'date_options'>) => m.status === 'scheduled' && !!m.date_options?.length;
 
 /** A chi tocca la quota: prima della partita ai confermati, dopo a chi ha giocato davvero. */
 export const payersOf = (d: MatchDetail) => d.roster.filter((r) => (d.match.status === 'scheduled' ? r.in_squad : r.played));

@@ -21,7 +21,7 @@ export default function SeasonScreen() {
   const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { league } = useCurrentLeague();
-  const { seasons, name, member, career, playerOf } = useLeagueData();
+  const { seasons, name, member, playerOf } = useLeagueData();
   const season = seasons.find((s) => s.id === id);
   const live = season?.status === 'active';
   const awardsOf = useQuery(awardsQuery(league.id, id));
@@ -43,7 +43,7 @@ export default function SeasonScreen() {
         <>
           {winner && best && (
             <Pressable accessibilityRole="button" onPress={() => router.push(`/player/${winner.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
-              <PlayerCard compact player={playerOf(winner)} stats={career.get(winner.id)} card={{ kind: 'stagione', reason: '' }} width={140} />
+              <PlayerCard compact player={playerOf(winner)} stats={stats.find((x) => x.member_id === winner.id)} card={{ kind: 'stagione', reason: '' }} width={140} />
               <View style={{ flex: 1 }}>
                 <Text v="title">{joinNames(best.who.map(name))}</Text>
                 <Text>{live ? 'Per ora il miglior giocatore' : 'Miglior giocatore'}</Text>

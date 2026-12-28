@@ -10,8 +10,9 @@ import { Text } from '@/ui/Text';
  * e l'ordine in cui sono caduti non lo sa nessuno.
  */
 export function GoalList({ goals, match }: { goals: Goal[]; match: Match }) {
-  // degli avversari non si chiede chi ha segnato: conta solo se manca l'autore di un gol nostro
-  const missing = (match.score_a ?? 0) - goals.filter((g) => g.team === 'A').length;
+  // degli avversari non si chiede chi ha segnato: conta solo se manca l'autore di un gol nostro (fra di noi, di tutti)
+  const unsigned = (s: Side) => Math.max(0, ((s === 'A' ? match.score_a : match.score_b) ?? 0) - goals.filter((g) => g.team === s).length);
+  const missing = unsigned('A') + (match.internal ? unsigned('B') : 0);
   const side = (s: Side) => {
     const own = goals.filter((g) => g.team === s);
     return {
@@ -22,13 +23,13 @@ export function GoalList({ goals, match }: { goals: Goal[]; match: Match }) {
   };
   const a = side('A');
   const b = side('B');
-  const alone = !goals.some((g) => g.team === 'B');
+  const alone = !match.internal && !goals.some((g) => g.team === 'B');
   return (
     <View style={{ gap: alone ? 12 : 18 }}>
       <Pair icon="ball" label="gol" alone={alone} a={a.scorers} b={b.scorers} />
       <Pair icon="boot" label="assist" alone={alone} a={a.assists} b={b.assists} />
       <Pair icon="ball" label="autogol" alone={alone} a={a.ownGoals} b={b.ownGoals} />
-      {missing > 0 && <Text v="small" tone="dim" center={!alone}>{missing === 1 ? 'Un nostro gol senza autore' : `${missing} gol nostri senza autore`}</Text>}
+      {missing > 0 && <Text v="small" tone="dim" center={!alone}>{match.internal ? (missing === 1 ? 'Un gol senza autore' : `${missing} gol senza autore`) : missing === 1 ? 'Un nostro gol senza autore' : `${missing} gol nostri senza autore`}</Text>}
     </View>
   );
 }

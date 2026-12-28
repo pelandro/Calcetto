@@ -3,7 +3,7 @@ import type { Match, MemberRole, VoteVisibility } from './types';
 /** Dal ruolo che puo' piu' cose a quello che ne puo' meno. */
 export const MEMBER_ROLES: { role: MemberRole; label: string; can: string }[] = [
   { role: 'admin', label: 'Admin', can: 'Fa tutto: decide ruoli e regole, vede i voti, può eliminare la lega.' },
-  { role: 'vice', label: 'Vice admin', can: 'Gestisce giocatori, partite, stagioni e votazioni. Non cambia ruoli e regole e non vede i voti anonimi.' },
+  { role: 'vice', label: 'Vice admin', can: 'Gestisce giocatori, partite, stagioni e votazioni. Non cambia ruoli e regole e non vede i voti riservati.' },
   { role: 'organizer', label: 'Organizzatore', can: 'Crea partite, fa la formazione e registra i risultati.' },
   { role: 'member', label: 'Giocatore', can: 'Risponde alle convocazioni e vota.' },
 ];
@@ -31,6 +31,6 @@ export const canSeeVotes = (m: Pick<Match, 'vote_visibility' | 'status'>, isAdmi
 /** Cosa si dice a chi sta per votare. Il database rispetta questa promessa scheda per scheda. */
 export const VOTE_PROMISE: Record<VoteVisibility, string> = {
   secret: 'Nessuno vedrà chi ha dato quale voto.',
-  admins: 'Voti anonimi: solo gli admin vedono chi li ha dati.',
+  admins: 'Voti riservati: solo gli admin vedono chi li ha dati.',
   everyone: 'Voti palesi: a pagelle uscite tutti vedono chi li ha dati.',
 };

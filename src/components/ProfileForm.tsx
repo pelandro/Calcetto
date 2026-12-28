@@ -9,6 +9,7 @@ import { ageOn, birthText, FOOT_LABEL, parseBirth, tagOf, typeBirth } from '@/do
 import type { CardStyle, Foot, Profile, Role, Stats } from '@/domain/types';
 import { type AppError, toAppError } from '@/lib/errors';
 import { deletePhotos, pickPhoto, uploadPhoto, type PickedPhoto } from '@/lib/photo';
+import { useLeaveGuard } from '@/ui/useLeaveGuard';
 import { Button } from '@/ui/Button';
 import { Chip, Segmented } from '@/ui/controls';
 import { Field, Labeled } from '@/ui/Field';
@@ -45,6 +46,11 @@ export function ProfileForm({ profile, stats, card, submitLabel, onSaved, header
   const name = nickname.trim() || fullName.trim();
   const birthDate = parseBirth(birth);
   const ready = !!role && !!name && birthDate !== undefined && tag.length !== 1;
+  const dirty = !!photo || removed || fullName !== profile.full_name || nickname !== (profile.nickname ?? '') || role !== profile.primary_role
+    || second !== profile.secondary_role || bio !== (profile.bio ?? '') || birth !== birthText(profile.birth_date) || tag !== (profile.tag ?? '')
+    || foot !== profile.foot || style !== (profile.card_style ?? 'classic');
+  // in iscrizione non c'e' niente da perdere: il profilo va salvato comunque
+  const leave = useLeaveGuard(dirty && !!profile.onboarded_at);
 
   const pick = async (from: 'library' | 'camera') => {
     try {
@@ -66,6 +72,7 @@ export function ProfileForm({ profile, stats, card, submitLabel, onSaved, header
         birth_date: birthDate ?? null, tag: tag || null, foot, card_style: style,
       });
       if (avatar_path !== profile.avatar_path) await deletePhotos(profile.id, avatar_path).catch(() => {});
+      leave();
       await qc.invalidateQueries({ queryKey: keys.profile });
       void qc.invalidateQueries({ queryKey: ['league'] });
       onSaved();
