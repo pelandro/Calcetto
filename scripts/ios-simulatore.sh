@@ -15,7 +15,9 @@ xcrun simctl ui "$device" appearance "${TEMA:-light}"
 xcrun simctl install "$device" "$app"
 
 status=0
-MAESTRO_CLI_NO_ANALYTICS=1 "$HOME/.maestro/bin/maestro" --device "$device" test --debug-output maestro --flatten-debug-output .maestro/avvio.yaml || status=$?
+# sui Mac di GitHub piu' lenti lo strumento impiega oltre i 2 minuti previsti a partire
+export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=420000
+"$HOME/.maestro/bin/maestro" --device "$device" test --debug-output maestro --flatten-debug-output .maestro/avvio.yaml || status=$?
 [ $status = 0 ] || xcrun simctl io "$device" screenshot schermate/errore.png || true
 xcrun simctl spawn "$device" log show --last 10m --style compact --predicate "process == \"$name\"" > app.log 2>/dev/null || true
 grep -iE "portachiavi|sessione non" app.log | head -2 | cut -c1-250 | while read -r l; do echo "::notice::$l"; done || true
