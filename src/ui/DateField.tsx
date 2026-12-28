@@ -4,10 +4,10 @@ import { fmtDay, fmtTime } from '@/lib/format';
 import { useTheme } from '@/theme';
 import { PickerButton } from './PickerButton';
 
-export interface DateFieldProps { value: Date; onChange: (d: Date) => void; minimum?: Date }
+export interface DateFieldProps { value: Date; onChange: (d: Date) => void; minimum?: Date; maximum?: Date }
 
 /** Giorno e ora con i selettori del sistema: a comparsa su Android, compatti su iOS. */
-export function DateField({ value, onChange, minimum }: DateFieldProps) {
+export function DateField({ value, onChange, minimum, maximum }: DateFieldProps) {
   const { c, isDark } = useTheme();
   if (Platform.OS === 'ios') {
     return (
@@ -21,6 +21,7 @@ export function DateField({ value, onChange, minimum }: DateFieldProps) {
             locale="it-IT"
             minuteInterval={5}
             minimumDate={mode === 'date' ? minimum : undefined}
+            maximumDate={mode === 'date' ? maximum : undefined}
             accentColor={c.accentInk}
             themeVariant={isDark ? 'dark' : 'light'}
             onValueChange={(_e, d) => onChange(d)}
@@ -30,7 +31,7 @@ export function DateField({ value, onChange, minimum }: DateFieldProps) {
     );
   }
   const open = (mode: 'date' | 'time') =>
-    DateTimePickerAndroid.open({ mode, value, is24Hour: true, firstDayOfWeek: 1, minimumDate: mode === 'date' ? minimum : undefined, onValueChange: (_e, d) => onChange(d) });
+    DateTimePickerAndroid.open({ mode, value, is24Hour: true, firstDayOfWeek: 1, minimumDate: mode === 'date' ? minimum : undefined, maximumDate: mode === 'date' ? maximum : undefined, onValueChange: (_e, d) => onChange(d) });
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       <PickerButton flex={2} label="Giorno" value={fmtDay(value.toISOString())} onPress={() => open('date')} />

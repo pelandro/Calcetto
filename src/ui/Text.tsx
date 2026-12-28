@@ -2,7 +2,7 @@ import { Text as RNText, type TextProps } from 'react-native';
 import { type as typeScale, useTheme, type Colors } from '@/theme';
 
 type Variant = keyof typeof typeScale;
-type Tone = 'text' | 'dim' | 'faint' | 'accentInk' | 'onAccent' | 'warm' | 'danger';
+type Tone = 'text' | 'dim' | 'faint' | 'accentInk' | 'good' | 'onAccent' | 'warm' | 'danger';
 
 export interface Props extends TextProps {
   v?: Variant;

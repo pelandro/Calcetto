@@ -18,3 +18,15 @@ export const keys = {
   debts: (id: string) => ['league', id, 'debts'] as const,
   audit: (id: string) => ['league', id, 'audit'] as const,
 };
+
+/**
+ * Cosa rileggere dopo un segnale. I casi frequenti (una risposta, una scheda, una quota) toccano poche cose;
+ * tutto il resto, e qualunque segnale non riconosciuto, ricarica la lega intera.
+ */
+export function keysFor(league: string, scope?: string, match?: string | null): readonly (readonly string[])[] {
+  if (scope === 'members') return [keys.members(league), keys.leagues, keys.audit(league)];
+  if (match && scope === 'roster') return [keys.upcomingRosters(league), keys.match(league, match)];
+  if (match && scope === 'ballot') return [keys.match(league, match), keys.openBallots];
+  if (match && scope === 'paid') return [keys.match(league, match), keys.debts(league)];
+  return [keys.league(league), keys.leagues, keys.openBallots];
+}

@@ -4,7 +4,7 @@ import type { DraftGoal } from '@/domain/result';
 import type { MemberRole, Role, RosterEntry, Rsvp, Side } from '@/domain/types';
 import { type AppError, unwrap } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
-import { keys } from './keys';
+import { keys, keysFor } from './keys';
 import type { MatchDetail } from './queries';
 
 export const newId = () => randomUUID();
@@ -37,6 +37,7 @@ export const api = {
   setMemberActive: (id: string, active: boolean) => unwrap(rpc('set_member_active', { p_member: id, p_active: active })),
   saveGuest: (league: string, member: string | null, name: string, role: Role) =>
     unwrap(rpc('save_guest', { p_league: league, p_member: member as string, p_name: name, p_role: role })),
+  mergeGuest: (guest: string, member: string) => unwrap(rpc('merge_guest', { p_guest: guest, p_member: member })),
   guestClaim: (id: string) => unwrap(rpc('create_guest_claim', { p_member: id })),
   closeSeason: (id: string, next: string) => unwrap(rpc('close_season', { p_season: id, p_new_name: next })),
   renameSeason: (id: string, name: string) => unwrap(rpc('rename_season', { p_season: id, p_name: name })),
@@ -48,8 +49,8 @@ export const api = {
   cancelMatch: (id: string, reason: string, stopSeries: boolean) =>
     unwrap(rpc('cancel_match', { p_match: id, p_reason: reason, p_stop_series: stopSeries })),
   restoreMatch: (id: string) => unwrap(rpc('restore_match', { p_match: id })),
-  saveTeams: (id: string, version: number, a: string[], b: string[], names: Record<Side, string>, roles: Record<string, Role>) =>
-    unwrap(rpc('save_teams', { p_match: id, p_version: version, p_team_a: a, p_team_b: b, p_name_a: names.A, p_name_b: names.B, p_roles: roles })),
+  saveTeams: (id: string, version: number, a: string[], b: string[], names: Record<Side, string>, roles: Record<string, Role>, notify: boolean) =>
+    unwrap(rpc('save_teams', { p_match: id, p_version: version, p_team_a: a, p_team_b: b, p_name_a: names.A, p_name_b: names.B, p_roles: roles, p_notify: notify })),
   saveResult: (id: string, version: number, request: string, score: Record<Side, number>, lineup: { member_id: string; team: Side; role: Role }[], goals: DraftGoal[]) =>
     unwrap(rpc('save_result', {
       p_match: id, p_version: version, p_request: request, p_score_a: score.A, p_score_b: score.B,
@@ -86,10 +87,9 @@ export function useAction<A extends unknown[], R>(
 /** Rilegge tutto, tranne i link delle foto: valgono una settimana e rifarli obbliga a riscaricarle. */
 export const refreshAll = (qc: QueryClient) => qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'avatars' });
 
-export function refresh(qc: QueryClient, leagueId?: string) {
-  if (leagueId) void qc.invalidateQueries({ queryKey: keys.league(leagueId) });
-  void qc.invalidateQueries({ queryKey: keys.leagues });
-  void qc.invalidateQueries({ queryKey: keys.openBallots });
+export function refresh(qc: QueryClient, leagueId?: string, scope?: string, matchId?: string) {
+  const touched = leagueId ? keysFor(leagueId, scope, matchId) : [keys.leagues, keys.openBallots];
+  for (const queryKey of touched) void qc.invalidateQueries({ queryKey });
 }
 
 // ---------------------------------------------------------------- operazioni che sopravvivono all'offline
@@ -143,7 +143,7 @@ export function useSetPaid(leagueId: string, matchId: string, onError: (e: AppEr
       qc.setQueryData<MatchDetail>(key, (d) => d && { ...d, roster: d.roster.map((r) => (ids.includes(r.member_id) ? { ...r, paid_at: paid ? new Date().toISOString() : null } : r)) });
     },
     onError,
-    onSettled: () => { if (qc.isMutating({ mutationKey: ['paid'] }) === 1) refresh(qc, leagueId); },
+    onSettled: () => { if (qc.isMutating({ mutationKey: ['paid'] }) === 1) refresh(qc, leagueId, 'paid', matchId); },
   }).mutate;
 }
 

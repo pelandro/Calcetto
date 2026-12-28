@@ -7,8 +7,10 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
+import { Crash } from '@/components/Crash';
 import { registerOfflineMutations } from '@/data/actions';
 import { isConfigured } from '@/lib/env';
+import { sendPendingError, watchErrors } from '@/lib/report';
 import { CACHE_VERSION, PERSIST_MAX_AGE, persister, queryClient } from '@/lib/query';
 import { LeagueDataProvider } from '@/state/league-data';
 import { SessionProvider, useSession } from '@/state/session';
@@ -22,6 +24,9 @@ import { Text } from '@/ui/Text';
 
 void SplashScreen.preventAutoHideAsync();
 registerOfflineMutations(queryClient);
+watchErrors();
+
+export { Crash as ErrorBoundary };
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(FONTS);
@@ -57,6 +62,7 @@ function Navigation() {
   const onboarded = !!s.profile?.onboarded_at;
   const inLeague = signedIn && onboarded && !!s.leagues?.length;
   usePushNavigation(inLeague);
+  useEffect(() => { if (signedIn) void sendPendingError(); }, [signedIn]);
 
   useEffect(() => {
     if (loaded || s.loadError || !isConfigured) void SplashScreen.hideAsync();

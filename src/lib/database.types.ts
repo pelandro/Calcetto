@@ -69,6 +69,26 @@ isOneToOne: true
       referencedColumns: ["match_id","member_id"]
     }
                   ]
+                },"client_errors": {
+                  Row: {
+                    "app": string | null,"created_at": string,"id": number,"message": string,"stack": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app"?: string | null,"created_at"?: string,"id"?: never,"message": string,"stack"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "app"?: string | null,"created_at"?: string,"id"?: never,"message"?: string,"stack"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "client_errors_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"goals": {
                   Row: {
                     "assist_id": string | null,"id": string,"match_id": string,"own_goal": boolean,"scorer_id": string,"seq": number,"team": Database["public"]['Enums']["team_side"]
@@ -584,6 +604,9 @@ isOneToOne: false
 "leave_league":
 { Args: { "p_league": string }; Returns: undefined
                            },
+"merge_guest":
+{ Args: { "p_guest": string,"p_member": string }; Returns: undefined
+                           },
 "my_open_ballots":
 { Args: Record<PropertyKey, never>; Returns: {
               "closes_at": string,"league_id": string,"match_id": string,"missing": number
@@ -606,6 +629,9 @@ isOneToOne: false
 "reopen_voting":
 { Args: { "p_hours": number,"p_match": string }; Returns: undefined
                            },
+"report_error":
+{ Args: { "p_app"?: string,"p_message": string,"p_stack"?: string }; Returns: undefined
+                           },
 "respond_to_match":
 { Args: { "p_match": string,"p_member"?: string,"p_response": Database["public"]['Enums']["rsvp"] }; Returns: undefined
                            },
@@ -619,7 +645,7 @@ isOneToOne: false
 { Args: { "p_goals": Json,"p_lineup": Json,"p_match": string,"p_request": string,"p_score_a": number,"p_score_b": number,"p_version": number }; Returns: undefined
                            },
 "save_teams":
-{ Args: { "p_match": string,"p_name_a": string,"p_name_b": string,"p_roles"?: Json,"p_team_a": (string)[],"p_team_b": (string)[],"p_version": number }; Returns: undefined
+{ Args: { "p_match": string,"p_name_a": string,"p_name_b": string,"p_notify"?: boolean,"p_roles"?: Json,"p_team_a": (string)[],"p_team_b": (string)[],"p_version": number }; Returns: undefined
                            },
 "set_match_fee":
 { Args: { "p_fee_cents": number,"p_match": string }; Returns: undefined
@@ -650,7 +676,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "award_kind": "best_player"|"top_scorer"|"top_assist"|"most_mvp"|"most_present"|"most_consistent"|"best_keeper","match_status": "scheduled"|"voting"|"closed"|"cancelled","member_role": "admin"|"organizer"|"member","member_status": "active"|"left"|"removed","notification_kind": "match_created"|"match_updated"|"match_cancelled"|"waitlist_promoted"|"player_dropped"|"teams_published"|"rsvp_reminder"|"match_reminder"|"voting_open"|"voting_reminder"|"results_published"|"season_closed","player_role": "POR"|"DIF"|"CEN"|"ATT"|"JOL","rsvp": "going"|"maybe"|"out","season_status": "active"|"archived","team_side": "A"|"B"
+            "award_kind": "best_player"|"top_scorer"|"top_assist"|"most_mvp"|"most_present"|"most_consistent"|"best_keeper","match_status": "scheduled"|"voting"|"closed"|"cancelled","member_role": "admin"|"organizer"|"member","member_status": "active"|"left"|"removed","notification_kind": "match_created"|"match_updated"|"match_cancelled"|"waitlist_promoted"|"player_dropped"|"teams_published"|"rsvp_reminder"|"match_reminder"|"voting_open"|"voting_reminder"|"results_published"|"season_closed"|"result_reminder"|"role_changed","player_role": "POR"|"DIF"|"CEN"|"ATT"|"JOL","rsvp": "going"|"maybe"|"out","season_status": "active"|"archived","team_side": "A"|"B"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -766,7 +792,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "award_kind": ["best_player", "top_scorer", "top_assist", "most_mvp", "most_present", "most_consistent", "best_keeper"],"match_status": ["scheduled", "voting", "closed", "cancelled"],"member_role": ["admin", "organizer", "member"],"member_status": ["active", "left", "removed"],"notification_kind": ["match_created", "match_updated", "match_cancelled", "waitlist_promoted", "player_dropped", "teams_published", "rsvp_reminder", "match_reminder", "voting_open", "voting_reminder", "results_published", "season_closed"],"player_role": ["POR", "DIF", "CEN", "ATT", "JOL"],"rsvp": ["going", "maybe", "out"],"season_status": ["active", "archived"],"team_side": ["A", "B"]
+            "award_kind": ["best_player", "top_scorer", "top_assist", "most_mvp", "most_present", "most_consistent", "best_keeper"],"match_status": ["scheduled", "voting", "closed", "cancelled"],"member_role": ["admin", "organizer", "member"],"member_status": ["active", "left", "removed"],"notification_kind": ["match_created", "match_updated", "match_cancelled", "waitlist_promoted", "player_dropped", "teams_published", "rsvp_reminder", "match_reminder", "voting_open", "voting_reminder", "results_published", "season_closed", "result_reminder", "role_changed"],"player_role": ["POR", "DIF", "CEN", "ATT", "JOL"],"rsvp": ["going", "maybe", "out"],"season_status": ["active", "archived"],"team_side": ["A", "B"]
           }
         }
 } as const

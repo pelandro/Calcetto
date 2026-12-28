@@ -40,6 +40,6 @@ export { AsyncStorage };
 
 /** Uscendo dall'account restano solo le scelte del telefono: niente bozze di voti o risultati a chi entra dopo. */
 export async function forgetUserData() {
-  const mine = (await AsyncStorage.getAllKeys()).filter((k) => k === 'tt.league' || k.startsWith('tt.vote.') || k.startsWith('tt.result.'));
+  const mine = (await AsyncStorage.getAllKeys()).filter((k) => k === 'tt.league' || k === 'tt.error' || k.startsWith('tt.vote.') || k.startsWith('tt.result.'));
   if (mine.length) await AsyncStorage.multiRemove(mine);
 }

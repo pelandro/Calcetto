@@ -26,6 +26,8 @@ const dark = {
   onAccent: '#171C08',
   /** blu usato come testo o tratto sul fondo */
   accentInk: '#8DA8FF',
+  /** buon risultato: voti alti, MVP, confronto vinto. Il blu resta a cio' che si tocca */
+  good: '#6FDDA0',
   warm: '#FF9B73',
   danger: '#FF8A80',
   dangerFill: '#B3322A',
@@ -55,6 +57,7 @@ const light: Colors = {
   accent: '#CDF23A',
   onAccent: '#171C08',
   accentInk: '#2350EB',
+  good: '#0B6E3F',
   warm: '#AB3A0A',
   danger: '#B3261A',
   dangerFill: '#B3261A',
@@ -66,6 +69,18 @@ const light: Colors = {
 };
 
 export const palettes = { dark, light };
+
+/** Fondo e lettera di chi non ha una foto: ognuno ha sempre lo stesso colore, cosi' in un elenco si riconosce. */
+const faces = {
+  light: [['#D9E3FF', '#1B3A9E'], ['#D6F0DE', '#0F5A34'], ['#FFE3D3', '#8A3108'], ['#EADFFB', '#55309A'], ['#FFF0BF', '#6A4C00'], ['#FBDCE7', '#8E1F4C'], ['#D3EEF2', '#0E5563'], ['#E6E9D3', '#47520F']],
+  dark: [['#24356E', '#D5E0FF'], ['#1D4A32', '#CDF2DA'], ['#5E2F18', '#FFDCC9'], ['#43306B', '#E6DAFF'], ['#524312', '#FBEBB3'], ['#5E2440', '#FFD6E4'], ['#1B474F', '#CDEEF3'], ['#3D4420', '#E8EDC9']],
+};
+export function faceColors(seed: string, isDark: boolean): readonly [string, string] {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  const list = faces[isDark ? 'dark' : 'light'];
+  return list[h % list.length] as [string, string];
+}
 
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 20, xxl: 28, xxxl: 40 } as const;
 /** Pillole per le azioni, angoli ampi per le superfici. Solo le carte hanno gli angoli a lunetta. */
@@ -94,9 +109,9 @@ export const type = {
   tiny: { fontFamily: font.medium, fontSize: 12, lineHeight: 16 },
 } as const;
 
-/** Colore di un voto: arancio sotto la sufficienza, neutro nel mezzo, blu in alto. */
+/** Colore di un voto: arancio sotto la sufficienza, neutro nel mezzo, verde in alto. */
 export function voteColor(v: number, c: Colors): string {
   if (v < 6) return c.warm;
   if (v < 7) return c.text;
-  return c.accentInk;
+  return c.good;
 }

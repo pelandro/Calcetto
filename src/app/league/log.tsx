@@ -28,7 +28,10 @@ export default function Log() {
       case 'match_cancelled': return `Partita annullata${d.reason ? `: ${d.reason}` : ''}`;
       case 'match_restored': return 'Partita ripristinata';
       case 'result_saved': return `Risultato registrato: ${d.score}`;
-      case 'result_corrected': return d.from === d.to ? `Marcatori o formazioni corretti (${d.to})` : `Risultato corretto da ${d.from} a ${d.to}`;
+      case 'result_corrected': {
+        const people = [d.added?.length && `aggiunti ${d.added.map((x) => name(x)).join(', ')}`, d.removed?.length && `tolti ${d.removed.map((x) => name(x)).join(', ')}`].filter(Boolean);
+        return `${d.from === d.to ? `Marcatori o formazioni corretti (${d.to})` : `Risultato corretto da ${d.from} a ${d.to}`}${people.length ? `: ${people.join('; ')}` : ''}`;
+      }
       case 'voting_closed': return `Pagelle pubblicate con ${count(Number(d.ballots), 'scheda', 'schede')}`;
       case 'voting_reopened': return d.was === 'closed' ? 'Votazione riaperta' : 'Scadenza della votazione spostata';
       case 'ballot_voided': return `Annullata la scheda di ${who}: ${d.reason}`;
@@ -36,6 +39,7 @@ export default function Log() {
       case 'member_removed': return `${who} rimosso dalla lega`;
       case 'member_restored': return `${who} riammesso nella lega`;
       case 'member_left': return 'Ha lasciato la lega';
+      case 'guest_merged': return `L'ospite ${d.guest} è diventato ${who}`;
       case 'season_closed': return `Archiviata la stagione ${d.season}, comincia ${d.new_season}`;
       default: return e.action;
     }

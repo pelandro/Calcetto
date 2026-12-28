@@ -2,14 +2,22 @@ import { router } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { MatchFormView } from '@/components/match/MatchFormView';
 import { api, newId, useAction, type MatchForm } from '@/data/actions';
+import { venuesOf } from '@/domain/venues';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { Segmented } from '@/ui/controls';
 import { Labeled } from '@/ui/Field';
-import { useToast } from '@/ui/feedback';
+import { Loading, Skeleton, useToast } from '@/ui/feedback';
 import { Screen } from '@/ui/Screen';
 
 export default function NewMatch() {
+  const { loading, essential } = useLeagueData();
+  // il modulo si riempie una volta sola, quando si conosce l'ultima partita
+  if (loading) return <Screen><Loading of={essential}><Skeleton height={420} /></Loading></Screen>;
+  return <Form />;
+}
+
+function Form() {
   const { league } = useCurrentLeague();
   const { matches } = useLeagueData();
   const toast = useToast();
@@ -17,12 +25,12 @@ export default function NewMatch() {
   const id = useRef(newId());
   const [repeat, setRepeat] = useState('0');
 
-  const initial = useMemo<MatchForm>(() => suggest(matches), [matches]);
-  const venues = useMemo(() => [...new Map(matches.map((m) => [m.venue, { venue: m.venue, address: m.address ?? '' }])).values()], [matches]);
+  const [initial] = useState<MatchForm>(() => suggest(matches));
+  const venues = useMemo(() => venuesOf(matches), [matches]);
   const create = useAction((f: MatchForm) => api.createMatch(id.current, league.id, f, Number(repeat) || null), {
     leagueId: league.id,
-    onSuccess: () => {
-      toast('Convocazione inviata');
+    onSuccess: (_id, [f]) => {
+      toast(new Date(f.starts_at).getTime() > Date.now() ? 'Convocazione inviata' : 'Partita registrata');
       router.replace(`/match/${id.current}`);
     },
   });
@@ -32,7 +40,7 @@ export default function NewMatch() {
       <MatchFormView
         initial={initial}
         venues={venues}
-        submitLabel="Convoca"
+        submitLabel={(past) => (past ? 'Registra la partita' : 'Convoca')}
         busy={create.busy}
         error={create.error?.message}
         onSubmit={create.run}

@@ -9,6 +9,7 @@ import { Avatar } from '@/ui/Avatar';
 import { Icon } from '@/ui/icons';
 import { Group } from '@/ui/List';
 import { Text } from '@/ui/Text';
+import { You } from '@/ui/You';
 import { TeamDot } from './Score';
 
 /** Pagelle in ordine di media. Solo medie e numero di voti: chi ha dato cosa non lo sa nemmeno l'app. */
@@ -42,8 +43,9 @@ export function Pagelle({ match, ratings, roster }: { match: Match; ratings: Rat
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 {side && <TeamDot side={side} size={11} />}
-                <Text v="strong" tone={r.member_id === me.id ? 'accentInk' : 'text'} numberOfLines={1} style={{ flexShrink: 1 }}>{name(r.member_id)}</Text>
-                {r.is_mvp && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}><Icon name="crown" size={14} color={c.accentInk} />{!narrow && <Text v="smallStrong" tone="accentInk">MVP</Text>}</View>}
+                <Text v="strong" numberOfLines={1} style={{ flexShrink: 1 }}>{name(r.member_id)}</Text>
+                {r.member_id === me.id && <You />}
+                {r.is_mvp && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}><Icon name="crown" size={14} color={c.good} />{!narrow && <Text v="smallStrong" tone="good">MVP</Text>}</View>}
               </View>
               <Text v="small" tone="dim" numberOfLines={1}>
                 {[(!narrow || !moved) && count(r.votes_count, 'voto', 'voti'), moved && `Overall ${fmtSigned(delta)}`].filter(Boolean).join(', ')}

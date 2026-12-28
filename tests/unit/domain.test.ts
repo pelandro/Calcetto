@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { activeCard, milestoneJustReached, nextMilestone, nextSurface, surfaceFor, type CardContext } from '@/domain/cards';
+import { keysFor } from '@/data/keys';
 import { explainOverall, headToHead, outcome } from '@/domain/explain';
+import { rebase, sameFields } from '@/domain/form';
 import { callMessage, debtsMessage, resultMessage } from '@/domain/messages';
-import { rank, RANKINGS } from '@/domain/rankings';
-import { addGoal, assignSide, removeGoal, resultProblem, scoreOf, setAssist, type ResultDraft } from '@/domain/result';
+import { rank, RANKING_GROUPS, rankingLabel, RANKINGS } from '@/domain/rankings';
+import { addGoal, assignSide, leftOut, removeGoal, resultProblem, resultStamp, scoreOf, setAssist, takenOff, type ResultDraft } from '@/domain/result';
 import { balancedSplit, randomSplit, strength, type Candidate } from '@/domain/teams';
 import type { Goal, HistoryEntry, Match, Rating, Role, RosterEntry, Side, Stats } from '@/domain/types';
+import { venuesOf } from '@/domain/venues';
 import { isValidVote, voteAt, VOTE_SCALE } from '@/domain/votes';
 import { fmtAvg, fmtSigned, formatCode, relativeDay, seasonNameFor, timeLeft } from '@/lib/format';
 import { fmtEuro, parseEuro } from '@/lib/money';
+import { faceColors, palettes, voteColor } from '@/theme/tokens';
 
 const stats = (o: Partial<Stats>): Stats => ({
   member_id: 'x', played: 10, wins: 5, draws: 1, losses: 4, goals: 0, assists: 0, own_goals: 0, mvps: 0, rated: 10,
@@ -107,6 +111,53 @@ describe('classifiche', () => {
   });
 });
 
+describe('classifiche in famiglie', () => {
+  it('nessuna resta fuori dai gruppi e l\'Overall di stagione si chiama per nome', () => {
+    for (const g of RANKING_GROUPS) expect(RANKINGS.some((r) => r.group === g.value)).toBe(true);
+    const overall = RANKINGS.find((r) => r.key === 'overall')!;
+    expect([rankingLabel(overall, false), rankingLabel(overall, true)]).toEqual(['Overall stagione', 'Overall']);
+  });
+});
+
+describe('modulo aperto mentre qualcun altro salva', () => {
+  it('i campi toccati restano, gli altri si aggiornano', () => {
+    const before = { venue: 'A', duration: 60, notes: '' };
+    const now = { venue: 'B', duration: 90, notes: '' };
+    expect(rebase({ venue: 'Mio', duration: 60, notes: 'ciao' }, before, now)).toEqual({ venue: 'Mio', duration: 90, notes: 'ciao' });
+    expect(sameFields(before, { ...before })).toBe(true);
+    expect(sameFields(before, now)).toBe(false);
+  });
+  it('i campi usati: uno per nome, dal piu\' recente, con l\'indirizzo piu\' recente', () => {
+    const l = [{ venue: 'Sud', address: null }, { venue: 'Nord', address: 'Via 2' }, { venue: 'Nord', address: 'Via vecchia' }, { venue: 'Est', address: null }];
+    expect(venuesOf(l)).toEqual([{ venue: 'Sud', address: '' }, { venue: 'Nord', address: 'Via 2' }, { venue: 'Est', address: '' }]);
+  });
+});
+
+describe('segnali dal vivo', () => {
+  const paths = (scope?: string, match?: string) => keysFor('L', scope, match).map((k) => k.join('/'));
+  it('i casi frequenti rileggono solo cio\' che e\' cambiato, il resto tutta la lega', () => {
+    expect(paths('roster', 'M')).toEqual(['league/L/upcoming-rosters', 'league/L/match/M']);
+    expect(paths('ballot', 'M')).toEqual(['league/L/match/M', 'open-ballots']);
+    for (const s of ['results', 'voting', 'season', 'matches', 'novita', undefined]) expect(paths(s, 'M')).toContain('league/L');
+    expect(paths('roster')).toContain('league/L');
+  });
+});
+
+describe('colori', () => {
+  const luminance = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a: string, b: string) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  it('voti alti leggibili e diversi dai collegamenti, iniziali leggibili, in chiaro e in scuro', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      const c = palettes[mode];
+      for (const bg of [c.bg, c.surface, c.raised]) expect(contrast(c.good, bg)).toBeGreaterThanOrEqual(4.5);
+      expect(voteColor(8, c)).toBe(c.good);
+      expect(c.good).not.toBe(c.accentInk);
+      for (let i = 0; i < 60; i++) { const [fill, ink] = faceColors(`giocatore-${i}`, mode === 'dark'); expect(contrast(fill, ink)).toBeGreaterThanOrEqual(4.5); }
+    }
+    expect(faceColors('x', false)).toEqual(faceColors('x', false));
+  });
+});
+
 describe('inserimento risultato', () => {
   const empty: ResultDraft = { sides: { a: 'A', b: 'A', c: 'B' }, roles: {}, goals: [], unknown: { A: 0, B: 0 } };
   it('gol, autogol, assist, gol senza autore', () => {
@@ -123,6 +174,19 @@ describe('inserimento risultato', () => {
     expect(assignSide(d, 'a', null).goals).toEqual([]);
     expect(resultProblem(assignSide(empty, 'c', null))).not.toBeNull();
     expect(resultProblem(empty)).toBeNull();
+  });
+  it('la bozza scade solo se cambia il risultato registrato', () => {
+    const p = (member_id: string, team: Side | null, played: boolean) => ({ member_id, team, played, in_squad: true });
+    const open = { match: { status: 'scheduled', score_a: null, score_b: null }, goals: [], roster: [p('a', 'A', false)] } as const;
+    expect(resultStamp({ ...open, goals: [], roster: [p('a', 'B', false), p('z', null, false)] })).toBe(resultStamp({ ...open, goals: [], roster: [...open.roster] }));
+    const done = (score_b: number, extra = false) => resultStamp({ match: { status: 'voting', score_a: 1, score_b }, goals: [], roster: [p('a', 'A', true), ...(extra ? [p('b', 'B', true)] : [])] });
+    expect(new Set([done(0), done(1), done(0, true), resultStamp({ ...open, goals: [], roster: [] })]).size).toBe(4);
+    expect(done(0)).toBe(done(0));
+  });
+  it('si accorge di chi e\' confermato senza squadra e di chi viene tolto', () => {
+    const roster = [{ member_id: 'a', team: 'A' as const, played: true, in_squad: true }, { member_id: 'enzo', team: null, played: false, in_squad: true }, { member_id: 'via', team: 'B' as const, played: true, in_squad: true }, { member_id: 'attesa', team: null, played: false, in_squad: false }];
+    expect(leftOut(empty, roster)).toEqual(['enzo', 'via']);
+    expect(takenOff(empty, roster)).toEqual(['via']);
   });
 });
 

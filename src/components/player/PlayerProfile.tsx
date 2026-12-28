@@ -147,10 +147,7 @@ function Numbers({ role, s }: { role: Member['primary_role']; s: Stats }) {
           { label: 'MVP', value: String(s.mvps) },
           { label: 'Gol', value: String(s.goals) },
           { label: 'Assist', value: String(s.assists) },
-          { label: 'Gol + assist', value: String(s.goals + s.assists) },
-          { label: 'Vinte', value: String(s.wins) },
-          { label: 'Pareggiate', value: String(s.draws) },
-          { label: 'Perse', value: String(s.losses) },
+          { label: 'Vinte, pari, perse', value: `${s.wins}-${s.draws}-${s.losses}` },
         ]}
       />
       </Section>
@@ -172,7 +169,7 @@ function Trophies({ id, stats, archive }: { id: string; stats: Stats; archive: R
     <Section title="Bacheca">
       <Group>
         {awards.map((a) => <Row key={`${a.season.id}${a.kind}`} left={<Icon name="trophy" size={22} color={c.accentInk} />} title={AWARD_NAME[a.kind]} subtitle={`Stagione ${a.season.name}`} onPress={() => router.push(`/season/${a.season.id}`)} />)}
-        {[...best.values()].map((m) => <Row key={m.kind} left={<Icon name="medal" size={22} color={c.text} />} title={`${m.value} ${MILESTONE_LABEL[m.kind]}`} subtitle={`Ora a quota ${stats[m.kind]}`} />)}
+        {[...best.values()].map((m) => <Row key={m.kind} left={<Icon name="medal" size={22} color={c.text} />} title={`${m.value} ${MILESTONE_LABEL[m.kind]}`} />)}
         {next && <Row left={<Icon name="flag" size={22} color={c.faint} />} title={`${next.value} ${MILESTONE_LABEL[next.kind]}`} subtitle={`${next.missing === 1 ? 'Manca' : 'Mancano'} ${next.missing}`} />}
       </Group>
     </Section>

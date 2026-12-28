@@ -12,6 +12,8 @@ import { Segmented } from '@/ui/controls';
 import { confirm } from '@/ui/dialog';
 import { Field, Labeled } from '@/ui/Field';
 import { useToast } from '@/ui/feedback';
+import { Group, Row } from '@/ui/List';
+import { Avatar } from '@/ui/Avatar';
 import { Sheet } from '@/ui/Sheet';
 import { Text } from '@/ui/Text';
 
@@ -50,13 +52,46 @@ function Guest({ m }: { m: Member | undefined }) {
           <Text v="small" tone="dim">Un codice solo suo: iscrivendosi diventa titolare di questo profilo, con le partite già giocate.</Text>
         </View>
       )}
+      {m && isAdmin && <AlreadyMember guest={m} />}
       {m && isAdmin && <Remove m={m} />}
     </Sheet>
   );
 }
 
+/** L'ospite si e' iscritto da solo, senza il suo codice: le due persone diventano una. */
+function AlreadyMember({ guest }: { guest: Member }) {
+  const { active } = useLeagueData();
+  const [open, setOpen] = useState(false);
+  const merge = useMemberAction((id: string) => api.mergeGuest(guest.id, id), 'Partite unite');
+  const people = active.filter((p) => !p.is_guest);
+  if (!open) return <Button testID="open-merge" kind="plain" title="Si è già iscritto?" onPress={() => setOpen(true)} />;
+  return (
+    <View style={{ gap: 8 }}>
+      <Text v="strong">Chi è {guest.name}?</Text>
+      <Text v="small" tone="dim">Le partite, i gol e i voti dell&apos;ospite passano all&apos;iscritto che scegli e l&apos;ospite sparisce.</Text>
+      <Group>
+        {people.map((p) => (
+          <Row
+            key={p.id}
+            testID={`merge-${p.name}`}
+            left={<Avatar member={p} size={34} />}
+            title={p.name}
+            chevron={false}
+            onPress={merge.busy ? undefined : () => confirm(`${guest.name} e ${p.name} sono la stessa persona?`, `Tutto quello che ha fatto ${guest.name} passa a ${p.name}. Non si torna indietro.`, 'Unisci', () => merge.run(p.id))}
+          />
+        ))}
+      </Group>
+    </View>
+  );
+}
+
 function Permissions({ m }: { m: Member }) {
   const role = useMemberAction((r: MemberRole) => api.setMemberRole(m.id, r), 'Permessi aggiornati');
+  // chi amministra puo' togliere i permessi anche a chi glieli ha dati: non deve bastare un tocco sbagliato
+  const choose = (r: MemberRole) =>
+    r === 'admin'
+      ? confirm(`${m.name} amministra?`, 'Potrà fare tutto: rimuovere giocatori, cambiare i permessi di tutti, anche i tuoi, ed eliminare la lega.', 'Conferma', () => role.run(r), false)
+      : role.run(r);
   if (m.status !== 'active') return <Restore m={m} />;
   const explain: Record<MemberRole, string> = {
     member: 'Risponde alle convocazioni e vota.',
@@ -66,7 +101,7 @@ function Permissions({ m }: { m: Member }) {
   return (
     <Sheet title={m.name}>
       <Labeled label="Cosa può fare" hint={explain[m.role]}>
-        <Segmented value={m.role} onChange={role.run} options={[{ value: 'member', label: 'Gioca' }, { value: 'organizer', label: 'Organizza' }, { value: 'admin', label: 'Amministra' }]} />
+        <Segmented value={m.role} onChange={choose} options={[{ value: 'member', label: 'Gioca' }, { value: 'organizer', label: 'Organizza' }, { value: 'admin', label: 'Amministra' }]} />
       </Labeled>
       <Button kind="secondary" title="Vedi il profilo" onPress={() => { router.back(); router.push(`/player/${m.id}`); }} />
       <Remove m={m} />

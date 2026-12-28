@@ -21,6 +21,9 @@ export const profileQuery = (userId: string) =>
 export const leaguesQuery = (userId: string) =>
   queryOptions({
     queryKey: keys.leagues,
+    // sempre riletta: l'elenco salvato sul telefono puo' essere di un attimo prima di creare o cambiare lega,
+    // e fidandosene si resterebbe fuori da una lega che esiste
+    staleTime: 0,
     queryFn: async () => {
       const rows = await unwrap(
         supabase.from('league_members').select('id, role, joined_at, leagues(*)').eq('user_id', userId).eq('status', 'active').order('joined_at'),

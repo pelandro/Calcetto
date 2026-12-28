@@ -298,11 +298,12 @@ describe('risultato e pagelle', () => {
     await ok(saveResult(admin, id, [a, b, e], [c, d], [2, 3]) as any);
     let st = await ok<any[]>(admin.api.rpc('get_league_stats', { p_league: leagueId }));
     expect(st.find((s) => s.member_id === a.memberId)).toMatchObject({ wins: 0, losses: 1, goals: 0, avg_rating: 7 });
-    // e non c'era davvero: via i suoi voti, dati e ricevuti
+    // e non c'era davvero: sparisce da numeri e pagelle, ma le medie degli altri non si muovono
     await ok(saveResult(admin, id, [a, b], [c, d], [2, 3]) as any);
     st = await ok<any[]>(admin.api.rpc('get_league_stats', { p_league: leagueId }));
     expect(st.find((s) => s.member_id === e.memberId)).toBeUndefined();
-    expect(await sql('select 1 from public.votes where match_id = $1 and $2 in (voter_id, target_id)', [id, e.memberId])).toEqual([]);
+    expect(await ok<any[]>(admin.api.from('match_ratings').select('member_id').eq('match_id', id))).toHaveLength(4);
+    expect(st.find((s) => s.member_id === b.memberId)).toMatchObject({ avg_rating: 7 });
     const log = await ok<any[]>(f.api.from('audit_log').select().eq('match_id', id).order('id'));
     expect(log.map((l) => l.action)).toEqual(['result_saved', 'result_corrected', 'voting_closed', 'result_corrected', 'result_corrected']);
   });

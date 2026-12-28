@@ -27,7 +27,7 @@ export function HistoryRow({ h }: { h: HistoryEntry }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
           <Text v="strong" tabular>{own}-{theirs}</Text>
           <Text v="small" tone="dim">{fmtShort(h.starts_at)}</Text>
-          {h.is_mvp && <Icon name="crown" size={15} color={c.accentInk} />}
+          {h.is_mvp && <Icon name="crown" size={15} color={c.good} />}
         </View>
         <Text v="small" tone="dim" numberOfLines={1}>{did}</Text>
       </View>

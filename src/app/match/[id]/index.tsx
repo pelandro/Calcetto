@@ -71,6 +71,8 @@ function Scheduled({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
   const answered = new Set(d.roster.filter((r) => r.response).map((r) => r.member_id));
   const silent = active.filter((p) => !answered.has(p.id)).map((p) => p.id);
   const teams = d.roster.some((r) => r.team);
+  // ci siete quasi tutti: la prossima cosa da fare e' questa, non una riga in fondo
+  const makeTeams = canManage && !started && !teams && who.squad.length >= Math.max(4, Math.ceil(m.max_players * 0.8));
   const unplaced = who.squad.filter((r) => !r.team);
 
   const share = () => void shareText(callMessage({ league: league.name, match: m, roster: d.roster, name, link: inviteLink(league.invite_code) }));
@@ -106,6 +108,10 @@ function Scheduled({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
         <Button testID="record-result" icon="ball" title="Inserisci il risultato" onPress={() => router.push(`/match/${m.id}/result`)} />
       )}
 
+      {makeTeams && (
+        <Button testID="open-teams" icon="swap" title="Fai le squadre" onPress={() => router.push(`/match/${m.id}/teams`)} />
+      )}
+
       {teams && (
         <Section title="Squadre">
           <Lineups match={m} roster={d.roster} />
@@ -128,7 +134,7 @@ function Scheduled({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
       </Section>
 
       <Group>
-        {canManage && <Row testID="open-teams" icon="swap" title={teams ? 'Cambia le squadre' : 'Fai le squadre'} subtitle={who.squad.length < 2 ? 'Servono almeno due confermati' : undefined} onPress={who.squad.length < 2 ? undefined : () => router.push(`/match/${m.id}/teams`)} />}
+        {canManage && !makeTeams && <Row testID="open-teams" icon="swap" title={teams ? 'Cambia le squadre' : 'Fai le squadre'} subtitle={who.squad.length < 2 ? 'Servono almeno due confermati' : undefined} onPress={who.squad.length < 2 ? undefined : () => router.push(`/match/${m.id}/teams`)} />}
         {canManage && <Row testID="open-roster" icon="users" title="Rispondi per qualcuno" subtitle="Anche per gli ospiti senza account" onPress={() => router.push(`/match/${m.id}/roster`)} />}
         <FeeRow d={d} canManage={canManage} />
         {canAddToCalendar && !started && <Row testID="add-calendar" icon="calendarPlus" title="Aggiungi al calendario" chevron={false} onPress={() => void addToCalendar(m, league.name).catch((e: Error) => toast(e.message, 'error'))} />}

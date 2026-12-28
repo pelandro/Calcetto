@@ -70,9 +70,9 @@ export default function Compare() {
           const win = va !== null && vb !== null && va !== vb ? (va > vb ? 'a' : 'b') : null;
           return (
             <View key={l.label} accessible accessibilityLabel={`${l.label}: ${name(a)} ${va === null ? 'nessun dato' : l.show(va)}, ${name(b)} ${vb === null ? 'nessun dato' : l.show(vb)}`} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 50, paddingHorizontal: 18 }}>
-              <Text v="heading" tabular tone={win === 'a' ? 'accentInk' : 'text'} style={{ flex: 1 }}>{va === null ? '–' : l.show(va)}</Text>
+              <Text v="heading" tabular tone={win === 'a' ? 'good' : 'text'} style={{ flex: 1 }}>{va === null ? '–' : l.show(va)}</Text>
               <Text v="small" tone="dim">{l.label}</Text>
-              <Text v="heading" tabular tone={win === 'b' ? 'accentInk' : 'text'} style={{ flex: 1, textAlign: 'right' }}>{vb === null ? '–' : l.show(vb)}</Text>
+              <Text v="heading" tabular tone={win === 'b' ? 'good' : 'text'} style={{ flex: 1, textAlign: 'right' }}>{vb === null ? '–' : l.show(vb)}</Text>
             </View>
           );
         })}

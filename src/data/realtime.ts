@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { supabase } from '@/lib/supabase';
 import { refresh, refreshAll } from './actions';
-import { keys } from './keys';
+import { keys, keysFor } from './keys';
 
 /** Chiusura dei canali precedenti: se si riapre prima che finisca, si porta via anche quelli nuovi. */
 let closing: Promise<unknown> = Promise.resolve();
@@ -27,6 +27,15 @@ export function useLiveUpdates(userId: string | undefined, leagueIds: string[]) 
       clearTimeout(timers.get(id));
       timers.set(id, setTimeout(fn, 250));
     };
+    // nell'attesa i segnali si sommano: si rilegge una volta sola tutto cio' che hanno toccato
+    const touched = new Map<string, readonly string[]>();
+    const changed = (league: string, { scope, match_id }: { scope?: string; match_id?: string | null }) => {
+      for (const k of keysFor(league, scope, match_id)) touched.set(k.join(), k);
+      soon('league', () => {
+        touched.forEach((queryKey) => void qc.invalidateQueries({ queryKey }));
+        touched.clear();
+      });
+    };
     const connect = async () => {
       await closing;
       await supabase.realtime.setAuth();
@@ -41,7 +50,7 @@ export function useLiveUpdates(userId: string | undefined, leagueIds: string[]) 
         open.push(
           supabase
             .channel(`league:${id}`, { config: { private: true } })
-            .on('broadcast', { event: 'changed' }, () => soon(id, () => refresh(qc, id)))
+            .on('broadcast', { event: 'changed' }, (m) => changed(id, (m.payload ?? {}) as { scope?: string }))
             // a ogni aggancio, anche il primo: fra la lettura dei dati e l'ascolto puo' essere cambiato qualcosa
             .subscribe((status) => status === 'SUBSCRIBED' && refresh(qc, id)),
         );

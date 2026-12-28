@@ -71,11 +71,12 @@ async function person(name) {
   const page = await context.newPage();
   page.setDefaultTimeout(12_000);
   page.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
-  page.on('dialog', (d) => void d.accept());
+  const dialogs = [];
+  page.on('dialog', (d) => { dialogs.push(d.message()); void d.accept(); });
   pages[name] = page;
   const t = (id) => page.getByTestId(id).filter({ visible: true }).last();
   return {
-    page, context, name, email: `${name.toLowerCase()}-${run}@test.local`, t,
+    page, context, name, dialogs, email: `${name.toLowerCase()}-${run}@test.local`, t,
     tap: (id) => t(id).click(),
     type: (id, v) => t(id).fill(v),
     see: (text) => page.getByText(text).filter({ visible: true }).first().waitFor(),
@@ -151,7 +152,9 @@ await step('Anna convoca una partita già iniziata; Beppe la vede comparire senz
   const pad = (n) => String(n).padStart(2, '0');
   await anna.type('when', `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`);
   await anna.type('venue', 'Campo Prova');
+  await anna.t('past-date').waitFor();
   await anna.tap('submit');
+  await anna.see('Partita registrata'); // niente "Convocazione inviata": per una partita passata non parte nessun avviso
   await anna.t('rsvp-going').waitFor();
   matchId = (await row('select id from matches where league_id = $1', [leagueId])).id;
   await beppe.t('next-match').waitFor();
@@ -197,10 +200,21 @@ await step('Squadre equilibrate, pubblicate, visibili a Beppe', async () => {
   must(n === 5, `schierati ${n}`);
 });
 
-await step('Risultato: gol, assist, autogol; la bozza sopravvive alla chiusura dell\'app', async () => {
+await step('Un confermato arrivato dopo le squadre viene fatto notare prima di pubblicare', async () => {
+  await anna.go('/league/member');
+  await anna.type('guest-name', 'Pino');
+  await anna.tap('save-guest');
+  await anna.go(`/match/${matchId}/roster`);
+  await anna.tap('set-going-Pino');
+  await until(async () => (await row("select count(*)::int n from match_participants where match_id = $1 and response = 'going'", [matchId])).n === 6, 'Pino non risulta');
   await anna.go(`/match/${matchId}/result`);
+  await anna.see('Pino non è in nessuna squadra');
+  await anna.shot('senza-squadra');
+});
+
+await step('Risultato: gol, assist, autogol; la bozza sopravvive alla chiusura dell\'app e a una modifica della partita', async () => {
   // squadre certe per il resto della prova: Anna, Dino e Zio contro Beppe e Carla
-  await anna.page.getByText('Chi ha giocato').click();
+  await anna.page.getByText('Chi ha giocato', { exact: true }).click();
   const side = async (n) => (await anna.t(`move-${n}`).getAttribute('aria-label')).includes('Chiari') ? 'A' : 'B';
   for (const [n, want] of [['Anna', 'A'], ['Dino', 'A'], ['Zio', 'A'], ['Beppe', 'B'], ['Carla', 'B']]) if ((await side(n)) !== want) await anna.tap(`move-${n}`);
   await anna.tap('to-goals');
@@ -213,10 +227,12 @@ await step('Risultato: gol, assist, autogol; la bozza sopravvive alla chiusura d
   await anna.tap('assist-Beppe');
   await anna.tap('own-goal');
   await anna.tap('goal-Beppe');
+  await db.query("update matches set notes = 'Portate le pettorine' where id = $1", [matchId]); // la versione cambia, il risultato no
   await anna.page.reload();
   await anna.t('score-A').waitFor();
   must((await anna.t('score-A').textContent()) === '3' && (await anna.t('score-B').textContent()) === '1', 'bozza persa');
   await anna.tap('save-result');
+  must(/3 - 1/.test(anna.dialogs.at(-1)) && /Pino/.test(anna.dialogs.at(-1)), `conferma senza risultato o senza Pino: ${anna.dialogs.at(-1)}`);
   await anna.t('go-vote').waitFor();
   const m = await row('select score_a, score_b, status from matches where id = $1', [matchId]);
   must(m.score_a === 3 && m.score_b === 1 && m.status === 'voting', JSON.stringify(m));
@@ -343,6 +359,38 @@ await step('Classifiche, profilo, carta, confronto, registro, stagioni si aprono
   await anna.tap('close-season');
   await anna.see(/Stagione 20/);
   must((await row("select count(*)::int n from seasons where league_id = $1 and status = 'archived'", [leagueId])).n === 1, 'stagione non archiviata');
+});
+
+await step('Due persone modificano la stessa partita: ognuna tiene quello che ha scritto', async () => {
+  await db.query("update league_members set role = 'organizer' where id = $1", [others[0].id]);
+  await anna.go('/match/new');
+  await anna.type('venue', 'Campo Futuro');
+  await anna.tap('submit');
+  await anna.see('Convocazione inviata');
+  const m = await row("select * from matches where league_id = $1 and venue = 'Campo Futuro'", [leagueId]);
+  await anna.tap('edit');
+  await anna.type('address', 'Via Nuova 1');
+  const { error } = await others[0].api.rpc('update_match', { p_match: m.id, p_version: m.version, p_starts_at: m.starts_at, p_duration: 90, p_venue: 'Campo Nuovo', p_address: '', p_max_players: 12, p_notes: '' });
+  if (error) throw error;
+  await anna.see(/Qualcun altro ha modificato/);
+  must((await anna.t('venue').inputValue()) === 'Campo Nuovo' && (await anna.t('address').inputValue()) === 'Via Nuova 1', 'campi persi');
+  await anna.tap('submit');
+  await anna.see('Partita modificata');
+  const n = await row('select venue, address, duration_min, max_players from matches where id = $1', [m.id]);
+  must(n.venue === 'Campo Nuovo' && n.address === 'Via Nuova 1' && n.duration_min === 90 && n.max_players === 12, JSON.stringify(n));
+  await db.query('delete from matches where id = $1', [m.id]);
+});
+
+await step('Un ospite che si e\' gia\' iscritto si unisce al suo profilo', async () => {
+  const guest = await row("select id from members_view where league_id = $1 and name = 'Pino'", [leagueId]);
+  await db.query('delete from match_participants where member_id = $1', [guest.id]);
+  await anna.go(`/league/member?id=${guest.id}`);
+  await anna.tap('open-merge');
+  await anna.tap('merge-Dino');
+  await anna.see('Partite unite');
+  must(!(await row('select 1 from league_members where id = $1', [guest.id])), 'ospite ancora presente');
+  await anna.go('/league/log');
+  await anna.see("L'ospite Pino è diventato Dino");
 });
 
 await step('Seconda lega: i dati non si mescolano', async () => {

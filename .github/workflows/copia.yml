@@ -1,0 +1,46 @@
+name: Copia di sicurezza
+# Ogni lunedi' notte salva i dati del database online in un file cifrato. Finche' manca il segreto BACKUP_PASSWORD non fa niente.
+
+on:
+  schedule:
+    - cron: '23 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: supabase
+
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+    steps:
+      - name: Serve la password
+        if: env.BACKUP_PASSWORD == ''
+        run: echo "::notice::Copia non eseguita. Per attivarla aggiungi il segreto BACKUP_PASSWORD, come spiegato in docs/DISTRIBUZIONE.md."
+      - if: env.BACKUP_PASSWORD != ''
+        uses: actions/checkout@v7
+      - if: env.BACKUP_PASSWORD != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - if: env.BACKUP_PASSWORD != ''
+        run: npm ci --no-audit --no-fund
+      - name: Copia e cifra
+        if: env.BACKUP_PASSWORD != ''
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: node scripts/backup.mjs
+      - if: env.BACKUP_PASSWORD != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: copia-database
+          path: build/copia-*.sql.gpg
+          retention-days: 60
+          if-no-files-found: error

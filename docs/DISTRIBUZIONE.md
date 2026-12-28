@@ -24,6 +24,8 @@ Avvia **Actions, Configura Supabase, Run workflow**. Si può ripetere quando si 
 
 **Android.** Avvia **Android**: non serve nessun segreto in più. A fine corsa, in fondo alla pagina dell'esecuzione, c'è `OgnissantiFC-android` con il file APK da mandare agli amici; chi lo apre deve permettere l'installazione da quella fonte. La chiave che firma l'app si crea da sola la prima volta e resta nel Vault cifrato del database (`android_signing_key`): non eliminarla, o gli aggiornamenti non si installeranno più sopra la versione vecchia.
 
+**Copia di sicurezza.** Aggiungi il segreto `BACKUP_PASSWORD`: una frase lunga almeno 20 caratteri, casuale e conservata anche fuori da GitHub, perché **senza quella la copia non si apre più**. Da quel momento **Copia di sicurezza** gira ogni lunedì, e quando vuoi a mano. Il file resta 60 giorni in fondo alla pagina dell'esecuzione: è cifrato perché in un repository pubblico può scaricarlo chiunque. Senza il segreto il flusso non fa niente. GitHub sospende i flussi programmati dopo 60 giorni senza modifiche al repository: arriva un'email, si riattiva con un clic.
+
 **Notifiche.** Crea un progetto gratuito su expo.dev e metti il suo identificativo in **Variables** con nome `EAS_PROJECT_ID`.
 
 Il flusso **Prova iOS** compila l'app e la apre in un simulatore, senza chiavi.
@@ -114,12 +116,24 @@ WhatsApp non rende cliccabili gli indirizzi `ognissanti://`, quindi il messaggio
 
 ## 7. Store
 
-Per la pubblicazione aperta servono schermate, descrizione e un'informativa sulla privacy online. Dati da dichiarare: email, nome, foto, contenuti dell'app, identificativo per le notifiche. Nessun tracciamento e nessuna pubblicità. L'eliminazione dell'account è in Profilo, Aspetto, account e privacy.
+Per la pubblicazione aperta servono schermate, descrizione e un'informativa sulla privacy online. Dati da dichiarare: email, nome, foto, contenuti dell'app, identificativo per le notifiche, dati sugli errori. Nessun tracciamento e nessuna pubblicità. L'eliminazione dell'account è in Profilo, Aspetto, account e privacy.
 
 Per un gruppo di amici bastano TestFlight e l'APK, senza pubblicazione aperta.
 
 ## Aggiornamenti e copie di sicurezza
 
 - Database: aggiungi una migrazione nuova e ripeti `npx supabase db push`. Non modificare quelle già applicate.
-- App: ripeti la build.
-- Copie: verifica cosa include il tuo piano. In ogni caso puoi esportare i dati con `npx supabase db dump --data-only -f copia.sql`.
+- App: ripeti la build, **sempre dopo il database**. L'app nuova usa funzioni che il database vecchio non ha; l'app vecchia continua invece a funzionare con quello nuovo.
+- Copie: il flusso **Copia di sicurezza** descritto sopra. Contiene account e tutti i dati della lega; non contiene i file delle foto e la chiave che firma l'app Android, che sta nel Vault: esportane una copia a parte.
+
+**Ripristinare una copia.** Su un progetto Supabase vuoto a cui sono già state applicate le migrazioni. L'indirizzo del database è nel pannello, pulsante Connect:
+
+```bash
+gpg --decrypt --output copia.sql copia-2026-12-28.sql.gpg
+```
+
+```bash
+psql "INDIRIZZO_DEL_DATABASE" -v ON_ERROR_STOP=1 -f copia.sql
+```
+
+Gli account conservano email e password; ognuno dovrà rientrare. Cancella `copia.sql` appena finito: è in chiaro.

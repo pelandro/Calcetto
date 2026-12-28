@@ -85,7 +85,7 @@ export function ProfileForm({ profile, stats, card, submitLabel, onSaved, header
         <Field label="Nome e cognome" testID="full-name" value={fullName} onChangeText={setFullName} maxLength={60} autoComplete="name" />
         <Field label="Soprannome sulla carta" testID="nickname" value={nickname} onChangeText={setNickname} maxLength={24} placeholder="Facoltativo" />
         <Field label="Numero di maglia" testID="number" value={number} onChangeText={(t) => setNumber(t.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" placeholder="Da 0 a 99" />
-        <Labeled label="Ruolo principale">
+        <Labeled label="Ruolo principale" hint={role ? undefined : 'Scegline uno per continuare: serve a fare squadre equilibrate.'}>
           <RolePicker value={role} onChange={(r) => { setRole(r); if (r === second) setSecond(null); }} />
         </Labeled>
         <Labeled label="Secondo ruolo, se ne hai uno">
