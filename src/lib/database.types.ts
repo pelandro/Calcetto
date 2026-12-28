@@ -502,7 +502,7 @@ isOneToOne: false
           Views: {
             "members_view": {
                   Row: {
-                    "avatar_path": string | null,"bio": string | null,"birth_date": string | null,"foot": string | null,"full_name": string | null,"id": string,"is_guest": boolean | null,"jersey_number": number | null,"joined_at": string,"league_id": string,"name": string,"primary_role": Database["public"]['Enums']["player_role"],"role": Database["public"]['Enums']["member_role"],"secondary_role": Database["public"]['Enums']["player_role"] | null,"status": Database["public"]['Enums']["member_status"],"tag": string | null,"user_id": string | null
+                    "avatar_path": string | null,"bio": string | null,"birth_date": string | null,"foot": string | null,"full_name": string | null,"has_played": boolean | null,"id": string,"is_guest": boolean | null,"jersey_number": number | null,"joined_at": string,"league_id": string,"name": string,"primary_role": Database["public"]['Enums']["player_role"],"role": Database["public"]['Enums']["member_role"],"secondary_role": Database["public"]['Enums']["player_role"] | null,"status": Database["public"]['Enums']["member_status"],"tag": string | null,"user_id": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -566,6 +566,9 @@ isOneToOne: false
                            },
 "create_match":
 { Args: { "p_address": string,"p_duration": number,"p_fee_cents"?: number,"p_id": string,"p_league": string,"p_max_players": number,"p_notes": string,"p_opponent"?: string,"p_repeat_weeks"?: number,"p_starts_at": string,"p_venue": string }; Returns: string
+                           },
+"delete_guest":
+{ Args: { "p_member": string }; Returns: undefined
                            },
 "delete_league":
 { Args: { "p_confirm_name": string,"p_league": string }; Returns: undefined

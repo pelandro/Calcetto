@@ -247,11 +247,11 @@ describe('messaggi per il gruppo', () => {
   it('risultato: marcatori, autogol dalla parte giusta e MVP', () => {
     const g = (team: Side, scorer_id: string, own_goal = false) => ({ team, scorer_id, own_goal }) as Goal;
     const goals = [g('A', 'Ale'), g('A', 'Ale'), g('A', 'Bea', true), g('B', 'Dino')];
-    const t = resultMessage({ league: 'Giovedì', match: { ...m, status: 'closed' }, goals, ratings: [{ member_id: 'Ale', rating: 8.25, is_mvp: true } as Rating], name });
+    const t = resultMessage({ league: 'Giovedì', match: { ...m, status: 'closed' }, goals, ratings: [{ member_id: 'Ale', rating: 8.25, is_mvp: true } as Rating], toVote: [], name });
     expect(t.split('\n').slice(1)).toEqual(['Noi 3-1 Bar Sport', 'Gol Noi: Ale 2, autogol di Bea', 'Gol Bar Sport: Dino', 'MVP: Ale con 8,25']);
   });
   it('a pagelle aperte non anticipa niente', () => {
-    expect(resultMessage({ league: 'G', match: { ...m, status: 'voting' }, goals: [], ratings: [], name })).toMatch(/votate!$/);
+    expect(resultMessage({ league: 'G', match: { ...m, status: 'voting', voting_closes_at: '2027-01-11T21:10:00Z' }, goals: [], ratings: [], toVote: ['Ale', 'Ivo'], name })).toMatch(/Pagelle aperte su Ognissanti FC fino a .* alle \d\d:\d\d\. Mancano i voti di Ale e Ivo\.$/);
   });
   it('conti', () => expect(debtsMessage('G', [{ member_id: 'Teo', matches: 2, cents: 1150 }], name)).toBe('G, quote da saldare:\nTeo 11,50 € (2 partite)'));
 });

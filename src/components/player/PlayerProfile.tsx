@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { PlayerCard } from '@/components/card/PlayerCard';
 import { Form } from '@/components/charts/Form';
 import { Gauge } from '@/components/charts/Gauge';
@@ -9,7 +9,7 @@ import { RatingChart } from '@/components/charts/RatingChart';
 import { historyQuery } from '@/data/queries';
 import { AWARD_NAME, awardsOf, isProvisional, MILESTONE_LABEL, milestonesReached, nextMilestone, PROVISIONAL_BELOW, roundOverall } from '@/domain/cards';
 import { explainOverall, roleHighlights } from '@/domain/explain';
-import { ROLE_LABEL } from '@/domain/permissions';
+import { canEditMember, ROLE_LABEL } from '@/domain/permissions';
 import { ageOn, FOOT_LABEL } from '@/domain/person';
 import { ROLE_NAME } from '@/domain/roles';
 import type { HistoryEntry, Member, Season, Stats } from '@/domain/types';
@@ -37,7 +37,7 @@ const facts = (m: Member) => {
 /** Tutto su un giocatore: la carta, i numeri che contano per il suo ruolo, l'andamento, la bacheca. */
 export function PlayerProfile({ member: m, own }: { member: Member; own?: boolean }) {
   const { width } = useWindowDimensions();
-  const { league, me, isAdmin } = useCurrentLeague();
+  const { league, me, isAdmin, canGovern } = useCurrentLeague();
   const { career, current, cardOf, playerOf, seasons, season, archive } = useLeagueData();
   const query = useQuery(historyQuery(league.id, m.id));
   const history = query.data;
@@ -46,6 +46,10 @@ export function PlayerProfile({ member: m, own }: { member: Member; own?: boolea
   const s = scope === 'season' ? current.get(m.id) : all;
   const ordered = [...(history ?? [])].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const recent = [...ordered].reverse();
+  // la scheda del giocatore nella lega: ruolo di un iscritto, dati di un ospite, chi e' stato rimosso
+  const active = m.status === 'active';
+  const manage = m.id !== me.id && canEditMember(me.role, m) && (active || (canGovern && m.status === 'removed'))
+    && (!active ? 'Riammetti' : m.is_guest ? 'Gestisci' : isAdmin ? (width < 360 ? ROLE_LABEL[m.role] : `Ruolo: ${ROLE_LABEL[m.role].toLowerCase()}`) : 'Gestisci');
   const lastRated = recent.find((h) => h.status === 'closed');
 
   return (
@@ -63,10 +67,12 @@ export function PlayerProfile({ member: m, own }: { member: Member; own?: boolea
           {facts(m) && <Text v="small" tone="dim">{facts(m)}</Text>}
           {m.bio && <Text v="small">{m.bio}</Text>}
           <View style={{ alignItems: 'flex-start', gap: 8 }}>
-            <Button small kind="secondary" title="Apri la carta" onPress={() => router.push(`/player/${m.id}/card`)} />
-            {m.id === me.id && <Button testID="edit-profile" small kind="plain" icon="edit" title={width < 360 ? 'Modifica' : 'Modifica il profilo'} onPress={() => router.push('/settings/profile')} style={{ paddingHorizontal: 0 }} />}
-            {m.id !== me.id && <Button testID="compare" small kind="plain" icon="swap" title="Confronta con te" onPress={() => router.push({ pathname: '/compare', params: { a: me.id, b: m.id } })} style={{ paddingHorizontal: 0 }} />}
-            {isAdmin && m.id !== me.id && !m.is_guest && m.status === 'active' && <Button testID="edit-role" small kind="plain" icon="shield" title={width < 360 ? ROLE_LABEL[m.role] : `Ruolo: ${ROLE_LABEL[m.role].toLowerCase()}`} onPress={() => router.push({ pathname: '/league/member', params: { id: m.id } })} style={{ paddingHorizontal: 0 }} />}
+            {m.id === me.id ? (
+              <Button testID="edit-profile" small kind="secondary" title={width < 360 ? 'Modifica' : 'Modifica il profilo'} onPress={() => router.push('/settings/profile')} style={styles.wide} />
+            ) : (
+              <Button testID="compare" small kind="secondary" title={width < 360 ? 'Confronta' : 'Confronta con te'} onPress={() => router.push({ pathname: '/compare', params: { a: me.id, b: m.id } })} style={styles.wide} />
+            )}
+            {manage && <Button testID="manage-player" small kind="plain" icon={m.is_guest ? 'edit' : 'shield'} title={manage} onPress={() => router.push({ pathname: '/league/member', params: { id: m.id } })} style={{ paddingHorizontal: 0 }} />}
           </View>
         </View>
       </View>
@@ -109,6 +115,7 @@ export function PlayerProfile({ member: m, own }: { member: Member; own?: boolea
 function OverallNow({ stats, last, own }: { stats: Stats; last: HistoryEntry | undefined; own?: boolean }) {
   const { c } = useTheme();
   const [open, setOpen] = useState(false);
+  const narrow = useWindowDimensions().width < 360;
   if (stats.overall === null) return <Text tone="dim">{own ? 'Non hai' : 'Non ha'} ancora ricevuto voti: l&apos;Overall nasce dalle pagelle.</Text>;
   const provisional = isProvisional(stats);
   return (
@@ -116,7 +123,7 @@ function OverallNow({ stats, last, own }: { stats: Stats; last: HistoryEntry | u
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
         <Gauge value={stats.overall}><Num bold size={60}>{roundOverall(stats.overall)}</Num></Gauge>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text v="heading">{provisional ? 'Overall provvisorio' : 'Overall'}</Text>
+          <Text v="heading">{!provisional ? 'Overall' : narrow ? 'Provvisorio' : 'Overall provvisorio'}</Text>
           <Text v="small" tone="dim">
             {provisional ? `${count(PROVISIONAL_BELOW - stats.rated, 'partita votata', 'partite votate')} e diventa definitivo` : stats.overall_delta !== null && Math.abs(stats.overall_delta) >= 0.05 ? `${fmtSigned(stats.overall_delta)} con l'ultima partita` : 'Fermo dopo l\'ultima partita'}
           </Text>
@@ -207,3 +214,5 @@ function Path({ history, seasons }: { history: HistoryEntry[]; seasons: Season[]
     </Section>
   );
 }
+
+const styles = StyleSheet.create({ wide: { alignSelf: 'stretch', paddingHorizontal: 8 } });

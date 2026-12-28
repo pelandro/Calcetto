@@ -45,7 +45,7 @@ export default function MatchScreen() {
       <Stack.Screen
         options={{
           title: m.status === 'scheduled' ? 'Convocazione' : fmtFull(m.starts_at),
-          headerRight: canManage && m.status === 'scheduled'
+          headerRight: canManage && m.status !== 'cancelled'
             ? () => <IconButton testID="edit" icon="edit" label="Modifica partita" onPress={() => router.push(`/match/${id}/edit`)} />
             : undefined,
         }}
@@ -183,7 +183,7 @@ function Cancelled({ m, canFix }: { m: Match; canFix: boolean }) {
 
 function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
   const { c } = useTheme();
-  const { me, league, isAdmin } = useCurrentLeague();
+  const { me, league, isAdmin, canGovern } = useCurrentLeague();
   const { name, skills } = useLeagueData();
   const { width } = useWindowDimensions();
   const now = useNow();
@@ -191,10 +191,14 @@ function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
   const voting = m.status === 'voting';
   const voters = d.voting.filter((v) => v.can_vote);
   const done = voters.filter((v) => v.done);
+  const toVote = voters.filter((v) => !v.done).map((v) => v.member_id).sort((a, b) => name(a).localeCompare(name(b), 'it'));
   const mustVote = d.voting.filter((v) => v.i_must_vote).length;
   const iVoted = d.voting.find((v) => v.member_id === me.id)?.done;
   const lineup = savedLineup(m, d.roster.filter((r) => r.played), skills);
   const iPlayed = d.roster.some((r) => r.member_id === me.id && r.played);
+  const share = () => void shareText(resultMessage({ league: league.name, match: m, goals: d.goals, ratings: d.ratings, toVote, name }));
+  // una volta fatta la propria parte resta da ricordarlo agli altri: lo stesso messaggio, spostato dove serve
+  const nudge = voting && !mustVote && toVote.length > 0;
 
   return (
     <>
@@ -221,9 +225,10 @@ function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
                 {voters.map((v, i) => <View key={v.member_id} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i < done.length ? c.accentInk : c.raised }} />)}
               </View>
               <Text v="small" tone="dim">Hanno votato {done.length} su {voters.length}. Si chiude fra {timeLeft(m.voting_closes_at!, now)}.</Text>
-              {done.length < voters.length && <Text v="small" tone="dim">{voters.length - done.length === 1 ? 'Manca' : 'Mancano'} {joinNames(voters.filter((v) => !v.done).sort((x) => (x.member_id === me.id ? 1 : -1)).map((v) => (v.member_id === me.id ? 'tu' : name(v.member_id))))}.</Text>}
+              {toVote.length > 0 && <Text v="small" tone="dim">{toVote.length === 1 ? 'Manca' : 'Mancano'} {joinNames([...toVote.filter((x) => x !== me.id).map(name), ...(toVote.includes(me.id) ? ['tu'] : [])])}.</Text>}
             </View>
             {mustVote > 0 && <Button testID="go-vote" title="Fai le pagelle" onPress={() => router.push(`/match/${m.id}/vote`)} />}
+            {nudge && <Button testID="share-match" kind="secondary" icon="share" title="Ricordalo nel gruppo" onPress={share} />}
           </View>
         </Ticket>
       )}
@@ -248,11 +253,10 @@ function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
         <Lineups match={m} lineup={lineup} />
       </Section>
       <Group>
-        <Row testID="share-match" icon="share" title="Manda il risultato nel gruppo" chevron={false} onPress={() => void shareText(resultMessage({ league: league.name, match: m, goals: d.goals, ratings: d.ratings, name }))} />
+        {!nudge && <Row testID="share-match" icon="share" title="Manda il risultato nel gruppo" chevron={false} onPress={share} />}
         <FeeRow d={d} canManage={canManage} />
         {canManage && <Row testID="correct-result" icon="edit" title="Correggi risultato o formazione" onPress={() => router.push(`/match/${m.id}/result`)} />}
-        {canManage && <Row testID="edit-match" icon="calendarPlus" title="Modifica o elimina la partita" subtitle="Giorno, campo, durata, avversari" onPress={() => router.push(`/match/${m.id}/edit`)} />}
-        {canManage && <Row testID="manage-voting" icon="scale" title="Gestisci la votazione" onPress={() => router.push(`/match/${m.id}/voting`)} />}
+        {(voting ? canManage : canGovern) && <Row testID="manage-voting" icon="scale" title={voting ? 'Gestisci la votazione' : 'Riapri la votazione'} onPress={() => router.push(`/match/${m.id}/voting`)} />}
       </Group>
     </>
   );

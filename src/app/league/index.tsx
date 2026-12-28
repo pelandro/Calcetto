@@ -56,7 +56,7 @@ export default function LeagueSettings() {
         <Group>
           {people.map((m) => <Row key={m.id} testID={`member-${m.name}`} left={<Avatar member={m} size={38} />} title={m.id === me.id ? `${m.name} (tu)` : m.name} value={m.role === 'member' ? undefined : ROLE_LABEL[m.role]} onPress={() => open(m)} />)}
         </Group>
-        {isAdmin && <Text v="small" tone="dim">Tocca un nome per cambiare il ruolo o togliere qualcuno dalla lega.</Text>}
+        {canGovern && <Text v="small" tone="dim">Tocca un nome per {isAdmin ? 'cambiare il ruolo o ' : ''}togliere qualcuno dalla lega.</Text>}
       </Section>
 
       <Section title="Ospiti">

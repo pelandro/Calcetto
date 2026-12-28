@@ -40,6 +40,7 @@ export const api = {
   setMemberActive: (id: string, active: boolean) => unwrap(rpc('set_member_active', { p_member: id, p_active: active })),
   saveGuest: (league: string, member: string | null, name: string, role: Role) =>
     unwrap(rpc('save_guest', { p_league: league, p_member: member as string, p_name: name, p_role: role })),
+  deleteGuest: (id: string) => unwrap(rpc('delete_guest', { p_member: id })),
   mergeGuest: (guest: string, member: string) => unwrap(rpc('merge_guest', { p_guest: guest, p_member: member })),
   guestClaim: (id: string) => unwrap(rpc('create_guest_claim', { p_member: id })),
   closeSeason: (id: string, next: string) => unwrap(rpc('close_season', { p_season: id, p_new_name: next })),

@@ -59,6 +59,7 @@ export default function Seasons() {
           <Field label="Prossima stagione" testID="next-season" value={next} onChangeText={setNext} maxLength={30} />
           <Button
             testID="close-season"
+            kind="secondary"
             title={`Archivia ${season.name}`}
             busy={close.busy}
             disabled={!next.trim()}

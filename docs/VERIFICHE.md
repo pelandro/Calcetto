@@ -4,9 +4,9 @@
 
 | Verifica | Esito |
 | --- | --- |
-| Regole e permessi sul database vero (`npm run test:db`) | 73 su 73 |
+| Regole e permessi sul database vero (`npm run test:db`) | 81 su 81 |
 | Calcoli dell'app e scelta delle prove (`npm test`) | 49 su 49 |
-| Giro completo con l'interfaccia (`npm run test:e2e`) | 26 passaggi su 26 |
+| Giro completo con l'interfaccia (`npm run test:e2e`) | 27 passaggi su 27 |
 | TypeScript, lint, `expo-doctor` | Nessun errore, 20 controlli su 20 |
 | Pacchetti JavaScript iOS e Android | Generati |
 | Compilazione nativa Android | Riuscita: APK arm64 di 39 MB, non ancora avviato su un telefono |
@@ -14,9 +14,9 @@
 | Contrasto dei testi, chiaro e scuro | Almeno 4,5:1 |
 | Copia di sicurezza cifrata, provata sul database locale | Ripristinata su un database vuoto: stessi account, partite, voti e Overall |
 
-**Il giro completo** usa due browser separati contro un Supabase locale: iscrizione, profilo, lega, invito aperto senza account, convocazione che compare all'altro senza ricaricare, risposta offline, ospite, formazione con cambio di modulo e scambio di posizioni, risultato con autogol, bozza dopo la chiusura e dopo una modifica della partita, confermato rimasto fuori dalla formazione, due modifiche insieme, ospite unito a un iscritto, voto offline, pubblicazione automatica, carta, voti letti da un admin e nascosti agli altri, nomina di un vice, voti palesi, due correzioni insieme, quote e conti, risultato da mandare nel gruppo, immagine da condividere, cambio stagione, partita contro altri con durata scritta a mano poi corretta ed eliminata, due leghe, password dimenticata, eliminazione dell'account.
+**Il giro completo** usa due browser separati contro un Supabase locale: iscrizione, profilo, lega, invito aperto senza account, convocazione che compare all'altro senza ricaricare, risposta offline, ospite, formazione con cambio di modulo e scambio di posizioni, risultato con autogol, bozza dopo la chiusura e dopo una modifica della partita, confermato rimasto fuori dalla formazione, due modifiche insieme, ospite unito a un iscritto, ospite mai sceso in campo eliminato, pagelle aperte dalla Home, promemoria nel gruppo con i nomi di chi manca, voto offline, pubblicazione automatica, carta, voti letti da un admin e nascosti agli altri, nomina di un vice, voti palesi, due correzioni insieme, quote e conti, risultato da mandare nel gruppo, immagine da condividere, cambio stagione, partita contro altri con durata scritta a mano poi corretta ed eliminata, due leghe, password dimenticata, eliminazione dell'account.
 
-**I test sul database** coprono anche dieci conferme nello stesso istante, lista d'attesa, partite ricorrenti con cambio dell'ora, votazione scaduta con schede mancanti, giocatore che lascia la lega a votazione aperta, correzioni dopo la pubblicazione, cambio di ruolo, limiti del vice, chi può leggere i voti e quando, posizioni in campo e forfait, avversari senza giocatori, partite corrette o eliminate con gli Overall ricalcolati, ultimo amministratore, permessi fra leghe, sulle quote e sulle foto, promemoria senza doppioni. `reliability.test.ts` contiene un test per ogni problema trovato nella revisione di dicembre 2026: posti e squadre dopo un forfait, avvisi, voti dopo una correzione, unione degli ospiti, stagioni con risultati mancanti, date impossibili.
+**I test sul database** coprono anche dieci conferme nello stesso istante, lista d'attesa, partite ricorrenti con cambio dell'ora, votazione scaduta con schede mancanti, giocatore che lascia la lega a votazione aperta, correzioni dopo la pubblicazione, cambio di ruolo, limiti del vice, chi può leggere i voti e quando, posizioni in campo e forfait, avversari senza giocatori, partite corrette o eliminate con gli Overall ricalcolati, ultimo amministratore, permessi fra leghe, sulle quote e sulle foto, promemoria senza doppioni e mai di notte, numero di pagelle da fare sull'icona, ospiti eliminati solo se non hanno mai giocato. `reliability.test.ts` contiene un test per ogni problema trovato nella revisione di dicembre 2026: posti e squadre dopo un forfait, avvisi, voti dopo una correzione, unione degli ospiti, stagioni con risultati mancanti, date impossibili.
 
 ## Quando girano
 
@@ -39,7 +39,7 @@ Su ogni pull request `scripts/cosa-provare.mjs` guarda i file cambiati e fa part
 
 I test di interfaccia girano sulla versione web dell'app, che ha le stesse schermate e la stessa logica. Non provano ciò che dipende dal telefono:
 
-- notifiche push reali, che richiedono le tue chiavi Apple e Firebase
+- notifiche push reali, che richiedono le tue chiavi Apple e Firebase, e il numero sull'icona
 - accesso con Google e Apple, che richiede le tue credenziali
 - fotocamera, galleria, condivisione, calendario, vibrazione, barra di sistema, VoiceOver e TalkBack
 

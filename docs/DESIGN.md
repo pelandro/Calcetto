@@ -15,6 +15,16 @@ L'idea: la calma di un'app iOS ben fatta, con il campo da calcetto come unico el
 
 Cinque schede: Home, Partite, Classifiche, Giocatori, Profilo. La barra è quella di sistema.
 
+**La Home segue la partita.** Finita la partita, chi organizza trova «Com'è finita?» e gli altri sanno che le pagelle stanno arrivando. Salvato il risultato, «Fai le pagelle» sta sopra a tutto finché manca la tua scheda; dopo, l'ultima partita resta prima della prossima e dice chi manca, fino alla pubblicazione.
+
+## Pulsanti
+
+- Una sola azione piena per schermata: quella che ci si aspetta lì. Le altre sono grigie o righe di un elenco.
+- Una destinazione, un solo comando. Se la carta o la riga si tocca, non serve un pulsante «Apri» accanto.
+- La matita in alto modifica sempre la partita, da giocare o giocata.
+- Rosso senza fondo apre un'azione che toglie qualcosa; rosso pieno la conferma, dove si deve scrivere una parola.
+- La freccia a destra vuol dire «apre un'altra schermata»: non c'è sulle righe che fanno qualcosa subito.
+
 ## Accessibilità
 
 Aree da toccare di almeno 44 punti, etichette per i lettori di schermo, voto regolabile anche con i gesti di VoiceOver e TalkBack, testo ingrandibile. Le informazioni non dipendono mai dal solo colore.

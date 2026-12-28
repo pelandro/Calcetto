@@ -54,7 +54,13 @@ export async function syncPushToken() {
   }
 }
 
+/** Numero sull'icona: quante pagelle aspettano ancora i tuoi voti. Le push lo aggiornano ad app chiusa. */
+export async function setBadge(n: number) {
+  if (native) await Notifications.setBadgeCountAsync(n).catch(() => {}); // senza permesso l'icona resta com'e'
+}
+
 export async function unregisterPush() {
+  await setBadge(0);
   const token = await AsyncStorage.getItem(KEY);
   if (!token) return;
   await supabase.rpc('unregister_push_token', { p_token: token });

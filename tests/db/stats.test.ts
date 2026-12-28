@@ -132,7 +132,9 @@ describe('sincronizzazione e notifiche', () => {
     const id = await makeMatch(admin, leagueId);
     await ok(saveResult(admin, id, players.slice(0, 2), players.slice(2), [1, 0]) as any);
     await ok(players[1].api.rpc('submit_ballot', { p_match: id, p_request: crypto.randomUUID(), p_votes: players.filter((p) => p !== players[1]).map((p) => ({ member_id: p.memberId, score: 7 })) }));
-    await sql(`update public.matches set voting_closes_at = now() + interval '3 hours' where id = $1`, [id]);
+    await sql(`update public.matches set voting_opened_at = now() - interval '20 hours', voting_closes_at = now() + interval '3 hours' where id = $1`, [id]);
+    // a qualunque ora giri il test, nella lega e' mezzogiorno passato: di notte i solleciti aspettano
+    await sql(`update public.leagues set timezone = (select name from pg_timezone_names where name like 'Etc/%' and (now() at time zone name)::time between '12:00' and '13:00' limit 1) where id = $1`, [leagueId]);
     await sql('select private.run_jobs()'); await sql('select private.run_jobs()');
     const n = await sql(`select user_id from public.notifications where match_id = $1 and kind = 'voting_reminder'`, [id]);
     expect(n.map((x) => x.user_id).sort()).toEqual([players[0], players[2], players[3]].map((p) => p.userId).sort());

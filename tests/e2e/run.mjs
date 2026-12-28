@@ -255,7 +255,11 @@ async function rate(u, name, score) {
 }
 
 await step('Beppe vota: niente voto a se stesso, bozza salvata, un solo invio', async () => {
-  await beppe.tap('go-vote');
+  // finita la partita le pagelle stanno in cima alla Home
+  await beppe.go('/home');
+  await beppe.see(/aspettano il tuo voto/);
+  await beppe.shot('home-pagelle');
+  await beppe.tap('todo-vote');
   await beppe.t('rail-Anna').waitFor();
   must((await beppe.page.getByTestId('rail-Beppe').count()) === 0, 'può votare se stesso');
   await rate(beppe, 'Anna', 7.5);
@@ -269,6 +273,13 @@ await step('Beppe vota: niente voto a se stesso, bozza salvata, un solo invio', 
   await rate(beppe, 'Zio', 5.5);
   await beppe.tap('send-votes');
   await beppe.see('Voti inviati');
+  // fatta la sua parte puo' ricordarlo agli altri, con i nomi giusti
+  await beppe.tap('share-match');
+  await until(async () => /Mancano i voti di Anna, Carla e Dino\.$/.test(await beppe.page.evaluate(() => navigator.clipboard.readText())), 'il promemoria non dice chi manca');
+  await beppe.go('/home');
+  await beppe.see(/Per le pagelle mancano/);
+  must((await beppe.t('todo-vote').count()) === 0, 'la Home chiede ancora di votare');
+  await beppe.shot('home-votato');
   await beppe.go(`/match/${matchId}/vote`);
   await beppe.see('Hai già votato');
   const v = (await db.query('select target_id, score from votes where match_id = $1 order by score', [matchId])).rows.map((r) => Number(r.score));
@@ -332,7 +343,7 @@ await step('Anna, che amministra, legge chi ha dato quale voto; Beppe no, e chi 
 await step('Anna nomina Beppe vice dal suo profilo, e rende palesi i voti: resta scritto nel registro', async () => {
   const { id } = await row("select id from members_view where league_id = $1 and name = 'Beppe'", [leagueId]);
   await anna.go(`/player/${id}`);
-  await anna.tap('edit-role');
+  await anna.tap('manage-player');
   await anna.shot('ruoli');
   await anna.tap('role-vice');
   await anna.see('Ruolo aggiornato');
@@ -483,16 +494,16 @@ await step('Contro altri: durata scritta a mano, nessun giocatore avversario, po
   await anna.tap('assist-Anna');
   await anna.tap('unknown-B');
   await anna.tap('save-result');
-  await anna.t('edit-match').waitFor();
+  await anna.t('edit').waitFor();
   const read = () => row("select id, duration_min, max_players, team_b_name, score_a, score_b, status, venue from matches where league_id = $1 and team_b_name = 'Bar Sport'", [leagueId]);
   const m = await read();
   must(m.duration_min === 75 && m.max_players === 18 && m.score_a === 1 && m.score_b === 1, JSON.stringify(m));
-  await anna.tap('edit-match');
+  await anna.tap('edit');
   await anna.type('venue', 'Campo Giusto');
   await anna.tap('submit');
   await anna.see('Partita modificata');
   must((await read()).venue === 'Campo Giusto', 'correzione persa');
-  await anna.tap('edit-match');
+  await anna.tap('edit');
   await anna.shot('elimina');
   await anna.tap('delete-match'); // la conferma si accetta da sola
   await anna.see('Partita eliminata');
@@ -500,6 +511,30 @@ await step('Contro altri: durata scritta a mano, nessun giocatore avversario, po
   must(/Noi 1-1 Bar Sport/.test(anna.dialogs.at(-1)), 'la conferma non dice quale partita');
   await anna.go('/league/log');
   await anna.see(/Eliminata la partita .*finita 1-1/);
+});
+
+await step('Un ospite che non ha mai giocato si elimina dal suo profilo; chi ha giocato si può solo rimuovere', async () => {
+  const idOf = async (n) => (await row('select id from members_view where league_id = $1 and name = $2', [leagueId, n]))?.id;
+  await anna.go(`/player/${await idOf('Zio')}`);
+  await anna.tap('manage-player');
+  await anna.t('remove-member').waitFor();
+  must((await anna.t('delete-guest').count()) === 0, 'si può eliminare chi ha giocato');
+  await anna.go('/league/member');
+  await anna.type('guest-name', 'Sbaglio');
+  await anna.tap('save-guest');
+  await until(() => idOf('Sbaglio'), 'ospite non creato');
+  await anna.go(`/player/${await idOf('Sbaglio')}`);
+  await anna.tap('manage-player');
+  await anna.t('delete-guest').waitFor();
+  await anna.shot('ospite');
+  await anna.tap('delete-guest'); // la conferma si accetta da sola
+  await anna.see('Ospite eliminato');
+  must(!(await idOf('Sbaglio')), 'ancora presente');
+  await anna.go('/players');
+  await anna.t('player-Zio').waitFor();
+  must((await anna.t('player-Sbaglio').count()) === 0, 'la carta è ancora fra i giocatori');
+  await anna.go('/league/log');
+  await anna.see(/Eliminato l'ospite Sbaglio/);
 });
 
 await step('Seconda lega: i dati non si mescolano', async () => {

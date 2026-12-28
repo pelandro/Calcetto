@@ -1,6 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
 import { MatchFormView } from '@/components/match/MatchFormView';
 import { api, useAction, type MatchForm } from '@/data/actions';
 import { useMatch } from '@/data/hooks';
@@ -49,6 +48,8 @@ export default function EditMatch() {
   const m = data.match;
   const open = m.status === 'scheduled';
   const played = m.score_a !== null;
+  // la scelta sulle ripetizioni vale sia annullando sia eliminando: la conferma la ripete
+  const series = !m.series_id || !open ? '' : stop ? ' Si fermano anche le ripetizioni.' : ' Le prossime ripetizioni restano in calendario.';
   return (
     <Screen>
       <MatchFormView
@@ -65,29 +66,24 @@ export default function EditMatch() {
         <Text tone="dim">Annullandola resta in calendario con il motivo, e si può ripristinare.</Text>
         <Field label="Motivo" testID="cancel-reason" value={reason} onChangeText={setReason} maxLength={160} placeholder="Facoltativo, lo leggono tutti" />
         {m.series_id && <Group><ToggleRow title="Ferma anche le ripetizioni" value={stop} onChange={setStop} /></Group>}
-        <View>
-          <Button
-            testID="cancel-match"
-            kind="secondary"
-            title="Annulla la partita"
-            busy={cancel.busy}
-            onPress={() => confirm('Annullare la partita?', 'Avviso subito tutti. Puoi ripristinarla quando vuoi.', 'Annulla la partita', () => cancel.run())}
-          />
-        </View>
+        <Button
+          testID="cancel-match"
+          kind="secondary"
+          title="Annulla la partita"
+          busy={cancel.busy}
+          onPress={() => confirm('Annullare la partita?', `Avviso subito tutti. Puoi ripristinarla quando vuoi.${series}`, 'Annulla la partita', () => cancel.run())}
+        />
       </Section>}
       {(!played || canGovern) && (
         <Section title="Registrata per sbaglio?">
           <Text tone="dim">{played ? 'Eliminandola spariscono presenze, gol e voti, e gli Overall si ricalcolano. Resta scritto solo nel registro della lega.' : 'Eliminandola sparisce dal calendario, con tutte le risposte.'}</Text>
-          <View>
-            <Button
-              testID="delete-match"
-              kind="danger"
-              icon="trash"
-              title="Elimina la partita"
-              busy={remove.busy}
-              onPress={() => confirm('Eliminare la partita?', `${played ? `${m.team_a_name} ${m.score_a}-${m.score_b} ${m.team_b_name}: spariscono` : 'Spariscono'} tutti i suoi dati. Non si può tornare indietro.`, 'Elimina', () => remove.run())}
-            />
-          </View>
+          <Button
+            testID="delete-match"
+            kind="remove"
+            title="Elimina la partita"
+            busy={remove.busy}
+            onPress={() => confirm('Eliminare la partita?', `${played ? `${m.team_a_name} ${m.score_a}-${m.score_b} ${m.team_b_name}: spariscono` : 'Spariscono'} tutti i suoi dati. Non si può tornare indietro.${series}`, 'Elimina', () => remove.run())}
+          />
         </Section>
       )}
     </Screen>

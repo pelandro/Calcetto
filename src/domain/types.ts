@@ -54,6 +54,8 @@ export interface Member {
   /** Sigla scelta da chi gioca, da due a quattro caratteri. */
   tag: string | null;
   foot: Foot | null;
+  /** Manca nei dati salvati da una versione vecchia dell'app. */
+  has_played?: boolean;
 }
 
 export interface Season {

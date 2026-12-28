@@ -28,19 +28,20 @@ export function Avatar({ member, size = 40, ring }: { member: Member | undefined
 }
 
 /** Facce sovrapposte, con il conto di chi non ci sta. */
-export function AvatarStack({ members, max = 7, size = 32 }: { members: (Member | undefined)[]; max?: number; size?: number }) {
+export function AvatarStack({ members, max = 7, size = 32, ground }: { members: (Member | undefined)[]; max?: number; size?: number; ground?: string }) {
   const { c } = useTheme();
   const shown = members.slice(0, members.length > max ? max - 1 : max);
   const rest = members.length - shown.length;
+  const edge = ground ?? c.surface; // il bordo prende il colore di cio' che sta sotto
   return (
     <View style={{ flexDirection: 'row' }}>
       {shown.map((m, i) => (
-        <View key={m?.id ?? i} style={{ marginLeft: i ? -size * 0.26 : 0, borderRadius: size, borderWidth: 2, borderColor: c.surface }}>
+        <View key={m?.id ?? i} style={{ marginLeft: i ? -size * 0.26 : 0, borderRadius: size, borderWidth: 2, borderColor: edge }}>
           <Avatar member={m} size={size} />
         </View>
       ))}
       {rest > 0 && (
-        <View style={[styles.box, { marginLeft: -size * 0.26, width: size + 4, height: size + 4, borderRadius: size, backgroundColor: c.raised, borderWidth: 2, borderColor: c.surface }]}>
+        <View style={[styles.box, { marginLeft: -size * 0.26, width: size + 4, height: size + 4, borderRadius: size, backgroundColor: c.raised, borderWidth: 2, borderColor: edge }]}>
           <Text v="tiny" allowFontScaling={false}>+{rest}</Text>
         </View>
       )}

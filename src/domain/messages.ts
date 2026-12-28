@@ -37,8 +37,9 @@ export function callMessage(o: { league: string; match: Match; roster: RosterEnt
   ].filter(Boolean).join('\n').trim();
 }
 
-export function resultMessage(o: { league: string; match: Match; goals: Goal[]; ratings: Rating[]; name: Name }) {
-  const { match: m, goals, ratings, name } = o;
+/** toVote: chi non ha ancora dato i voti, per ricordarglielo mentre si vota. */
+export function resultMessage(o: { league: string; match: Match; goals: Goal[]; ratings: Rating[]; toVote: string[]; name: Name }) {
+  const { match: m, goals, ratings, toVote, name } = o;
   const scorers = (s: Side) => {
     const n = new Map<string, number>();
     for (const g of goals) if (g.team === s && !g.own_goal) n.set(g.scorer_id, (n.get(g.scorer_id) ?? 0) + 1);
@@ -52,7 +53,7 @@ export function resultMessage(o: { league: string; match: Match; goals: Goal[]; 
     `${m.team_a_name} ${m.score_a}-${m.score_b} ${m.team_b_name}`,
     a && `Gol ${m.team_a_name}: ${a}`,
     b && `Gol ${m.team_b_name}: ${b}`,
-    mvps.length ? `MVP: ${joinNames(mvps.map((r) => name(r.member_id)))} con ${fmtAvg(mvps[0].rating!)}` : m.status === 'voting' && 'Pagelle aperte su Ognissanti FC: votate!',
+    mvps.length ? `MVP: ${joinNames(mvps.map((r) => name(r.member_id)))} con ${fmtAvg(mvps[0].rating!)}` : m.status === 'voting' && toVote.length > 0 && `Pagelle aperte su Ognissanti FC fino a ${fmtDay(m.voting_closes_at!).toLowerCase()} alle ${fmtTime(m.voting_closes_at!)}. ${toVote.length === 1 ? 'Manca' : 'Mancano'} i voti di ${joinNames(toVote.map(name))}.`,
   ].filter(Boolean).join('\n');
 }
 
