@@ -55,6 +55,7 @@ export default function EditMatch() {
         initial={{ starts_at: new Date(m.starts_at).toISOString(), duration: m.duration_min, venue: m.venue, address: m.address ?? '', max_players: m.max_players, notes: m.notes ?? '', fee_cents: m.fee_cents, opponent: m.team_b_name === OPPONENT ? '' : m.team_b_name }}
         venues={venues}
         submitLabel="Salva modifiche"
+        played={played}
         busy={save.busy}
         error={save.error?.message}
         onSubmit={(f) => save.run(m.version, f)}

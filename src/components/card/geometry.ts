@@ -5,4 +5,4 @@ export const CORNER = 26;
 /** Dove comincia la fascia con i dati, a sinistra e a destra: e' tagliata di sbieco. Sopra c'e' l'immagine. */
 export const CUT = { full: [282, 250], compact: [326, 294] } as const;
 /** Il gagliardetto con l'Overall, appeso in alto a sinistra. */
-export const PENNANT = { x: 20, w: 104, h: 156, tip: 22 } as const;
+export const PENNANT = { x: 16, w: 88, h: 150, tip: 18 } as const;

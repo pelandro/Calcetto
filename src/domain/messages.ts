@@ -1,4 +1,4 @@
-import { OPPONENT, perSide, placesOf, versus, type Lineup } from './lineup';
+import { formatLine, perSide, placesOf, type Lineup } from './lineup';
 import type { Goal, Match, Rating, Role, RosterEntry, Side } from './types';
 import { count, fmtAvg, fmtDay, fmtTime, joinNames } from '@/lib/format';
 import { fmtEuro } from '@/lib/money';
@@ -27,7 +27,7 @@ export function callMessage(o: { league: string; match: Match; roster: RosterEnt
   const n = perSide(m);
   const missing = n - squad.length;
   return [
-    `${o.league}: si gioca ${fmtDay(m.starts_at).toLowerCase()} alle ${fmtTime(m.starts_at)}, ${m.venue}. ${versus(n)}${m.team_b_name === OPPONENT ? '' : `, contro ${m.team_b_name}`}.`,
+    `${o.league}: si gioca ${fmtDay(m.starts_at).toLowerCase()} alle ${fmtTime(m.starts_at)}, ${m.venue}. ${formatLine(m)}.`,
     m.fee_cents ? `Quota: ${fmtEuro(m.fee_cents)} a testa.` : '',
     missing > 0
       ? `Siamo in ${squad.length}, ${missing === 1 ? 'manca 1' : `mancano ${missing}`}.`

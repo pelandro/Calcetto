@@ -88,7 +88,7 @@ async function person(name) {
 }
 const quiet = async (u, text) => must((await u.page.getByText(text).filter({ visible: true }).count()) === 0, `non dovrebbe comparire: ${text}`);
 
-async function signUp(u, role, number) {
+async function signUp(u, role) {
   await u.tap('to-sign-up');
   await u.type('name', `${u.name} Rossi`);
   await u.type('email', u.email);
@@ -96,7 +96,7 @@ async function signUp(u, role, number) {
   await u.shot('registrazione');
   await u.tap('submit');
   await u.type('nickname', u.name);
-  await u.type('number', number);
+  await u.type('birth', '04051998'); // le barre le mette il modulo
   await u.tap(`role-${role}`);
   await u.shot('onboarding');
   await u.tap('save-profile');
@@ -111,7 +111,7 @@ await step('Anna si registra e crea la sua carta', async () => {
   await anna.go('/');
   await anna.t('to-sign-up').waitFor();
   await anna.shot('benvenuto');
-  await signUp(anna, 'CEN', '10');
+  await signUp(anna, 'CEN');
   await anna.t('create').waitFor();
   await anna.shot('inizio');
 });
@@ -128,7 +128,7 @@ await step('Anna crea la lega e riceve il codice', async () => {
 await step('Beppe apre il link d\'invito senza account e finisce nella lega giusta', async () => {
   await beppe.go(`/join/${code}`);
   await beppe.see(/invito è salvato/);
-  await signUp(beppe, 'POR', '1');
+  await signUp(beppe, 'POR');
   await beppe.see(`Lega ${run}`);
   await beppe.shot('invito');
   await beppe.tap('submit');
@@ -168,7 +168,7 @@ await step('Beppe risponde offline: la risposta parte da sola al ritorno della r
   await beppe.see(/parte appena torni online/);
   must(!(await row('select 1 from match_participants where match_id = $1', [matchId])), 'non doveva essere arrivata');
   await beppe.context.setOffline(false);
-  await anna.see(/1 su 10/);
+  await anna.see(/1 confermato/);
   const r = await row('select response from match_participants where match_id = $1', [matchId]);
   must(r.response === 'going', 'risposta persa');
 });
@@ -187,22 +187,29 @@ await step('Anna risponde per sé e per gli altri, e aggiunge un ospite', async 
   await anna.go(`/match/${matchId}/roster`);
   await anna.tap('set-going-Zio');
   await anna.go(`/match/${matchId}`);
-  await anna.see(/5 su 10/);
+  await anna.see(/5 confermati, siete giusti/);
 });
 
-await step('Squadre equilibrate, pubblicate, visibili a Beppe', async () => {
+await step('Formazione: ognuno nel suo ruolo da solo, poi si cambia modulo e si scambiano due posizioni; Beppe la vede', async () => {
+  // prima ancora di toccarla, in convocazione il portiere e' in porta
+  await anna.page.getByLabel(/Modulo .*Beppe, portiere/).first().waitFor();
   await anna.tap('open-teams');
-  await anna.tap('balance');
-  await anna.shot('squadre');
+  const at = (n) => anna.t(`on-${n}`).getAttribute('aria-label');
+  must(/portiere/.test(await at('Beppe')) && /difensore/.test(await at('Carla')) && /attaccante/.test(await at('Dino')), 'ruoli sbagliati');
+  await anna.tap('chip-2-2');
+  await anna.tap('on-Dino');
+  await anna.shot('formazione');
+  await anna.tap('on-Carla');
+  must(/difensore/.test(await at('Dino')) && /attaccante/.test(await at('Carla')), 'scambio non riuscito');
   await anna.tap('save-teams');
-  await anna.see('Squadre pubblicate');
+  await anna.see('Formazione pubblicata');
   await beppe.go(`/match/${matchId}`);
-  await beppe.see('Squadre');
-  const n = (await row('select count(*)::int n from match_participants where match_id = $1 and team is not null', [matchId])).n;
-  must(n === 5, `schierati ${n}`);
+  await beppe.page.getByLabel(/Modulo 2-2.*Dino, difensore/).first().waitFor();
+  const saved = (await db.query('select p.spot, m.formation from match_participants p join matches m on m.id = p.match_id where match_id = $1 and team = $2 order by spot', [matchId, 'A'])).rows;
+  must(saved.map((r) => r.spot).join() === '0,1,2,3,4' && saved[0].formation === '2-2', JSON.stringify(saved));
 });
 
-await step('Un confermato arrivato dopo le squadre viene fatto notare prima di pubblicare', async () => {
+await step('Un confermato arrivato dopo la formazione viene fatto notare prima di pubblicare', async () => {
   await anna.go('/league/member');
   await anna.type('guest-name', 'Pino');
   await anna.tap('save-guest');
@@ -210,15 +217,14 @@ await step('Un confermato arrivato dopo le squadre viene fatto notare prima di p
   await anna.tap('set-going-Pino');
   await until(async () => (await row("select count(*)::int n from match_participants where match_id = $1 and response = 'going'", [matchId])).n === 6, 'Pino non risulta');
   await anna.go(`/match/${matchId}/result`);
-  await anna.see('Pino non è in nessuna squadra');
+  await anna.see('Pino non è in formazione');
   await anna.shot('senza-squadra');
 });
 
 await step('Risultato: gol, assist, autogol; la bozza sopravvive alla chiusura dell\'app e a una modifica della partita', async () => {
-  // squadre certe per il resto della prova: Anna, Dino e Zio contro Beppe e Carla
+  // questa volta Beppe e Carla hanno giocato con gli avversari
   await anna.page.getByText('Chi ha giocato', { exact: true }).click();
-  const side = async (n) => (await anna.t(`move-${n}`).getAttribute('aria-label')).includes('Chiari') ? 'A' : 'B';
-  for (const [n, want] of [['Anna', 'A'], ['Dino', 'A'], ['Zio', 'A'], ['Beppe', 'B'], ['Carla', 'B']]) if ((await side(n)) !== want) await anna.tap(`move-${n}`);
+  for (const n of ['Beppe', 'Carla']) { await anna.tap(`on-${n}`); await anna.tap('to-others'); }
   await anna.tap('to-goals');
   await anna.tap('goal-Dino');
   await anna.shot('assist');
@@ -234,7 +240,7 @@ await step('Risultato: gol, assist, autogol; la bozza sopravvive alla chiusura d
   await anna.t('score-A').waitFor();
   must((await anna.t('score-A').textContent()) === '3' && (await anna.t('score-B').textContent()) === '1', 'bozza persa');
   await anna.tap('save-result');
-  must(/3 - 1/.test(anna.dialogs.at(-1)) && /Pino/.test(anna.dialogs.at(-1)), `conferma senza risultato o senza Pino: ${anna.dialogs.at(-1)}`);
+  must(/Noi 3 - 1 Avversari/.test(anna.dialogs.at(-1)) && /Pino/.test(anna.dialogs.at(-1)), `conferma senza risultato o senza Pino: ${anna.dialogs.at(-1)}`);
   await anna.t('go-vote').waitFor();
   const m = await row('select score_a, score_b, status from matches where id = $1', [matchId]);
   must(m.score_a === 3 && m.score_b === 1 && m.status === 'voting', JSON.stringify(m));
@@ -407,12 +413,12 @@ await step('Classifiche, profilo, carta, confronto, registro, stagioni si aprono
   must((await row("select count(*)::int n from seasons where league_id = $1 and status = 'archived'", [leagueId])).n === 1, 'stagione non archiviata');
 });
 
-await step('Anna mette la sua foto direttamente dalla carta, e gli altri la vedono', async () => {
+await step('Anna mette una sua immagine direttamente dalla carta, e gli altri la vedono', async () => {
   const mine = await row("select m.id, m.user_id from league_members m join profiles p on p.id = m.user_id where m.league_id = $1 and m.role = 'admin' limit 1", [leagueId]);
   await anna.go(`/player/${mine.id}/card`);
   const [chooser] = await Promise.all([anna.page.waitForEvent('filechooser'), anna.tap('card-photo')]);
   await chooser.setFiles('assets/icon.png');
-  await anna.see('Foto aggiornata');
+  await anna.see('Immagine aggiornata');
   const first = (await row('select avatar_path from profiles where id = $1', [mine.user_id])).avatar_path;
   must(first?.startsWith(`${mine.user_id}/`) && first.endsWith('.webp'), `foto non salvata: ${first}`);
   const { metadata } = await row('select metadata from storage.objects where name = $1', [first]);
@@ -453,6 +459,47 @@ await step('Un ospite che si e\' gia\' iscritto si unisce al suo profilo', async
   must(!(await row('select 1 from league_members where id = $1', [guest.id])), 'ospite ancora presente');
   await anna.go('/league/log');
   await anna.see("L'ospite Pino è diventato Dino");
+});
+
+await step('Contro altri: durata scritta a mano, nessun giocatore avversario, poi la partita si corregge e si elimina', async () => {
+  await anna.go('/match/new');
+  const d = new Date(Date.now() - 3 * 3600_000);
+  const pad = (n) => String(n).padStart(2, '0');
+  await anna.type('when', `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`);
+  await anna.type('venue', 'Campo Loro');
+  await anna.type('duration', '5');
+  must(await anna.t('submit').isDisabled(), 'cinque minuti non sono una partita');
+  await anna.type('duration', '75');
+  for (let i = 0; i < 4; i++) await anna.tap('per-side'); // da 5 a 9
+  await anna.see('Si gioca 9 contro 9');
+  await anna.type('opponent', 'Bar Sport');
+  await anna.shot('nuova-partita');
+  await anna.tap('submit');
+  await anna.tap('record-result');
+  for (const n of ['Anna', 'Dino']) await anna.tap(`add-${n}`);
+  await anna.shot('chi-ha-giocato');
+  await anna.tap('to-goals');
+  await anna.tap('goal-Dino');
+  await anna.tap('assist-Anna');
+  await anna.tap('unknown-B');
+  await anna.tap('save-result');
+  await anna.t('edit-match').waitFor();
+  const read = () => row("select id, duration_min, max_players, team_b_name, score_a, score_b, status, venue from matches where league_id = $1 and team_b_name = 'Bar Sport'", [leagueId]);
+  const m = await read();
+  must(m.duration_min === 75 && m.max_players === 18 && m.score_a === 1 && m.score_b === 1, JSON.stringify(m));
+  await anna.tap('edit-match');
+  await anna.type('venue', 'Campo Giusto');
+  await anna.tap('submit');
+  await anna.see('Partita modificata');
+  must((await read()).venue === 'Campo Giusto', 'correzione persa');
+  await anna.tap('edit-match');
+  await anna.shot('elimina');
+  await anna.tap('delete-match'); // la conferma si accetta da sola
+  await anna.see('Partita eliminata');
+  must(!(await read()), 'ancora presente');
+  must(/Noi 1-1 Bar Sport/.test(anna.dialogs.at(-1)), 'la conferma non dice quale partita');
+  await anna.go('/league/log');
+  await anna.see(/Eliminata la partita .*finita 1-1/);
 });
 
 await step('Seconda lega: i dati non si mescolano', async () => {

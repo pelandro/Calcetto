@@ -79,8 +79,8 @@ export const PlayerCard = memo(function PlayerCard({ player, stats, card, width,
       )}
 
       <View style={[styles.center, { left: PENNANT.x * k, width: PENNANT.w * k, top: 0, height: (PENNANT.h + 6) * k, gap: 9 * k }]}>
-        <Text allowFontScaling={false} style={digits(76, kit.badgeInk, true)}>{value === null ? '–' : roundOverall(value)}</Text>
-        <Text allowFontScaling={false} style={text(compact ? 32 : 25, kit.badgeInk)}>{player.role}</Text>
+        <Text allowFontScaling={false} style={digits(value !== null && value >= 99.5 ? 58 : 78, kit.badgeInk, true)}>{value === null ? '–' : roundOverall(value)}</Text>
+        <Text allowFontScaling={false} style={text(compact ? 31 : 25, kit.badgeInk)}>{player.role}</Text>
         {!compact && !!player.avatarUrl && <Text allowFontScaling={false} style={[text(16, kit.badgeInk), { marginTop: -8 * k, opacity: 0.72 }]}>{tag}</Text>}
       </View>
 
@@ -89,9 +89,9 @@ export const PlayerCard = memo(function PlayerCard({ player, stats, card, width,
           <Text allowFontScaling={false} numberOfLines={1} style={text(fit(player.name, 280, compact ? 46 : 36))}>{player.name}</Text>
           {!!why && <Text allowFontScaling={false} numberOfLines={1} style={text(14.5)}>{why}</Text>}
         </View>
-        <View style={{ flexDirection: 'row' }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingRight: (compact ? 10 : 0) * k }}>
           {main.map(([name, v, icon]) => (
-            <View key={name} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 7 * k }}>
+            <View key={name} style={{ flexDirection: 'row', alignItems: 'center', gap: 7 * k }}>
               {compact ? (
                 <><Icon name={icon} size={25 * k} color={kit.ink} /><Text allowFontScaling={false} style={digits(34)}>{v}</Text></>
               ) : (

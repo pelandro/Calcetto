@@ -211,7 +211,7 @@ function Goals({ draft, set, names, score, setAsking }: { setAsking: (i: number 
     </View>
   );
   const counter = (s: Side, title: string, subtitle: string) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, paddingLeft: 18, paddingRight: 10 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, paddingVertical: 10, paddingLeft: 18, paddingRight: 10 }}>
       <View style={{ flex: 1 }}>
         <Text v="strong">{title}</Text>
         <Text v="small" tone="dim">{subtitle}</Text>
@@ -226,7 +226,7 @@ function Goals({ draft, set, names, score, setAsking }: { setAsking: (i: number 
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 14 }}>
         {(['A', 'B'] as const).map((s) => <TeamShirt key={s} testID={`score-${s}`} side={s} goals={score[s]} name={names[s]} width={138} />)}
       </View>
-      <Group>{counter('B', 'Gol subiti', others.length ? `Quelli segnati dai loro` : names.B)}</Group>
+      <Group>{counter('B', 'Gol subiti', others.length ? 'Senza contare i nostri di là' : names.B)}</Group>
       <View style={{ gap: 10 }}>
         <Text v="label">{own ? 'Chi ha fatto autogol?' : 'Chi ha segnato?'}</Text>
         {scorers(oursOf(draft.lineup))}
@@ -252,7 +252,7 @@ function Goals({ draft, set, names, score, setAsking }: { setAsking: (i: number 
         </Section>
       )}
 
-      <Group>{counter('A', 'Nostri, senza autore', 'Autogol loro, o nessuno si ricorda')}</Group>
+      <Group>{counter('A', 'Nostri, senza autore', 'Anche gli autogol loro')}</Group>
     </View>
   );
 }

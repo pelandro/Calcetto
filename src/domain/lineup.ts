@@ -7,7 +7,10 @@ export const versus = (n: number) => `${n} contro ${n}`;
 /** Nome di chi ci sta di fronte quando non se ne scrive uno. */
 export const OPPONENT = 'Avversari';
 
-/** Moduli piu' usati, per numero di giocatori senza il portiere. Il primo e' quello proposto. */
+/** "Contro Bar Sport, 7 contro 7" */
+export const formatLine = (m: Pick<Match, 'max_players' | 'team_b_name'>) => (m.team_b_name === OPPONENT ? versus(perSide(m)) : `Contro ${m.team_b_name}, ${versus(perSide(m))}`);
+
+/** Moduli piu' usati, per numero di giocatori senza il portiere. A parita' di tutto si propone il primo. */
 const FORMATIONS: string[][] = [
   [], ['1'], ['1-1', '2'], ['2-1', '1-2', '1-1-1'],
   ['1-2-1', '2-2', '2-1-1', '1-1-2', '3-1'],
@@ -106,6 +109,15 @@ export function autoLineup(ids: string[], formation: string, skills: SkillsOf, o
   return { formation, field: assign(start, places, skills), bench, others };
 }
 
+/** Il modulo che fa giocare piu' gente nel suo ruolo. Senza ancora nessuno, il piu' comune. */
+export function suggestFormation(ids: string[], n: number, skills: SkillsOf): string {
+  const cost = (f: string) => {
+    const places = placesOf(f);
+    return autoLineup(ids, f, skills).field.reduce((sum, id, i) => sum + (id ? misfit(skills(id), places[i].role) : 0), 0);
+  };
+  return formationsFor(n).map((f) => ({ f, cost: cost(f) })).reduce((a, b) => (b.cost < a.cost ? b : a)).f;
+}
+
 export const placed = (l: Lineup) => [...l.field.filter((x): x is string => !!x), ...l.bench, ...l.others];
 export const oursOf = (l: Lineup) => [...l.field.filter((x): x is string => !!x), ...l.bench];
 
@@ -131,10 +143,11 @@ export function savedLineup(match: Pick<Match, 'max_players' | 'formation'>, ros
   const others = roster.filter((r) => r.team === 'B').map((r) => r.member_id);
   const roles = Object.fromEntries(roster.flatMap((r) => (r.team && r.played_role ? [[r.member_id, r.played_role]] : [])));
   const n = perSide(match);
-  const formation = fits(match.formation, n) ? match.formation : formationsFor(n)[0];
+  const mine: SkillsOf = (id) => ({ ...skills(id), role: roles[id] ?? skills(id).role });
+  const formation = fits(match.formation, n) ? match.formation : suggestFormation(ours.map((r) => r.member_id), n, mine);
   const size = placesOf(formation).length;
   if (!ours.some((r) => r.spot != null && r.spot < size)) {
-    return { ...autoLineup(ours.map((r) => r.member_id), formation, (id) => ({ ...skills(id), role: roles[id] ?? skills(id).role }), others), roles };
+    return { ...autoLineup(ours.map((r) => r.member_id), formation, mine, others), roles };
   }
   const at = new Map(ours.map((r) => [r.spot, r.member_id]));
   const field = Array.from({ length: size }, (_, i) => at.get(i) ?? null);
@@ -148,7 +161,7 @@ export function savedLineup(match: Pick<Match, 'max_players' | 'formation'>, ros
 export function currentLineup(match: Pick<Match, 'max_players' | 'formation'>, squad: Parameters<typeof savedLineup>[1], skills: SkillsOf): { lineup: Lineup; published: boolean } {
   const ids = squad.map((r) => r.member_id);
   const published = squad.some((r) => r.team);
-  return { published, lineup: published ? reconcile(savedLineup(match, squad, skills), ids, skills) : autoLineup(ids, formationsFor(perSide(match))[0], skills) };
+  return { published, lineup: published ? reconcile(savedLineup(match, squad, skills), ids, skills) : autoLineup(ids, suggestFormation(ids, perSide(match), skills), skills) };
 }
 
 export type Target = number | 'bench' | 'others' | 'out';

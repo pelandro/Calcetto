@@ -23,8 +23,10 @@ const feeText = (cents: number | null) => (cents ? fmtEuro(cents).replace(' €'
  * Modulo di una partita, uguale per crearla e per modificarla. Se i dati di partenza cambiano mentre lo si compila
  * (qualcun altro l'ha modificata) si aggiornano solo i campi non ancora toccati.
  */
-export function MatchFormView({ initial, venues, submitLabel, busy, error, onSubmit, extra }: {
+export function MatchFormView({ initial, venues, submitLabel, busy, error, onSubmit, extra, played }: {
   initial: MatchForm; venues: { venue: string; address: string }[]; submitLabel: string | ((past: boolean) => string); busy: boolean; error?: string; onSubmit: (f: MatchForm) => void; extra?: ReactNode;
+  /** Il risultato c'e' gia': si corregge il passato, non si programma. */
+  played?: boolean;
 }) {
   const { c } = useTheme();
   const toast = useToast();
@@ -61,9 +63,9 @@ export function MatchFormView({ initial, venues, submitLabel, busy, error, onSub
             value={new Date(f.starts_at)}
             onChange={(d) => set({ starts_at: d.toISOString() })}
             minimum={new Date(Math.min(now - 30 * DAY, new Date(before.starts_at).getTime()))}
-            maximum={new Date(now + 365 * DAY)}
+            maximum={new Date(played ? now : now + 365 * DAY)}
           />
-          {past && <Text v="small" tone="warm" testID="past-date">È una data già passata: va bene solo se avete già giocato e vuoi registrare il risultato.</Text>}
+          {past && !played && <Text v="small" tone="warm" testID="past-date">È una data già passata: va bene solo se avete già giocato e vuoi registrare il risultato.</Text>}
         </Labeled>
         <Labeled label="Quanto dura">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -96,7 +98,7 @@ export function MatchFormView({ initial, venues, submitLabel, busy, error, onSub
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingLeft: 18, paddingRight: 10, borderRadius: radius.surface, backgroundColor: c.surface }}>
           <View style={{ flex: 1 }}>
             <Text v="strong">Si gioca {versus(side)}</Text>
-            <Text v="small" tone="dim">Se siete di più, gli altri sono cambi</Text>
+            <Text v="small" tone="dim">Chi avanza fa i cambi</Text>
           </View>
           <Stepper testID="per-side" label="Giocatori per squadra" value={side} min={2} max={15} onChange={(n) => set({ max_players: n * 2 })} />
         </View>

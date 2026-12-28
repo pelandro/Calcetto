@@ -6,7 +6,7 @@ import { rebase, sameFields } from '@/domain/form';
 import { callMessage, debtsMessage, resultMessage } from '@/domain/messages';
 import { canEditMember, canSeeVotes, permissionsOf, visibilityOf } from '@/domain/permissions';
 import { rank, RANKING_GROUPS, rankingLabel, RANKINGS } from '@/domain/rankings';
-import { autoLineup, currentLineup, enter, formationsFor, move, perSide, placed, placesOf, playedRoles, reconcile, reshape, savedLineup, sidesOf, spotsOf, type Lineup } from '@/domain/lineup';
+import { autoLineup, currentLineup, enter, formationsFor, move, perSide, placed, placesOf, playedRoles, reconcile, reshape, savedLineup, sidesOf, spotsOf, suggestFormation, type Lineup } from '@/domain/lineup';
 import { ageOn, birthText, parseBirth, tagOf, typeBirth } from '@/domain/person';
 import { addGoal, leftOut, removeGoal, resultProblem, resultStamp, scoreOf, setAssist, takenOff, withLineup, type ResultDraft } from '@/domain/result';
 import { balancedSplit, randomSplit, strength, type Candidate } from '@/domain/teams';
@@ -234,7 +234,7 @@ describe('messaggi per il gruppo', () => {
   const base = { league: 'Giovedì', match: m, name, link: 'LINK', lineup: null };
   it('convocazione: dice quanti mancano e dove rispondere', () => {
     const t = callMessage({ ...base, roster: [row('Ale', null), row('Bea', null), row('Ciro', null)] });
-    expect(t).toContain('4 contro 4, contro Bar Sport.');
+    expect(t).toContain('Contro Bar Sport, 4 contro 4.');
     expect(t).toContain('Siamo in 3, manca 1.');
     expect(t).toContain('Quota: 6 € a testa.');
     expect(t).toMatch(/LINK$/);
@@ -299,6 +299,12 @@ describe('formazione', () => {
     expect(autoLineup(['a1', 'c1'], '1-2-1', skills).field[0]).toBeNull();
   });
 
+  it('propone il modulo che fa giocare piu\' gente nel suo ruolo', () => {
+    expect(suggestFormation(['por', 'd1', 'd2', 'd3', 'jol', 'a1', 'c3'], 7, skills)).toBe('3-2-1');
+    expect(suggestFormation(['por', 'c1', 'a1', 'a2', 'd1'], 5, skills)).toBe('1-1-2');
+    expect(suggestFormation([], 9, skills)).toBe('3-3-2');
+  });
+
   it('scambi, panchina, avversari: nessuno si perde e nessuno si raddoppia', () => {
     const l = autoLineup(Object.keys(people), '3-3-2', skills);
     const [x, y] = [l.field[1]!, l.field[7]!];
@@ -339,7 +345,7 @@ describe('formazione', () => {
     const old = savedLineup({ max_players: 6, formation: null }, [row('a1', null, 'A', 'POR'), row('por', null, 'A', 'ATT')], skills);
     expect(old.field[0]).toBe('a1');
     // un modulo di quando si giocava in un altro numero non vale piu'
-    expect(savedLineup({ max_players: 10, formation: '2' }, [row('a1', 0)], skills).formation).toBe(formationsFor(5)[0]);
+    expect(formationsFor(5)).toContain(savedLineup({ max_players: 10, formation: '2' }, [row('a1', 0)], skills).formation);
     expect(currentLineup(m, [{ ...row('a1', null), team: null }], skills)).toMatchObject({ published: false, lineup: { others: [] } });
   });
 });

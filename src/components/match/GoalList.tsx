@@ -6,11 +6,12 @@ import { Icon, type IconName } from '@/ui/icons';
 import { Text } from '@/ui/Text';
 
 /**
- * Marcatori e assist per squadra. Niente cronologia: i gol si inseriscono a partita finita
+ * Marcatori e assist: i nostri in elenco, oppure le due squadre a fronte se dei nostri hanno segnato anche di la'. Niente cronologia: i gol si inseriscono a partita finita
  * e l'ordine in cui sono caduti non lo sa nessuno.
  */
 export function GoalList({ goals, match }: { goals: Goal[]; match: Match }) {
-  const missing = (match.score_a ?? 0) + (match.score_b ?? 0) - goals.length;
+  // degli avversari non si chiede chi ha segnato: conta solo se manca l'autore di un gol nostro
+  const missing = (match.score_a ?? 0) - goals.filter((g) => g.team === 'A').length;
   const side = (s: Side) => {
     const own = goals.filter((g) => g.team === s);
     return {
@@ -21,12 +22,13 @@ export function GoalList({ goals, match }: { goals: Goal[]; match: Match }) {
   };
   const a = side('A');
   const b = side('B');
+  const alone = !goals.some((g) => g.team === 'B');
   return (
-    <View style={{ gap: 18 }}>
-      <Pair icon="ball" label="gol" a={a.scorers} b={b.scorers} />
-      <Pair icon="boot" label="assist" a={a.assists} b={b.assists} />
-      <Pair icon="ball" label="autogol" a={a.ownGoals} b={b.ownGoals} />
-      {missing > 0 && <Text v="small" tone="dim" center>{missing === 1 ? 'Un gol senza autore' : `${missing} gol senza autore`}</Text>}
+    <View style={{ gap: alone ? 12 : 18 }}>
+      <Pair icon="ball" label="gol" alone={alone} a={a.scorers} b={b.scorers} />
+      <Pair icon="boot" label="assist" alone={alone} a={a.assists} b={b.assists} />
+      <Pair icon="ball" label="autogol" alone={alone} a={a.ownGoals} b={b.ownGoals} />
+      {missing > 0 && <Text v="small" tone="dim" center={!alone}>{missing === 1 ? 'Un nostro gol senza autore' : `${missing} gol nostri senza autore`}</Text>}
     </View>
   );
 }
@@ -39,7 +41,7 @@ function tally(ids: string[]): Tally {
 }
 
 /** Una voce con le due squadre ai lati e l'icona sulla linea di meta' campo. */
-function Pair({ icon, label, a, b }: { icon: IconName; label: 'gol' | 'assist' | 'autogol'; a: Tally; b: Tally }) {
+function Pair({ icon, label, a, b, alone }: { icon: IconName; label: 'gol' | 'assist' | 'autogol'; a: Tally; b: Tally; alone: boolean }) {
   const { c } = useTheme();
   const { name } = useLeagueData();
   if (!a.length && !b.length) return null;
@@ -53,10 +55,12 @@ function Pair({ icon, label, a, b }: { icon: IconName; label: 'gol' | 'assist' |
       ))}
     </View>
   );
+  const mark = <View style={{ width: alone ? 22 : 34, alignItems: 'center', paddingTop: 1 }}><Icon name={icon} size={20} color={label === 'autogol' ? c.warm : main ? c.accentInk : c.dim} /></View>;
+  if (alone) return <View style={{ flexDirection: 'row', gap: 12 }}>{mark}{column(a, false)}</View>;
   return (
     <View style={{ flexDirection: 'row', gap: 10 }}>
       {column(a, false)}
-      <View style={{ width: 34, alignItems: 'center', paddingTop: 1 }}><Icon name={icon} size={20} color={label === 'autogol' ? c.warm : main ? c.accentInk : c.dim} /></View>
+      {mark}
       {column(b, true)}
     </View>
   );

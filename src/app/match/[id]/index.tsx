@@ -13,7 +13,7 @@ import { attendance, hasStarted, isOver, payersOf, useMatch } from '@/data/hooks
 import type { MatchDetail } from '@/data/queries';
 import { canSeeVotes, VOTE_PROMISE, visibilityOf } from '@/domain/permissions';
 import { callMessage, resultMessage } from '@/domain/messages';
-import { currentLineup, OPPONENT, perSide, savedLineup, versus } from '@/domain/lineup';
+import { currentLineup, formatLine, perSide, savedLineup } from '@/domain/lineup';
 import type { Match } from '@/domain/types';
 import { addToCalendar, canAddToCalendar } from '@/lib/calendar';
 import { count, fmtDay, fmtFull, fmtTime, joinNames, splitDay, timeLeft } from '@/lib/format';
@@ -85,7 +85,7 @@ function Scheduled({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
         place={
           <>
             <Text tone="dim">{splitDay(m.starts_at, new Date(now))[1]}, {m.duration_min} minuti{m.series_id ? ', si ripete' : ''}</Text>
-            <Text tone="dim">{versus(perSide(m))}{m.team_b_name === OPPONENT ? '' : ` contro ${m.team_b_name}`}</Text>
+            <Text tone="dim">{formatLine(m)}</Text>
             <Pressable accessibilityRole="link" accessibilityLabel={`${m.venue}. Apri nelle mappe`} onPress={() => void openMaps(m)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, marginTop: 4 }, pressed && { opacity: 0.6 }]}>
               <Icon name="pin" size={20} color={c.accentInk} />
               <View style={{ flex: 1 }}>
@@ -239,7 +239,7 @@ function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
         </Section>
       )}
 
-      {(m.score_a ?? 0) + (m.score_b ?? 0) > 0 && (
+      {((m.score_a ?? 0) > 0 || d.goals.length > 0) && (
         <Section card title="Gol">
           <GoalList goals={d.goals} match={m} />
         </Section>
