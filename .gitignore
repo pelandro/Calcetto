@@ -44,3 +44,8 @@ yarn-error.*
 *.sql.bak
 copia.sql
 *service-account*.json
+
+# prodotti dalle compilazioni iOS
+/build
+fastlane/report.xml
+fastlane/README.md

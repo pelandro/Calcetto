@@ -22,6 +22,8 @@ const config: ExpoConfig = {
     supportsTablet: true,
     usesAppleSignIn: true,
     associatedDomains: inviteHost ? [`applinks:${inviteHost}`] : undefined,
+    // Ogni versione su TestFlight vuole un numero nuovo: su GitHub e' quello dell'esecuzione.
+    buildNumber: process.env.IOS_BUILD_NUMBER ?? '1',
     config: { usesNonExemptEncryption: false },
     infoPlist: { CFBundleDevelopmentRegion: 'it', CFBundleAllowMixedLocalizations: true },
   },

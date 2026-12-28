@@ -4,6 +4,30 @@ Servono account tuoi: Supabase, Expo, un servizio per spedire email, Google Play
 
 Prima di pubblicare verifica anche che il nome «Terzo Tempo» sia libero, negli store e come marchio.
 
+## Da GitHub, senza installare niente
+
+È la strada scelta per questo progetto: tutto dal browser, gratis finché il repository è pubblico. I segreti si inseriscono in GitHub, **Settings, Secrets and variables, Actions, New repository secret**. Non vanno mai nel codice.
+
+**Database.** Crea il progetto Supabase in una regione europea, poi aggiungi:
+
+| Segreto | Dove si trova |
+| --- | --- |
+| `SUPABASE_PROJECT_ID` | Project Settings, General, Project ID |
+| `SUPABASE_DB_PASSWORD` | La password scelta alla creazione |
+| `SUPABASE_ACCESS_TOKEN` | [Access tokens](https://supabase.com/dashboard/account/tokens), limitato a questo progetto: Project settings e Auth config in lettura e scrittura, API keys e API key secrets in sola lettura |
+| `SMTP_USER` | L'indirizzo Gmail che spedisce i codici |
+| `SMTP_PASS` | Una [password per app](https://myaccount.google.com/apppasswords) di quella casella; richiede la verifica in due passaggi |
+
+Avvia **Actions, Configura Supabase, Run workflow**. Si può ripetere quando si vuole: applica solo le novità.
+
+**iPhone.** In App Store Connect, Utenti e accessi, Integrazioni, crea una chiave API con ruolo **Admin** e aggiungi `ASC_KEY_ID`, `ASC_ISSUER_ID` e `ASC_KEY_P8` (tutto il contenuto del file `.p8`). Poi avvia **TestFlight**. La prima volta registra l'identificativo e si ferma chiedendo di creare l'app in App Store Connect: creala e rilancia.
+
+**Notifiche.** Crea un progetto gratuito su expo.dev e metti il suo identificativo in **Variables** con nome `EAS_PROJECT_ID`.
+
+Il flusso **Prova iOS** compila l'app e la apre in un simulatore, senza chiavi.
+
+Quello che segue è la strada alternativa, dal proprio computer.
+
 ## 1. Database
 
 Crea un progetto su Supabase in una regione europea, poi:

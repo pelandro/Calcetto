@@ -1,0 +1,45 @@
+name: TestFlight
+# Compila l'app per iPhone, la firma e la carica su TestFlight. Si avvia a mano.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: testflight
+
+jobs:
+  pubblica:
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      APP_ID: ${{ vars.APP_ID || 'it.terzotempo.app' }}
+      EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+      EXPO_PUBLIC_INVITE_HOST: ${{ vars.EXPO_PUBLIC_INVITE_HOST }}
+      IOS_BUILD_NUMBER: ${{ github.run_number }}
+      EXPO_NO_TELEMETRY: '1'
+      FASTLANE_OPT_OUT_USAGE: '1'
+      FASTLANE_SKIP_UPDATE_CHECK: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Collega il database online
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: node scripts/supabase-public-key.mjs
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo prebuild --platform ios --no-install
+      - name: Librerie native
+        working-directory: ios
+        run: pod install
+      - name: Firma e carica
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: fastlane ios testflight_upload
