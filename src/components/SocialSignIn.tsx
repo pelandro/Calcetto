@@ -12,7 +12,7 @@ import { Button } from '@/ui/Button';
 import { useToast } from '@/ui/feedback';
 import { Text } from '@/ui/Text';
 
-const REDIRECT = 'terzotempo://auth';
+const REDIRECT = 'ognissanti://auth';
 
 /** Mostra solo gli accessi davvero attivi nel progetto Supabase. */
 export function SocialSignIn() {

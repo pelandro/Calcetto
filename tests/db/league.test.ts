@@ -25,7 +25,7 @@ describe('account e leghe', () => {
       if (!found.messages?.length) continue;
       const mail = await (await fetch(`http://127.0.0.1:54324/api/v1/message/${found.messages[0].ID}`)).json();
       code = /\b(\d{6})\b/.exec(mail.Text)?.[1];
-      expect(mail.Subject).toBe('Il tuo codice Terzo Tempo');
+      expect(mail.Subject).toBe('Il tuo codice Ognissanti FC');
     }
     await ok(api.auth.verifyOtp({ email: p.email, token: code!, type: 'recovery' }) as any);
     await ok(api.auth.updateUser({ password: 'nuova-password-9' }) as any);

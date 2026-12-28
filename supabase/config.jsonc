@@ -186,11 +186,11 @@
     "enabled": true,
     // The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
     // in emails.
-    "site_url": "terzotempo://",
+    "site_url": "ognissanti://",
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["terzotempo://**"],
+    "additional_redirect_urls": ["ognissanti://**"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -285,7 +285,7 @@
       // Codice a 6 cifre al posto del link: funziona da qualunque app di posta.
       "template": {
         "recovery": {
-          "subject": "Il tuo codice Terzo Tempo",
+          "subject": "Il tuo codice Ognissanti FC",
           "content_path": "./supabase/templates/recovery.html"
         },
         "confirmation": {

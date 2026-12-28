@@ -15,8 +15,8 @@ const configure = async () => {
   const ref = env('SUPABASE_PROJECT_ID');
   const smtpUser = env('SMTP_USER');
   const auth = {
-    site_url: 'terzotempo://',
-    uri_allow_list: 'terzotempo://**',
+    site_url: 'ognissanti://',
+    uri_allow_list: 'ognissanti://**',
     external_email_enabled: true,
     mailer_autoconfirm: false,
     password_min_length: 8,
@@ -28,13 +28,13 @@ const configure = async () => {
     // Google mostra la password per app a gruppi di quattro lettere: gli spazi non ne fanno parte.
     smtp_pass: env('SMTP_PASS').replace(/\s+/g, ''),
     smtp_admin_email: process.env.SMTP_FROM?.trim() || smtpUser,
-    smtp_sender_name: 'Terzo Tempo',
+    smtp_sender_name: 'Ognissanti FC',
     rate_limit_email_sent: 30,
   };
   const templates = {
     mailer_subjects_confirmation: 'Conferma la tua email',
     mailer_templates_confirmation_content: template('confirmation'),
-    mailer_subjects_recovery: 'Il tuo codice Terzo Tempo',
+    mailer_subjects_recovery: 'Il tuo codice Ognissanti FC',
     mailer_templates_recovery_content: template('recovery'),
   };
 

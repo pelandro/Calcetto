@@ -48,12 +48,22 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci --no-audit --no-fund
-      - run: npx expo prebuild --platform ios --no-install
+      # Se dell'app non e' cambiato niente si riusa quella gia' compilata.
+      - uses: actions/cache@v5
+        id: app
+        with:
+          path: app-compilata
+          key: ios-${{ matrix.portachiavi }}-${{ hashFiles('src/**', 'assets/**', 'app.config.ts', 'package-lock.json') }}
+      - if: steps.app.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+      - if: steps.app.outputs.cache-hit != 'true'
+        run: npx expo prebuild --platform ios --no-install
       - name: Librerie native
+        if: steps.app.outputs.cache-hit != 'true'
         working-directory: ios
         run: pod install
       - name: Compila
+        if: steps.app.outputs.cache-hit != 'true'
         run: |
           set -o pipefail
           scheme=$(basename ios/*.xcworkspace .xcworkspace)
@@ -62,12 +72,14 @@ jobs:
             ARCHS=arm64 ONLY_ACTIVE_ARCH=NO ${{ matrix.firma }} > xcodebuild.log 2>&1 || {
               grep -E "error:|fatal error|BUILD FAILED" xcodebuild.log | sort -u | head -8 | while read -r l; do echo "::error::$l"; done
               tail -60 xcodebuild.log; exit 1; }
+          mkdir -p app-compilata
+          ditto build/Build/Products/Release-iphonesimulator/*.app app-compilata/App.app
       - name: Strumento per usare l'app
         run: curl -fsSL https://get.maestro.mobile.dev | bash
       - name: Usa l'app nel simulatore
         env:
           TEMA: ${{ matrix.tema }}
-        run: scripts/ios-simulatore.sh build/Build/Products/Release-iphonesimulator/*.app
+        run: scripts/ios-simulatore.sh app-compilata/App.app
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -76,5 +88,6 @@ jobs:
             schermate
             xcodebuild.log
             app.log
+            maestro
           if-no-files-found: ignore
           retention-days: 7

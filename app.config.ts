@@ -9,9 +9,9 @@ const inviteHost = process.env.EXPO_PUBLIC_INVITE_HOST;
 const googleServices = './google-services.json';
 
 const config: ExpoConfig = {
-  name: 'Terzo Tempo',
-  slug: 'terzo-tempo',
-  scheme: 'terzotempo',
+  name: 'Ognissanti FC',
+  slug: 'ognissanti',
+  scheme: 'ognissanti',
   version: '1.0.0',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
@@ -55,8 +55,8 @@ const config: ExpoConfig = {
     'expo-apple-authentication',
     '@react-native-community/datetimepicker',
     ['expo-image-picker', {
-      photosPermission: 'Terzo Tempo usa la foto che scegli per la tua carta giocatore.',
-      cameraPermission: 'Terzo Tempo usa la fotocamera per scattare la foto della tua carta giocatore.',
+      photosPermission: 'Ognissanti FC usa la foto che scegli per la tua carta giocatore.',
+      cameraPermission: 'Ognissanti FC usa la fotocamera per scattare la foto della tua carta giocatore.',
       microphonePermission: false,
     }],
     ['expo-notifications', { icon: './assets/notification.png', color: '#2350EB', defaultChannel: 'default' }],

@@ -59,7 +59,7 @@ export default function Account() {
           <Button testID="open-delete" kind="plain" title="Elimina l'account" onPress={() => setDeleting(true)} />
         )}
       </Section>
-      <Text v="small" tone="faint" center>Terzo Tempo {Constants.expoConfig?.version}</Text>
+      <Text v="small" tone="faint" center>Ognissanti FC {Constants.expoConfig?.version}</Text>
     </Screen>
   );
 }

@@ -1,4 +1,4 @@
-# Terzo Tempo
+# Ognissanti FC
 
 App nativa iOS e Android per il calcetto fra amici: convocazioni, squadre, risultato, pagelle anonime, carte giocatore, Overall, classifiche e stagioni. Ogni gruppo è una lega privata in cui si entra con un codice.
 

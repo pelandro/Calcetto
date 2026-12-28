@@ -66,7 +66,7 @@ function Navigation() {
   if (!loaded) {
     if (!s.loadError) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
     return (
-      <Screen title="Terzo Tempo">
+      <Screen title="Ognissanti FC">
         <LoadError onRetry={() => void queryClient.invalidateQueries()} />
         <Button kind="plain" title="Esci dall'account" onPress={() => void s.signOut()} />
       </Screen>

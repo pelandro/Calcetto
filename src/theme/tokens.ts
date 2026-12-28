@@ -1,5 +1,5 @@
 /**
- * Terzo Tempo, design system.
+ * Ognissanti FC, design system.
  * Superfici chiare e ariose, angoli ampi, numeri grandi e leggeri. Il blu del sintetico guida azioni e dati,
  * il lime dei fratini segna gli stati. Il carattere da maglia vive solo sulle carte.
  */

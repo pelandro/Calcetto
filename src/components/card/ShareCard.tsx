@@ -25,7 +25,7 @@ export function useShareImage(content: ReactNode, caption: string) {
       if (Platform.OS === 'web') {
         const a = document.createElement('a');
         a.href = uri;
-        a.download = 'terzo-tempo.png';
+        a.download = 'ognissanti.png';
         a.click();
       } else await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Condividi la carta' });
     } catch {
@@ -41,7 +41,7 @@ export function useShareImage(content: ReactNode, caption: string) {
         <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(5, 18, 66, 0.35)' }]} />
         {content}
         <View style={styles.foot}>
-          <Text allowFontScaling={false} style={{ fontFamily: font.semibold, fontSize: 16, color: onPitch.text }}>Terzo Tempo</Text>
+          <Text allowFontScaling={false} style={{ fontFamily: font.semibold, fontSize: 16, color: onPitch.text }}>Ognissanti FC</Text>
           <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 12, color: onPitch.dim, flexShrink: 1 }}>{caption}</Text>
         </View>
       </View>

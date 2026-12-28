@@ -73,7 +73,7 @@ function Scheduled({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
     const text = [
       `${league.name}: si gioca ${fmtDay(m.starts_at).toLowerCase()} alle ${fmtTime(m.starts_at)}, ${m.venue}.`,
       missing > 0 ? `Siamo in ${who.squad.length} su ${m.max_players}, ${missing === 1 ? 'manca 1' : `mancano ${missing}`}.` : `Siamo al completo: ${who.squad.map((r) => name(r.member_id)).join(', ')}.`,
-      `Rispondi su Terzo Tempo: ${inviteLink(league.invite_code)}`,
+      `Rispondi su Ognissanti FC: ${inviteLink(league.invite_code)}`,
     ].join('\n');
     if (Platform.OS === 'web') void navigator.clipboard?.writeText(text);
     else void Share.share({ message: text });

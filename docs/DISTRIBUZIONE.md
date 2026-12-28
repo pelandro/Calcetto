@@ -2,7 +2,7 @@
 
 Servono account tuoi: Supabase, Expo, un servizio per spedire email, Google Play Console e Apple Developer Program. Gli ultimi due sono a pagamento. Prezzi e limiti cambiano, quindi controllali prima: [Supabase](https://supabase.com/pricing), [Expo](https://expo.dev/pricing), [Apple](https://developer.apple.com/programs/), [Google Play](https://play.google.com/console/signup).
 
-Prima di pubblicare verifica anche che il nome «Terzo Tempo» sia libero, negli store e come marchio.
+Il nome su App Store Connect è «Ognissanti FC». Prima di una pubblicazione aperta verifica che sia libero anche come marchio e su Google Play. L'identificativo tecnico resta `it.terzotempo.app`: è già registrato sull'account Apple e chi usa l'app non lo vede.
 
 ## Da GitHub, senza installare niente
 
@@ -42,7 +42,7 @@ npx supabase db push
 
 Nel pannello, sezione Authentication:
 
-1. **URL Configuration**: Site URL `terzotempo://`, Redirect URL `terzotempo://**`.
+1. **URL Configuration**: Site URL `ognissanti://`, Redirect URL `ognissanti://**`.
 2. **Email**: codice di 6 cifre, password di almeno 8 caratteri. Copia i testi di `supabase/templates` nei modelli «Confirm signup» e «Reset password».
 3. **SMTP**: inserisci i dati del tuo servizio email. Senza, Supabase spedisce pochissimi messaggi e i tuoi amici non riceverebbero il codice.
 
@@ -104,7 +104,7 @@ Se offri Google su iPhone, le regole dell'App Store chiedono un'alternativa come
 
 ## 6. Link di invito cliccabili (facoltativo)
 
-WhatsApp non rende cliccabili gli indirizzi `terzotempo://`, quindi il messaggio contiene sempre anche il codice. Per avere un link vero:
+WhatsApp non rende cliccabili gli indirizzi `ognissanti://`, quindi il messaggio contiene sempre anche il codice. Per avere un link vero:
 
 1. In `invite-site/.well-known` inserisci il Team ID Apple e l'impronta SHA-256 del certificato Android.
 2. Pubblica `invite-site` su un hosting statico. I file `_redirects` e `_headers` valgono per Cloudflare Pages e Netlify.

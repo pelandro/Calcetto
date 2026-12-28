@@ -1,7 +1,7 @@
 # Firma l'app e la carica su TestFlight con una chiave App Store Connect. La lancia il flusso "TestFlight" su GitHub.
 
 APP_ID = ENV.fetch("APP_ID", "it.terzotempo.app")
-PROFILE = "Terzo Tempo GitHub"
+PROFILE = "Ognissanti FC GitHub"
 API = Spaceship::ConnectAPI
 # Qui resta segnato il certificato di questa esecuzione finche' il caricamento non e' riuscito.
 PENDING = File.expand_path("../build/certificato-in-corso.txt", __dir__)
@@ -29,7 +29,7 @@ platform :ios do
     key = connect
 
     bundle = API::BundleId.find(APP_ID) ||
-             API::BundleId.create(name: "Terzo Tempo", platform: API::Platform::IOS, identifier: APP_ID)
+             API::BundleId.create(name: "Ognissanti FC", platform: API::Platform::IOS, identifier: APP_ID)
     active = bundle.get_capabilities.map(&:capability_type)
     types = API::BundleIdCapability::Type
     bundle.create_capability(types::PUSH_NOTIFICATIONS) unless active.include?(types::PUSH_NOTIFICATIONS)

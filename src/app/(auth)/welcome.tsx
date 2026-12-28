@@ -35,7 +35,7 @@ export default function Welcome() {
         </View>
       </View>
       <View style={[styles.panel, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <Text tone="dim">Vi trovate, giocate, vi date i voti. Terzo Tempo tiene il conto e fa crescere la tua carta.</Text>
+        <Text tone="dim">Vi trovate, giocate, vi date i voti. Ognissanti FC tiene il conto e fa crescere la tua carta.</Text>
         {invited && <Text v="smallStrong" tone="accentInk">Il tuo invito è salvato: entri nella lega appena hai un account.</Text>}
         <View style={{ gap: 4, marginTop: 8 }}>
           <Button testID="to-sign-up" title="Crea il tuo account" onPress={() => router.push('/sign-up')} />
