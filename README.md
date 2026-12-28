@@ -31,6 +31,10 @@ In `.env.local` vanno l'indirizzo e la chiave *publishable* mostrati da `npx sup
 | `npm run db:reset` | Ricrea il database locale da zero |
 | `npm run db:types` | Rigenera i tipi TypeScript dopo una migrazione |
 
+## Come si aggiorna
+
+Ogni modifica passa da una pull request verso `main`. GitHub esegue da solo le prove (codice, database, giro completo e, se cambia la parte nativa, iPhone simulato) e la richiesta si unisce solo quando sono tutte verdi. La pubblicazione su TestFlight e l'aggiornamento del database online si avviano a mano dalla scheda Actions.
+
 ## Dove sta cosa
 
 - `src/app` schermate, `src/components` pezzi di dominio, `src/ui` componenti di base, `src/theme` colori e caratteri
