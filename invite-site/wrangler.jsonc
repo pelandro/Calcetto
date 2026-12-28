@@ -1,0 +1,10 @@
+// Pubblicazione su Cloudflare (Workers con soli file statici). Il nome deve essere uguale a quello del progetto su Cloudflare.
+{
+  "name": "ognissanti",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./",
+    // /join/CODICE non e' un file: si risponde con index.html, che legge il codice dall'indirizzo
+    "not_found_handling": "single-page-application"
+  }
+}
