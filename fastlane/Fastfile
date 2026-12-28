@@ -25,6 +25,14 @@ def connect
   key
 end
 
+# Il profilo della volta prima elenca anche certificati gia' tolti: per quelli non c'e' altro da fare.
+def revoke(certificate)
+  certificate.delete!
+rescue Spaceship::UnexpectedResponse => e
+  raise unless e.message.match?(/cannot be revoked because it is not in an .*issued/)
+  UI.message("Il certificato #{certificate.id} era gia' stato eliminato")
+end
+
 platform :ios do
   desc "Compila e carica su TestFlight"
   lane :testflight_upload do
@@ -47,7 +55,7 @@ platform :ios do
 
     # Ogni Mac di GitHub e' nuovo: si toglie solo il certificato della volta precedente, riconosciuto dal nostro profilo.
     API::Profile.all(filter: { name: PROFILE }, includes: "certificates").each do |old|
-      (old.certificates || []).each(&:delete!)
+      (old.certificates || []).each { |c| revoke(c) }
       old.delete!
     end
 
@@ -103,7 +111,7 @@ platform :ios do
     else
       connect
       ids.each do |id|
-        API::Certificate.get(certificate_id: id).delete!
+        revoke(API::Certificate.get(certificate_id: id))
         UI.success("Eliminato il certificato #{id}")
       end
       FileUtils.rm_rf(CERTS)
