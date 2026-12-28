@@ -60,13 +60,15 @@ if [ $status != 0 ] && strumento_spento; then
   usa || status=$?
 fi
 [ $status = 0 ] || xcrun simctl io "$device" screenshot schermate/errore.png || true
-xcrun simctl spawn "$device" log show --last 10m --style compact --predicate "process == \"$name\"" > app.log 2>/dev/null || true
-grep -iE "portachiavi|sessione non" app.log | head -2 | cut -c1-250 | while read -r l; do echo "::notice::$l"; done || true
+xcrun simctl spawn "$device" log show --last 30m --style compact --predicate "process == \"$name\"" > app.log 2>/dev/null || true
 if [ $status != 0 ]; then
   echo "::error::Le schermate attese non sono comparse nel simulatore iPhone"
   exit 1
 fi
+# -34018 e' il rifiuto di iOS: se non c'e', la seconda versione non ha provato cio' per cui esiste
+grep -q -- "-34018" app.log || echo "::warning::Nel registro non risulta che iOS abbia negato il portachiavi alla seconda versione"
 # nome e icona come si vedono sulla schermata Home del telefono
 xcrun simctl terminate "$device" "$(plist negato 'Print CFBundleIdentifier')" || true
+sleep 5
 xcrun simctl io "$device" screenshot schermate/7-icona.png || true
 echo "::notice::Benvenuto, iscrizione, accesso e recupero password funzionano nel simulatore iPhone, e l'app si apre anche senza portachiavi"
