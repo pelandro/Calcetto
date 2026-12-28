@@ -79,6 +79,9 @@ jobs:
     timeout-minutes: 25
     env:
       GIRO: ${{ needs.scelta.outputs.giro }}
+      # Il browser c'e' gia' su questi computer: basta lo strumento che lo guida.
+      PLAYWRIGHT: playwright-core
+      BROWSER_CHANNEL: chrome
     steps:
       # Le porte di Supabase cadono fra quelle che Linux usa a caso per le connessioni in uscita: si riservano.
       - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
@@ -89,7 +92,6 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: touch .superata
-      # Il browser c'e' gia' su questi computer: basta lo strumento che lo guida.
       - if: env.GIRO == 'true'
         run: npm install --no-save --no-audit --no-fund playwright-core
       - name: Avvia il database e intanto compila la versione web
@@ -110,8 +112,6 @@ jobs:
         id: giro
         if: env.GIRO == 'true' && (success() || steps.regole.outcome == 'failure')
         env:
-          PLAYWRIGHT: playwright-core
-          BROWSER_CHANNEL: chrome
           SKIP_BUILD: '1'
           SHOTS: schermate-giro
         run: npm run test:e2e
