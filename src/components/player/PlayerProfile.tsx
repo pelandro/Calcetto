@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { PlayerCard } from '@/components/card/PlayerCard';
 import { Form } from '@/components/charts/Form';
 import { Gauge } from '@/components/charts/Gauge';
@@ -15,7 +16,7 @@ import { ROLE_NAME } from '@/domain/roles';
 import { fmtXp, overallOf, progressOf, shownOverall, XP_PER_POINT } from '@/domain/xp';
 import { bondsOf, streaksOf, type Bond } from '@/domain/team';
 import type { CardStyle, HistoryEntry, Member, Season, Stats } from '@/domain/types';
-import { count, fmtAvg, fmtFixed } from '@/lib/format';
+import { count, fmtVote } from '@/lib/format';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { useTheme } from '@/theme';
@@ -43,14 +44,17 @@ const facts = (m: Member) => {
 export function PlayerProfile({ member: m, own }: { member: Member; own?: boolean }) {
   const { width } = useWindowDimensions();
   const { league, me, isAdmin, canGovern } = useCurrentLeague();
-  const { career, current, cardOf, playerOf, seasons, season, archive } = useLeagueData();
+  const { career, current, cardOf, playerOf, seasons, season, archive, active: players } = useLeagueData();
   const query = useQuery(historyQuery(league.id, m.id));
   const history = query.data;
-  const [scope, setScope] = useState<'season' | 'career'>('season');
+  const [tab, setTab] = useState<'season' | 'career' | 'matches'>('season');
   const all = career.get(m.id);
-  const s = scope === 'season' ? current.get(m.id) : all;
+  const now = current.get(m.id);
+  // dal proprio profilo il confronto parte con il compagno piu' forte, e poi si cambia
+  const rival = players.filter((p) => p.id !== me.id).sort((a, b) => overallOf(career.get(b.id)) - overallOf(career.get(a.id)))[0];
   const ordered = [...(history ?? [])].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const recent = [...ordered].reverse();
+  const thisSeason = ordered.filter((h) => h.season_id === season?.id);
   // la scheda del giocatore nella lega: ruolo di un iscritto, dati di un ospite, chi e' stato rimosso
   const active = m.status === 'active';
   const manage = m.id !== me.id && canEditMember(me.role, m) && (active || (canGovern && m.status === 'removed'))
@@ -60,8 +64,9 @@ export function PlayerProfile({ member: m, own }: { member: Member; own?: boolea
   return (
     <>
       <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
-        <Pressable testID="open-card" accessibilityRole="button" accessibilityHint="Apre la carta a tutto schermo" onPress={() => router.push(`/player/${m.id}/card`)} style={({ pressed }) => pressed && { opacity: 0.8, transform: [{ scale: 0.98 }] }}>
+        <Pressable testID="open-card" accessibilityRole="button" accessibilityHint="Apre la carta a tutto schermo" onPress={() => router.push(`/player/${m.id}/card`)} style={({ pressed }) => [{ gap: 4 }, pressed && { opacity: 0.8, transform: [{ scale: 0.98 }] }]}>
           <PlayerCard compact player={playerOf(m)} stats={all} card={cardOf(m.id)} width={Math.min(190, width * 0.45)} />
+          {all && <Text v="tiny" tone="dim" center>Numeri di sempre</Text>}
         </Pressable>
         <View style={{ flex: 1, gap: 10 }}>
           <View>
@@ -76,7 +81,10 @@ export function PlayerProfile({ member: m, own }: { member: Member; own?: boolea
           {m.bio && <Text v="small">{m.bio}</Text>}
           <View style={{ alignItems: 'flex-start', gap: 8 }}>
             {m.id === me.id ? (
-              <Button testID="edit-profile" small kind="secondary" title={width < 360 ? 'Modifica' : 'Modifica il profilo'} onPress={() => router.push('/settings/profile')} style={styles.wide} />
+              <>
+                <Button testID="edit-profile" small kind="secondary" title={width < 360 ? 'Modifica' : 'Modifica il profilo'} onPress={() => router.push('/settings/profile')} style={styles.wide} />
+                {rival && all && <Button testID="compare-own" small kind="secondary" title="Confronta" onPress={() => router.push({ pathname: '/compare', params: { a: me.id, b: rival.id } })} style={styles.wide} />}
+              </>
             ) : (
               <Button testID="compare" small kind="secondary" title={width < 360 ? 'Confronta' : 'Confronta con te'} onPress={() => router.push({ pathname: '/compare', params: { a: me.id, b: m.id } })} style={styles.wide} />
             )}
@@ -90,33 +98,43 @@ export function PlayerProfile({ member: m, own }: { member: Member; own?: boolea
       ) : (
         <>
           <OverallNow stats={all} last={lastRated} style={m.card_style} />
-          <View style={{ gap: 14 }}>
-            <Segmented value={scope} onChange={setScope} options={[{ value: 'season', label: season ? `Stagione ${season.name}` : 'Stagione' }, { value: 'career', label: 'Carriera' }]} />
-            {s ? <Numbers role={m.primary_role} s={s} /> : <Text tone="dim">Nessuna partita in questa stagione.</Text>}
-          </View>
-        </>
-      )}
-
-      {!history ? (
-        all && <Loading of={query}><Skeleton height={200} /></Loading>
-      ) : (
-        <>
-          {ordered.filter((h) => h.overall_after !== null).length > 1 && (
-            <Section card title="Andamento" gap={16}>
-              <RatingChart history={ordered} onOpen={(id) => router.push(`/match/${id}`)} />
-            </Section>
+          <Segmented value={tab} onChange={setTab} options={[{ value: 'season', label: season?.name ?? 'Stagione', testID: 'profile-season' }, { value: 'career', label: 'Di sempre', testID: 'profile-career' }, { value: 'matches', label: 'Partite', testID: 'profile-matches' }]} />
+          {tab === 'season' && (
+            <>
+              {now ? <Numbers role={m.primary_role} s={now} /> : <Text tone="dim">Nessuna partita in questa stagione.</Text>}
+              <Trend history={thisSeason} />
+            </>
           )}
-          {all && <Trophies id={m.id} stats={all} archive={archive} history={history} />}
-          {all && <Bonds id={m.id} />}
-          {seasons.length > 1 && <Path history={ordered} seasons={seasons} />}
-          {recent.length > 0 && (
-            <Section title="Partite" right={recent.length > 5 && <Button testID="all-matches" small kind="plain" title={`Tutte e ${recent.length}`} onPress={() => router.push(`/player/${m.id}/matches`)} style={{ paddingHorizontal: 0 }} />}>
-              <Group>{recent.slice(0, 5).map((h) => <HistoryRow key={h.match_id} h={h} />)}</Group>
-            </Section>
+          {tab === 'career' && (
+            <>
+              <Numbers role={m.primary_role} s={all} />
+              <Trend history={ordered} />
+              {history && <Trophies id={m.id} stats={all} archive={archive} history={history} />}
+              <Bonds id={m.id} />
+              {seasons.length > 1 && <Path history={ordered} seasons={seasons} />}
+            </>
           )}
+          {tab === 'matches' && (!history ? <Loading of={query}><Skeleton height={200} /></Loading> : recent.length ? (
+            <View style={{ gap: 12 }}>
+              <Group>{recent.slice(0, SHOWN).map((h) => <HistoryRow key={h.match_id} h={h} />)}</Group>
+              {recent.length > SHOWN && <Button testID="all-matches" small kind="secondary" title={`Tutte e ${recent.length}`} onPress={() => router.push(`/player/${m.id}/matches`)} />}
+            </View>
+          ) : <Text tone="dim">Ancora nessuna partita.</Text>)}
         </>
       )}
     </>
+  );
+}
+
+/** Quante partite stanno nel profilo: le altre sono nell'elenco completo, per stagione. */
+const SHOWN = 12;
+
+function Trend({ history }: { history: HistoryEntry[] }) {
+  if (history.filter((h) => h.overall_after !== null).length < 2) return null;
+  return (
+    <Section card title="Andamento" gap={16}>
+      <RatingChart history={history} onOpen={(id) => router.push(`/match/${id}`)} />
+    </Section>
   );
 }
 
@@ -141,30 +159,30 @@ function OverallNow({ stats, last, style }: { stats: Stats; last: HistoryEntry |
         <View style={{ gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
             <Text v="strong">{stats.form.length === 1 ? 'Ultima pagella' : `Ultime ${stats.form.length} pagelle`}</Text>
-            <Num size={27}>{fmtAvg(stats.form_avg!)}</Num>
+            <Num size={27}>{fmtVote(stats.form_avg!)}</Num>
           </View>
           <Form values={stats.form} />
         </View>
       )}
       {last?.xp && last.rating !== null && (
-        <View style={{ gap: 10 }}>
+        <Animated.View layout={LinearTransition.duration(220)} style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text v="strong">Ultima partita</Text>
             <Text v="strong" tone={last.xp.total < 0 ? 'warm' : 'good'}>{fmtXp(last.xp.total)}</Text>
           </View>
-          {open && <XpLines xp={last.xp} rating={last.rating} before={last.overall_before ?? overall} />}
-        </View>
+          {open && <Animated.View entering={FadeIn.duration(220)}><XpLines xp={last.xp} rating={last.rating} before={last.overall_before ?? overall} /></Animated.View>}
+        </Animated.View>
       )}
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, marginVertical: -8 }}>
         <Text v="smallStrong" tone="accentInk">Come si calcola</Text>
         <View style={open && { transform: [{ rotate: '180deg' }] }}><Icon name="down" size={16} color={c.accentInk} /></View>
       </Pressable>
       {open && (
-        <View style={{ gap: 8 }}>
+        <Animated.View entering={FadeIn.duration(220)} style={{ gap: 8 }}>
           <Text tone="dim">Si parte da 60. Ogni partita votata dà o toglie XP, e 50 XP valgono un punto.</Text>
           <Text tone="dim">Il voto conta rispetto al tuo Overall: al 72 il voto alla pari è 7,2, mezzo voto in più vale 20 XP e mezzo in meno li toglie. Aiutano anche esserci, gol, assist, MVP e, per chi difende, subire meno gol del solito.</Text>
           <Text tone="dim">Le prime {PROVISIONAL_BELOW} partite valgono doppio. Chi salta una partita non perde nulla.</Text>
-        </View>
+        </Animated.View>
       )}
     </Section>
   );
@@ -177,7 +195,7 @@ function Numbers({ role, s }: { role: Member['primary_role']; s: Stats }) {
       <StatTable
         stats={[
           { label: 'Presenze', value: String(s.played) },
-          { label: 'Media voto', value: s.avg_rating !== null ? fmtFixed(s.avg_rating) : '–' },
+          { label: 'Media voto', value: s.avg_rating !== null ? fmtVote(s.avg_rating) : '–' },
           { label: 'MVP', value: String(s.mvps) },
           { label: 'Gol', value: String(s.goals) },
           { label: 'Assist', value: String(s.assists) },
@@ -205,7 +223,7 @@ function Trophies({ id, stats, archive, history }: { id: string; stats: Stats; h
   const { present, scoring } = streaksOf(history, matches);
   if (!awards.length && !best.size && !next) return null;
   return (
-    <Section title="Bacheca">
+    <Section title="Premi e traguardi">
       <Group>
         {present >= STREAK && <Row left={<Icon name="flame" size={22} color={c.warm} />} title={`${present} partite di fila`} subtitle="Senza saltarne una" />}
         {scoring >= STREAK && <Row left={<Icon name="flame" size={22} color={c.warm} />} title={`A segno da ${scoring} partite`} subtitle="La striscia è ancora aperta" />}
@@ -243,7 +261,7 @@ function Path({ history, seasons }: { history: HistoryEntry[]; seasons: Season[]
     return [{
       season,
       end,
-      text: `${count(list.length, 'partita', 'partite')}, ${list.reduce((a, h) => a + h.goals, 0)} gol, ${list.reduce((a, h) => a + h.assists, 0)} assist${rated.length ? `, media ${fmtAvg(rated.reduce((a, h) => a + h.rating!, 0) / rated.length)}` : ''}`,
+      text: `${count(list.length, 'partita', 'partite')}, ${list.reduce((a, h) => a + h.goals, 0)} gol, ${list.reduce((a, h) => a + h.assists, 0)} assist${rated.length ? `, media ${fmtVote(rated.reduce((a, h) => a + h.rating!, 0) / rated.length)}` : ''}`,
     }];
   });
   if (rows.length < 2) return null;

@@ -2,7 +2,7 @@ import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import type { Debt } from '@/domain/messages';
 import type {
-  AppNotification, AuditEntry, Award, Goal, HistoryEntry, League, Match, Member, Partnership, Profile, Rating, RosterEntry, Season, Stats, TeamBest, TeamRecord, Vote, VotingStatus,
+  AppNotification, AuditEntry, Award, DateVote, Goal, HistoryEntry, League, Match, Member, Partnership, Profile, Rating, RosterEntry, Season, Stats, TeamBest, TeamRecord, Vote, VotingStatus,
 } from '@/domain/types';
 import { unwrap } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
@@ -45,7 +45,7 @@ export const seasonsQuery = (leagueId: string) =>
   });
 
 /** Solo le colonne che l'app usa: l'elenco delle partite e' la lettura piu' pesante e si ripete a ogni aggiornamento. */
-const MATCH = 'id, league_id, season_id, series_id, starts_at, duration_min, venue, address, max_players, notes, fee_cents, status, cancel_reason, team_a_name, team_b_name, score_a, score_b, voting_opened_at, voting_closes_at, voting_closed_at, vote_visibility, formation, version, called_at' as const;
+const MATCH = 'id, league_id, season_id, series_id, starts_at, duration_min, venue, address, max_players, notes, fee_cents, status, cancel_reason, team_a_name, team_b_name, score_a, score_b, voting_opened_at, voting_closes_at, voting_closed_at, vote_visibility, formation, version, called_at, internal, formation_b, date_options' as const;
 
 export const matchesQuery = (leagueId: string) =>
   queryOptions({
@@ -70,20 +70,23 @@ export interface MatchDetail {
   goals: Goal[];
   ratings: Rating[];
   voting: VotingStatus[];
+  /** Solo mentre c'e' un sondaggio sulla data. Manca nei dati salvati da una versione precedente. */
+  dates?: DateVote[];
 }
 
 export const matchQuery = (leagueId: string, matchId: string) =>
   queryOptions({
     queryKey: keys.match(leagueId, matchId),
     queryFn: async (): Promise<MatchDetail> => {
-      const [match, roster, goals, ratings, voting] = await Promise.all([
+      const [match, roster, goals, ratings, voting, dates] = await Promise.all([
         unwrap(supabase.from('matches').select(MATCH).eq('id', matchId).single()),
         unwrap(supabase.from('roster_view').select('*').eq('match_id', matchId)),
         unwrap(supabase.from('goals').select('*').eq('match_id', matchId).order('seq')),
         unwrap(supabase.from('match_ratings').select('*').eq('match_id', matchId).order('rank')),
         unwrap(supabase.rpc('get_voting_status', { p_match: matchId })),
+        unwrap(supabase.from('date_votes').select('match_id, member_id, picks').eq('match_id', matchId)),
       ]);
-      return { match, roster, goals, ratings, voting } as unknown as MatchDetail;
+      return { match, roster, goals, ratings, voting, dates } as unknown as MatchDetail;
     },
   });
 

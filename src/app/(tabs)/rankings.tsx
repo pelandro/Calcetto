@@ -4,12 +4,12 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { PlayerCard } from '@/components/card/PlayerCard';
 import { statsQuery } from '@/data/queries';
-import { rank, RANKING_GROUPS, rankingLabel, RANKINGS, type RankedRow, type RankingKey } from '@/domain/rankings';
+import { rank, rankingLabel, RANKINGS, type RankedRow, type RankingKey } from '@/domain/rankings';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { radius, useTheme } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
-import { IconButton } from '@/ui/Button';
+import { Button } from '@/ui/Button';
 import { You } from '@/ui/You';
 import { Chips, Segmented } from '@/ui/controls';
 import { Empty, Loading, Skeleton } from '@/ui/feedback';
@@ -29,11 +29,13 @@ export default function Rankings() {
   const def = RANKINGS.find((r) => r.key === key)!;
   const rows = rank(data ?? [], def, league.ranking_min_matches);
   const official = rows.filter((r) => r.position !== null);
+  // a pari merito il primo posto e' di tutti
+  const leaders = official.filter((r) => r.position === 1);
   const short = rows.filter((r) => r.position === null);
   const archived = seasons.filter((s) => s.status === 'archived');
 
   return (
-    <Screen refresh title="Classifiche" actions={<IconButton testID="hall" filled="surface" icon="medal" label="Bacheca della squadra" onPress={() => router.push('/league/hall')} />} contentStyle={{ gap: 20 }}>
+    <Screen refresh title="Classifiche" actions={<Button testID="hall" small kind="secondary" icon="medal" title="Bacheca" onPress={() => router.push('/league/hall')} />} contentStyle={{ gap: 20 }}>
       <View style={{ gap: 12 }}>
         {archived.length > 2 ? (
           <Chips
@@ -44,8 +46,8 @@ export default function Rankings() {
         ) : (
           <Segmented value={scope} onChange={setScope} options={[{ value: 'season', label: season?.name ?? 'Stagione' }, { value: 'career', label: 'Di sempre' }, ...archived.map((s) => ({ value: s.id, label: s.name }))]} />
         )}
-        <Segmented value={def.group} onChange={(g) => setKey(RANKINGS.find((r) => r.group === g)!.key)} options={RANKING_GROUPS} />
-        <Chips value={key} onChange={setKey} options={RANKINGS.filter((r) => r.group === def.group).map((r) => ({ value: r.key, label: rankingLabel(r, scope === 'career') }))} />
+        {/* una fila sola, in ordine di famiglia: voti, gol, partite */}
+        <Chips value={key} onChange={setKey} options={RANKINGS.map((r) => ({ value: r.key, label: rankingLabel(r, scope === 'career') }))} />
         {key === 'overall' && scope !== 'career' && <Text v="small" tone="dim">A ogni stagione si riparte tutti da 60: può essere diverso dall&apos;Overall sulla carta.</Text>}
       </View>
       {!data ? (
@@ -54,8 +56,9 @@ export default function Rankings() {
         <Empty icon="trophy" title="Ancora nessuno in classifica" body="Si riempie da sola dopo la prima partita con le pagelle." />
       ) : (
         <>
-          {official[0] && <Leader row={official[0]} label={rankingLabel(def, scope === 'career')} value={def.format(official[0].value)} detail={def.detail(official[0].stats)} />}
-          {official.length > 1 && <Group>{official.slice(1).map((r) => <Line key={r.stats.member_id} row={r} value={def.format(r.value)} detail={def.detail(r.stats)} />)}</Group>}
+          {leaders.length === 1 && <Leader row={leaders[0]} label={rankingLabel(def, scope === 'career')} value={def.format(leaders[0].value)} detail={def.detail(leaders[0].stats)} />}
+          {leaders.length > 1 && <Tied rows={leaders} label={rankingLabel(def, scope === 'career')} value={def.format(leaders[0].value)} />}
+          {official.length > leaders.length && <Group>{official.slice(leaders.length).map((r) => <Line key={r.stats.member_id} row={r} value={def.format(r.value)} detail={def.detail(r.stats)} />)}</Group>}
           {short.length > 0 && (
             <Section title="Fuori classifica" gap={10}>
               <Text v="small" tone="dim">Servono almeno {league.ranking_min_matches} partite votate{scope === 'career' ? '' : ' in questa stagione'}.</Text>
@@ -83,6 +86,31 @@ function Leader({ row, label, value, detail }: { row: RankedRow; label: string; 
         <Text v="small" tone="dim">{detail}</Text>
       </View>
     </Pressable>
+  );
+}
+
+/** Piu' primi insieme: nessuno sta sopra gli altri. */
+function Tied({ rows, label, value }: { rows: RankedRow[]; label: string; value: string }) {
+  const { c } = useTheme();
+  const { member, name } = useLeagueData();
+  return (
+    <View testID="rank-1" style={{ padding: 18, gap: 12, borderRadius: radius.surface, backgroundColor: c.surface }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+        <Num bold size={62}>{value}</Num>
+        <View style={{ flex: 1 }}>
+          <Text v="heading">Primi a pari merito</Text>
+          <Text v="small" tone="dim">{label}</Text>
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        {rows.map((r) => (
+          <Pressable key={r.stats.member_id} accessibilityRole="button" accessibilityLabel={`${name(r.stats.member_id)}, primo a pari merito con ${value}`} onPress={() => router.push(`/player/${r.stats.member_id}`)} style={({ pressed }) => [{ width: '50%', flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 52, paddingRight: 8 }, pressed && { opacity: 0.6 }]}>
+            <Avatar member={member(r.stats.member_id)} size={38} />
+            <Text v="strong" numberOfLines={1} style={{ flex: 1 }}>{name(r.stats.member_id)}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
   );
 }
 

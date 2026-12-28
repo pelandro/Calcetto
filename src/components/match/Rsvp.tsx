@@ -26,8 +26,8 @@ export function RsvpButtons({ matchId, value }: { matchId: string; value: Rsvp |
       <View accessibilityRole="radiogroup" accessibilityLabel="La tua risposta" style={{ flexDirection: 'row', gap: 6 }}>
         {(['going', 'maybe', 'out'] as const).map((r) => {
           const on = value === r;
-          const fill = !on ? c.raised : r === 'going' ? c.accent : r === 'maybe' ? c.text : c.warm;
-          const ink = !on ? c.text : r === 'going' ? c.onAccent : c.bg;
+          const fill = !on ? c.raised : r === 'going' ? c.good : r === 'maybe' ? c.text : c.warm;
+          const ink = !on ? c.text : r === 'going' ? c.onGood : c.bg;
           return (
             <Pressable
               key={r}
@@ -47,6 +47,16 @@ export function RsvpButtons({ matchId, value }: { matchId: string; value: Rsvp |
         })}
       </View>
       {queued && <Text v="small" tone="dim">La risposta parte appena torni online.</Text>}
+    </View>
+  );
+}
+
+/** La riga lime sopra le risposte, finche' non hai detto niente. */
+export function YourTurn({ children }: { children: string }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ alignSelf: 'flex-start', backgroundColor: c.accent, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, marginLeft: 4 }}>
+      <Text v="smallStrong" tone="onAccent">{children}</Text>
     </View>
   );
 }

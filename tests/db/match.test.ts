@@ -116,7 +116,9 @@ describe('convocazioni e squadre', () => {
 
   it('«cambia le prossime» e «ferma le ripetizioni» valgono anche per la partita gia\' in calendario', async () => {
     const { admin, leagueId } = await makeLeague(1);
-    const id = await makeMatch(admin, leagueId, { p_starts_at: inHours(24), p_repeat_weeks: 1 });
+    // alle 23 l'ora in piu' aggiunta qui sotto cambierebbe giorno, e il confronto dei giorni della settimana non reggerebbe
+    const lateEvening = new Date().toLocaleString('en-GB', { timeZone: 'Europe/Rome', hour: '2-digit', hourCycle: 'h23' }) === '23';
+    const id = await makeMatch(admin, leagueId, { p_starts_at: inHours(lateEvening ? 23 : 24), p_repeat_weeks: 1 });
     const { series_id } = await getMatch(admin, id);
     // il giorno della partita quella della settimana dopo esiste gia'
     await sql(`update public.matches set starts_at = starts_at - interval '1 day', occurrence_date = occurrence_date - 1 where id = $1`, [id]);

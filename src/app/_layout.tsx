@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
+import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Crash } from '@/components/Crash';
 import { registerOfflineMutations } from '@/data/actions';
 import { isConfigured } from '@/lib/env';
@@ -18,7 +19,7 @@ import { usePushNavigation } from '@/state/usePushNavigation';
 import { font, ThemeProvider, useTheme } from '@/theme';
 import { FONTS } from '@/theme/fonts';
 import { Button } from '@/ui/Button';
-import { LoadError, OfflineBanner, ToastProvider } from '@/ui/feedback';
+import { LoadError, OfflineBanner, ToastProvider, useOnline } from '@/ui/feedback';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 
@@ -57,6 +58,8 @@ export default function RootLayout() {
 function Navigation() {
   const { c, isDark } = useTheme();
   const s = useSession();
+  const insets = useSafeAreaInsets();
+  const online = useOnline();
   const signedIn = !!s.session;
   const loaded = s.ready && (!signedIn || (!!s.profile && !!s.leagues));
   const onboarded = !!s.profile?.onboarded_at;
@@ -84,6 +87,8 @@ function Navigation() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <OfflineBanner />
+      {/* l'avviso «sei offline» copre gia' la zona della fotocamera: le schermate sotto non la devono contare di nuovo */}
+      <SafeAreaInsetsContext.Provider value={online ? insets : { ...insets, top: 0 }}>
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: c.bg },
@@ -111,7 +116,9 @@ function Navigation() {
           <Stack.Screen name="match/[id]/result" options={{ title: 'Risultato' }} />
           <Stack.Screen name="match/[id]/vote" options={{ title: 'Pagelle' }} />
           <Stack.Screen name="match/[id]/reveal" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
-          <Stack.Screen name="match/[id]/roster" options={{ title: 'Presenze' }} />
+          <Stack.Screen name="match/[id]/roster" options={{ title: 'Rispondi per qualcuno' }} />
+          <Stack.Screen name="match/[id]/friend" options={sheet} />
+          <Stack.Screen name="match/[id]/dates" options={{ title: 'Quando si gioca' }} />
           <Stack.Screen name="match/[id]/voting" options={{ title: 'Gestisci votazione' }} />
           <Stack.Screen name="match/[id]/votes" options={{ title: 'Chi ha votato cosa' }} />
           <Stack.Screen name="match/[id]/money" options={{ title: 'Quote' }} />
@@ -129,6 +136,7 @@ function Navigation() {
           <Stack.Screen name="league/hall" options={{ title: 'Bacheca' }} />
           <Stack.Screen name="season/[id]/index" options={{ title: '' }} />
           <Stack.Screen name="season/[id]/recap" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
+          <Stack.Screen name="settings/index" options={{ title: 'Impostazioni' }} />
           <Stack.Screen name="settings/notifications" options={{ title: 'Notifiche' }} />
         </Stack.Protected>
         <Stack.Protected guard={signedIn && onboarded}>
@@ -141,6 +149,7 @@ function Navigation() {
         <Stack.Screen name="join/[code]" options={{ headerShown: false }} />
         <Stack.Screen name="index" options={{ headerShown: false }} />
       </Stack>
+      </SafeAreaInsetsContext.Provider>
     </View>
   );
 }

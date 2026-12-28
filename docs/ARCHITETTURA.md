@@ -40,18 +40,25 @@ La quota sta sulla partita in centesimi (`fee_cents`), il pagamento sul partecip
 
 ## Regole di voto applicate dal database
 
-Solo chi ha giocato vota, tutti tranne se stesso, una scheda completa, da 4 a 10 con mezzi punti. Si pubblica quando hanno votato tutti o alla scadenza (48 ore, regolabile). La chiusura a mano è possibile dopo un minimo di ore. Sotto i 3 voti ricevuti si resta «senza voto». A parità di media gli MVP sono più d'uno.
+Solo chi ha giocato vota, tutti tranne se stesso, una scheda completa, da 4 a 10 con mezzi punti. Finché la votazione è aperta si può rimandare la scheda: sostituisce quella di prima (`submit_ballot` con `p_replace`). Si pubblica quando hanno votato tutti o alla scadenza (48 ore, regolabile). La chiusura a mano è possibile dopo un minimo di ore. Sotto i 3 voti ricevuti si resta «senza voto». A parità di media gli MVP sono più d'uno.
 
 Se una correzione toglie dal campo un giocatore, i voti che ha **ricevuto** smettono di contare e tornano se lo si rimette. Quelli che ha **dato** restano: cancellarli farebbe muovere le medie degli altri e si capirebbe che cosa aveva scritto. Chi viene aggiunto a pagelle già uscite resta «senza voto» finché non si riapre la votazione.
 
 **Chi legge i voti.** La tabella dei voti non è leggibile da nessuno: si passa da `get_match_votes`, che risponde solo a pagelle uscite. In Gestione lega si sceglie fra due regole:
 
-- **Anonimi** (all'inizio): i giocatori vedono le medie, solo gli admin vedono chi ha dato quale voto. Il vice no.
+- **Riservati** (all'inizio): i giocatori vedono le medie, solo gli admin vedono chi ha dato quale voto. Il vice no.
 - **Palesi**: a pagelle uscite lo vede tutta la lega.
 
 A votazione aperta non lo vede nessuno, nemmeno gli admin: di solito votano anche loro. La regola si fissa quando si apre la votazione, è scritta accanto al pulsante che invia i voti, e ogni cambio resta nel registro. Ogni scheda ricorda che cosa è stato promesso a chi l'ha inviata (`ballots.visibility`): quelle arrivate prima di questa regola, o da una versione dell'app che prometteva il segreto, non le vede nessuno.
 
 Limiti onesti: chi possiede il progetto Supabase può vedere i voti dal pannello; se una votazione viene riaperta e arriva una sola scheda nuova, confrontando le medie prima e dopo si può intuire quel voto; se in una partita resta segreta una sola scheda, un admin può ricavarla per differenza dalla media.
+
+## Fra di noi, amici di passaggio, date ai voti
+
+- **Contro altri o fra di noi** (`matches.internal`). Di solito la squadra A è «la nostra» e B il nome degli avversari. Fra di noi le due squadre sono «Chiari» e «Scuri», `max_players` conta tutti, ogni squadra ha il suo modulo (`formation`, `formation_b`). Il bilancio contro gli avversari si calcola sul telefono dai risultati, unendo lo stesso nome scritto in modi diversi.
+- **Porto un amico** (`bring_friend`). Chiunque della lega aggiunge un ospite a una partita: occupa un posto come una conferma, resta scritto chi l'ha portato e solo quella persona o chi organizza lo toglie.
+- **Data ai voti** (`matches.date_options`). La partita esiste senza data certa: ognuno segna quando può, chi organizza sceglie e da lì partono convocazione e promemoria.
+- **Link della convocazione**: `/join/CODICE?m=PARTITA` apre quella partita a chi è già nella lega, e porta prima a iscriversi chi non lo è.
 
 ## Ospiti che si iscrivono
 

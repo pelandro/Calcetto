@@ -6,7 +6,7 @@ import { useMatch } from '@/data/hooks';
 import { votesQuery } from '@/data/queries';
 import { canSeeVotes, visibilityOf } from '@/domain/permissions';
 import { groupVotes } from '@/domain/votes';
-import { count, fmtAvg } from '@/lib/format';
+import { count, fmtVote } from '@/lib/format';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { useTheme, voteColor } from '@/theme';
@@ -37,7 +37,7 @@ export default function Votes() {
   if (m && !allowed) {
     return (
       <Screen>
-        <Empty icon="lock" title={m.status === 'voting' ? 'Si sta ancora votando' : 'Voti anonimi'} body={m.status === 'voting' ? 'I voti si vedono quando escono le pagelle.' : 'Di questa partita si vedono solo le medie.'} />
+        <Empty icon="lock" title={m.status === 'voting' ? 'Si sta ancora votando' : 'Voti riservati'} body={m.status === 'voting' ? 'I voti si vedono quando escono le pagelle.' : 'Di questa partita si vedono solo le medie.'} />
       </Screen>
     );
   }
@@ -52,7 +52,7 @@ export default function Votes() {
     <Screen refresh>
       <Text tone="dim">
         {visibilityOf(m) === 'everyone' ? 'In questa partita i voti sono palesi: li vede tutta la lega.' : 'Li vedono solo gli admin. Chi ha votato lo sapeva prima di inviare.'}
-        {hidden && groups.length > 0 && ' Manca qualche scheda: chi l\'ha inviata da una versione vecchia dell\'app, o ha eliminato l\'account, resta anonimo.'}
+        {hidden && groups.length > 0 && ' Manca qualche scheda: chi l\'ha inviata da una versione vecchia dell\'app, o ha eliminato l\'account, resta senza nome.'}
       </Text>
       {!groups.length ? (
         <Empty icon="lock" title="Nessun voto da mostrare" body="Le schede di questa partita sono state inviate con la promessa che restassero segrete." />
@@ -61,12 +61,12 @@ export default function Votes() {
           <Segmented value={by} onChange={setBy} options={[{ value: 'target', label: 'Voti ricevuti' }, { value: 'voter', label: 'Voti dati' }]} />
           {groups.map((g) => (
             <Section card key={g.id} gap={10}>
-              <View testID={`votes-${name(g.id)}`} accessible accessibilityLabel={`${name(g.id)}, media ${fmtAvg(g.avg)}. ${g.votes.map((v) => `${name(v.id)} ${half(v.score)}`).join(', ')}`} style={{ gap: 10 }}>
+              <View testID={`votes-${name(g.id)}`} accessible accessibilityLabel={`${name(g.id)}, media ${fmtVote(g.avg)}. ${g.votes.map((v) => `${name(v.id)} ${half(v.score)}`).join(', ')}`} style={{ gap: 10 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <Avatar member={member(g.id)} size={38} />
                   <View style={{ flex: 1 }}>
                     <Text v="strong" numberOfLines={1}>{name(g.id)}</Text>
-                    <Text v="small" tone="dim">{by === 'target' ? 'Ha ricevuto' : 'Ha dato'} {count(g.votes.length, 'voto', 'voti')}, media {fmtAvg(g.avg)}</Text>
+                    <Text v="small" tone="dim">{by === 'target' ? 'Ha ricevuto' : 'Ha dato'} {count(g.votes.length, 'voto', 'voti')}, media {fmtVote(g.avg)}</Text>
                   </View>
                 </View>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -10 }}>

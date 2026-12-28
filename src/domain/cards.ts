@@ -1,4 +1,4 @@
-import { count, fmtAvg } from '@/lib/format';
+import { count, fmtAvg, fmtVote } from '@/lib/format';
 import type { Award, AwardKind, CardStyle, Rating, Stats } from './types';
 import { overallOf, shownOverall } from './xp';
 
@@ -136,13 +136,13 @@ export const AWARD_NAME: Record<AwardKind, string> = {
 };
 
 export const AWARD_VALUE: Record<AwardKind, (v: number) => string> = {
-  best_player: (v) => `Media ${fmtAvg(v)}`,
+  best_player: (v) => `Media ${fmtVote(v)}`,
   top_scorer: (v) => `${v} gol`,
   top_assist: (v) => `${v} assist`,
   most_mvp: (v) => (v === 1 ? '1 volta' : `${v} volte`),
   most_present: (v) => count(v, 'partita', 'partite'),
   most_consistent: (v) => `Scarto medio ${fmtAvg(v)}`,
-  best_keeper: (v) => `Media ${fmtAvg(v)} in porta`,
+  best_keeper: (v) => `Media ${fmtVote(v)} in porta`,
 };
 
 export const AWARD_ORDER = Object.keys(AWARD_NAME) as AwardKind[];

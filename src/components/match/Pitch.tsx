@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { LinearTransition } from 'react-native-reanimated';
+import Animated, { LayoutAnimationConfig, LinearTransition, ZoomIn } from 'react-native-reanimated';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { placesOf, type Lineup } from '@/domain/lineup';
 import { ROLE_NAME } from '@/domain/roles';
 import { useLeagueData } from '@/state/league-data';
-import { club, font, useTheme } from '@/theme';
+import { club, font } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { Text } from '@/ui/Text';
 
@@ -19,7 +19,7 @@ function Grass({ w, h }: { w: number; h: number }) {
   const y = h - IN;
   return (
     <>
-      {[0, 1, 2, 3, 4].map((i) => <Rect key={i} y={(i * h) / 5} width={w} height={h / 10} fill="#1D46D8" />)}
+      {[0, 1, 2, 3, 4].map((i) => <Rect key={i} y={(i * h) / 5} width={w} height={h / 10} fill={club.grassStripe} />)}
       <G {...LINE}>
         <Rect x={IN} y={IN} width={w - IN * 2} height={h - IN * 2} rx={3} />
         <Path d={`M${m - 40} ${IN}A40 40 0 0 0 ${m + 40} ${IN}`} />
@@ -46,7 +46,6 @@ export function Pitch({ lineup, maybe = 0, small, selected, onSpot }: {
   selected?: number;
   onSpot?: (spot: number) => void;
 }) {
-  const { c } = useTheme();
   const { member, name } = useLeagueData();
   const [w, setW] = useState(0);
   const places = placesOf(lineup.formation);
@@ -71,13 +70,15 @@ export function Pitch({ lineup, maybe = 0, small, selected, onSpot }: {
           <Svg width={w} height={vh * k} viewBox={`0 0 ${vw} ${vh}`} style={StyleSheet.absoluteFill}>
             {small ? <G transform={`translate(${vw} 0) rotate(90)`}><Grass w={vh} h={vw} /></G> : <Grass w={vw} h={vh} />}
           </Svg>
+          {/* chi conferma a schermata aperta compare al suo posto; quelli che c'erano gia' stanno fermi */}
+          <LayoutAnimationConfig skipEntering>
           {places.map((p, i) => {
             const id = lineup.field[i];
             const { x, y } = at(p);
             const on = selected === i;
             const box = small ? size : Math.min(84, (W - 16) / widest) * k;
             return (
-              <Animated.View key={id ?? `posto-${i}`} layout={LinearTransition.duration(220)} style={{ position: 'absolute', left: x - box / 2, top: y - size / 2, width: box }}>
+              <Animated.View key={id ?? `posto-${i}`} entering={id ? ZoomIn.duration(280) : undefined} layout={LinearTransition.duration(220)} style={{ position: 'absolute', left: x - box / 2, top: y - size / 2, width: box }}>
                 <Pressable
                   testID={id ? `on-${name(id)}` : `spot-${i}`}
                   disabled={!onSpot}
@@ -86,16 +87,17 @@ export function Pitch({ lineup, maybe = 0, small, selected, onSpot }: {
                   accessibilityLabel={`${id ? name(id) : 'Posto libero'}, ${ROLE_NAME[p.role].toLowerCase()}`}
                   onPress={() => onSpot?.(i)}
                   style={({ pressed }) => [{ alignItems: 'center', gap: 2 }, pressed && { opacity: 0.6 }]}>
-                  <View style={[styles.spot, { width: size, height: size, borderRadius: size }, id ? { borderColor: on ? c.accent : club.goldLight } : unsure.has(i) ? { borderColor: c.accent } : [styles.free, on && { borderColor: c.accent }], on && { borderWidth: 4 }]}>
+                  <View style={[styles.spot, { width: size, height: size, borderRadius: size }, id ? { borderColor: on ? club.white : club.goldLight } : unsure.has(i) ? { borderColor: club.goldLight } : [styles.free, on && { borderColor: club.white }], on && { borderWidth: 4 }]}>
                     {id ? <Avatar member={member(id)} size={size - (on ? 8 : 4)} shirt={p.role === 'POR' ? 'keeper' : 'field'} /> : (
-                      <Text allowFontScaling={false} style={{ fontFamily: font.semibold, fontSize: size * (unsure.has(i) ? 0.44 : 0.27), lineHeight: size * 0.6, color: unsure.has(i) || on ? c.accent : '#FFFFFF' }}>{unsure.has(i) ? '?' : small ? '' : p.role}</Text>
+                      <Text allowFontScaling={false} style={{ fontFamily: font.semibold, fontSize: size * (unsure.has(i) ? 0.44 : 0.27), lineHeight: size * 0.6, color: unsure.has(i) || on ? club.goldLight : '#FFFFFF' }}>{unsure.has(i) ? '?' : small ? '' : p.role}</Text>
                     )}
                   </View>
-                  {!small && <Text v="tiny" numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.name, on && { color: c.accent }]}>{id ? name(id) : ' '}</Text>}
+                  {!small && <Text v="tiny" numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.name, on && styles.chosen]}>{id ? name(id) : ' '}</Text>}
                 </Pressable>
               </Animated.View>
             );
           })}
+          </LayoutAnimationConfig>
         </>
       )}
     </View>
@@ -103,8 +105,9 @@ export function Pitch({ lineup, maybe = 0, small, selected, onSpot }: {
 }
 
 const styles = StyleSheet.create({
-  pitch: { width: '100%', borderRadius: 18, overflow: 'hidden', backgroundColor: '#2350EB' },
-  spot: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, backgroundColor: '#1D46D8' },
+  pitch: { width: '100%', borderRadius: 18, overflow: 'hidden', backgroundColor: club.grass },
+  spot: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, backgroundColor: club.grassStripe },
   free: { borderStyle: 'dashed', borderColor: 'rgba(255, 255, 255, 0.8)' },
   name: { color: '#FFFFFF', fontFamily: font.semibold, maxWidth: '100%' },
+  chosen: { color: club.black, backgroundColor: club.goldLight, borderRadius: 6, paddingHorizontal: 5, overflow: 'hidden' },
 });

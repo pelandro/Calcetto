@@ -21,9 +21,13 @@ export interface MatchForm {
   fee_cents: number | null;
   /** Vuoto = "Avversari". */
   opponent: string;
+  /** Si gioca fra di noi. */
+  internal: boolean;
+  /** Date da mettere ai voti, solo per una partita nuova. */
+  date_options?: string[] | null;
 }
 const matchArgs = (f: MatchForm) => ({
-  p_starts_at: f.starts_at, p_duration: f.duration, p_venue: f.venue, p_address: f.address, p_max_players: f.max_players, p_notes: f.notes, p_fee_cents: f.fee_cents ?? undefined, p_opponent: f.opponent,
+  p_starts_at: f.starts_at, p_duration: f.duration, p_venue: f.venue, p_address: f.address, p_max_players: f.max_players, p_notes: f.notes, p_fee_cents: f.fee_cents ?? undefined, p_opponent: f.opponent, p_internal: f.internal,
 });
 
 /** Operazioni remote. Le regole stanno nel database: qui si passano solo i dati. */
@@ -33,7 +37,7 @@ export const api = {
   joinLeague: (code: string) => unwrap(rpc('join_league', { p_code: code })),
   leaveLeague: (id: string) => unwrap(rpc('leave_league', { p_league: id })),
   deleteLeague: (id: string, name: string) => unwrap(rpc('delete_league', { p_league: id, p_confirm_name: name })),
-  updateLeague: (id: string, patch: { name?: string; ranking_min_matches?: number; voting_hours?: number; voting_min_hours?: number; vote_visibility?: VoteVisibility }) =>
+  updateLeague: (id: string, patch: { name?: string; ranking_min_matches?: number; voting_hours?: number; voting_min_hours?: number; vote_visibility?: VoteVisibility; pay_link?: string | null; app_link?: string | null; porcobaleno?: boolean }) =>
     unwrap(supabase.from('leagues').update(patch).eq('id', id)),
   regenerateCode: (id: string) => unwrap(rpc('regenerate_invite_code', { p_league: id })),
   setMemberRole: (id: string, role: MemberRole) => unwrap(rpc('set_member_role', { p_member: id, p_role: role })),
@@ -47,7 +51,7 @@ export const api = {
   renameSeason: (id: string, name: string) => unwrap(rpc('rename_season', { p_season: id, p_name: name })),
 
   createMatch: (id: string, league: string, f: MatchForm, repeatWeeks: number | null) =>
-    unwrap(rpc('create_match', { p_id: id, p_league: league, ...matchArgs(f), p_repeat_weeks: repeatWeeks ?? undefined })),
+    unwrap(rpc('create_match', { p_id: id, p_league: league, ...matchArgs(f), p_repeat_weeks: repeatWeeks ?? undefined, p_date_options: f.date_options ?? undefined })),
   updateMatch: (id: string, version: number, f: MatchForm, wholeSeries: boolean) =>
     unwrap(rpc('update_match', { p_match: id, p_version: version, ...matchArgs(f), p_whole_series: wholeSeries })),
   cancelMatch: (id: string, reason: string, stopSeries: boolean) =>
@@ -58,13 +62,19 @@ export const api = {
   saveTeams: (m: Pick<Match, 'id' | 'version' | 'team_a_name' | 'team_b_name'>, l: Lineup, roles: Record<string, Role>, notify: boolean) =>
     unwrap(rpc('save_teams', {
       p_match: m.id, p_version: m.version, p_team_a: oursOf(l), p_team_b: l.others, p_name_a: m.team_a_name, p_name_b: m.team_b_name,
-      p_roles: roles, p_notify: notify, p_formation: l.formation, p_spots: spotsOf(l),
+      p_roles: roles, p_notify: notify, p_formation: l.formation, p_spots: spotsOf(l), p_formation_b: l.rival?.formation,
     })),
-  saveResult: (id: string, version: number, request: string, score: Record<Side, number>, formation: string, lineup: { member_id: string; team: Side; role: Role; spot: number | null }[], goals: DraftGoal[]) =>
+  saveResult: (id: string, version: number, request: string, score: Record<Side, number>, formation: { a: string; b?: string }, lineup: { member_id: string; team: Side; role: Role; spot: number | null }[], goals: DraftGoal[]) =>
     unwrap(rpc('save_result', {
-      p_match: id, p_version: version, p_request: request, p_score_a: score.A, p_score_b: score.B, p_formation: formation,
+      p_match: id, p_version: version, p_request: request, p_score_a: score.A, p_score_b: score.B, p_formation: formation.a, p_formation_b: formation.b,
       p_lineup: lineup, p_goals: goals as unknown as Record<string, string>[],
     })),
+  bringFriend: (match: string, name: string) => unwrap(rpc('bring_friend', { p_match: match, p_name: name })),
+  removeFriend: (match: string, member: string) => unwrap(rpc('remove_friend', { p_match: match, p_member: member })),
+  setDatePoll: (match: string, options: string[]) => unwrap(rpc('set_date_poll', { p_match: match, p_options: options })),
+  voteDate: (match: string, picks: string[]) => unwrap(rpc('vote_date', { p_match: match, p_picks: picks })),
+  chooseDate: (match: string, startsAt: string) => unwrap(rpc('choose_date', { p_match: match, p_starts_at: startsAt })),
+  myBallot: (match: string) => unwrap(rpc('get_my_ballot', { p_match: match })),
   setFee: (id: string, cents: number | null) => unwrap(rpc('set_match_fee', { p_match: id, p_fee_cents: cents as number })),
   settle: (member: string) => unwrap(rpc('settle_debts', { p_member: member })),
   closeVoting: (id: string) => unwrap(rpc('close_voting', { p_match: id })),
@@ -107,7 +117,7 @@ export function refresh(qc: QueryClient, leagueId?: string, scope?: string, matc
 /** onBehalf: risposta segnata da chi organizza per qualcun altro. */
 export interface RsvpVars { leagueId: string; matchId: string; memberId: string; response: Rsvp; onBehalf?: boolean }
 /** visibility: cio' che ha letto chi vota. Assente nelle schede rimaste in coda da una versione precedente, che restano segrete. */
-export interface BallotVars { leagueId: string; matchId: string; requestId: string; votes: Record<string, number>; visibility?: VoteVisibility }
+export interface BallotVars { leagueId: string; matchId: string; requestId: string; votes: Record<string, number>; visibility?: VoteVisibility; replace?: boolean }
 
 export const RSVP = ['rsvp'] as const;
 export const BALLOT = ['ballot'] as const;
@@ -131,11 +141,14 @@ export function registerOfflineMutations(qc: QueryClient) {
 
   qc.setMutationDefaults(BALLOT, {
     ...offlineRetry,
+    // una correzione messa in coda non deve partire prima della scheda che corregge
+    scope: { id: 'ballot' },
     mutationFn: (v: BallotVars) =>
       unwrap(rpc('submit_ballot', {
         p_match: v.matchId, p_request: v.requestId,
         p_votes: Object.entries(v.votes).map(([member_id, score]) => ({ member_id, score })),
         p_visibility: v.visibility,
+        ...(v.replace && { p_replace: true }),
       })),
     onSettled: (_d, _e, v: BallotVars) => refresh(qc, v.leagueId),
   } as UseMutationOptions<unknown, AppError, BallotVars> as never);

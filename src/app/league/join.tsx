@@ -16,14 +16,21 @@ import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 
 export default function JoinLeague() {
-  const params = useLocalSearchParams<{ code?: string }>();
+  const params = useLocalSearchParams<{ code?: string; m?: string }>();
   const qc = useQueryClient();
   const toast = useToast();
-  const { selectLeague } = useSession();
+  const { selectLeague, leagues } = useSession();
   const [input, setInput] = useState(params.code ?? '');
   const code = input.toUpperCase().replace(/[^A-Z0-9]/g, '');
   const preview = useQuery({ queryKey: ['invite', code], queryFn: () => api.previewInvite(code), enabled: code.length === 8, staleTime: 0, gcTime: 0, retry: false });
   useEffect(() => void forgetInvite(), []);
+
+  // arrivati da un link di convocazione, dopo essere entrati si apre quella partita
+  const open = (id: string) => {
+    selectLeague(id);
+    router.dismissTo('/home');
+    if (params.m) router.push(`/match/${params.m}`);
+  };
 
   const join = useAction(async () => {
     const id = await api.joinLeague(code);
@@ -31,13 +38,14 @@ export default function JoinLeague() {
     return id;
   }, {
     onSuccess: (id) => {
-      selectLeague(id);
       toast('Sei dentro');
-      router.dismissTo('/home');
+      open(id);
     },
   });
 
   const p = preview.data;
+  // un codice di una lega in cui si e' gia' non e' un vicolo cieco: da qui ci si va
+  const already = p?.already_member ? leagues?.find((l) => l.invite_code === code) : undefined;
   return (
     <Screen contentStyle={{ gap: 20 }}>
       <Field
@@ -58,7 +66,11 @@ export default function JoinLeague() {
           </View>
         </Ticket>
       )}
-      <Button testID="submit" title={p?.already_member ? 'Fai già parte di questa lega' : 'Entra nella lega'} busy={join.busy || preview.isFetching} disabled={!p || p.already_member} onPress={() => join.run()} />
+      {already ? (
+        <Button testID="submit" title={`Ci sei già: apri ${already.name}`} onPress={() => open(already.id)} />
+      ) : (
+        <Button testID="submit" title={p?.already_member ? 'Fai già parte di questa lega' : 'Entra nella lega'} busy={join.busy || preview.isFetching} disabled={!p || p.already_member} onPress={() => join.run()} />
+      )}
     </Screen>
   );
 }

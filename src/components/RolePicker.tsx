@@ -28,8 +28,8 @@ export function RolePicker({ value, onChange, optional, exclude }: {
                 tick();
                 onChange(on && optional ? null : r);
               }}
-              style={({ pressed }) => [styles.role, { backgroundColor: on ? c.accent : c.surface }, (off || pressed) && { opacity: 0.4 }]}>
-              <Text v="label" maxFontSizeMultiplier={1.15} style={{ color: on ? c.onAccent : c.text }}>{r}</Text>
+              style={({ pressed }) => [styles.role, { backgroundColor: on ? c.primary : c.surface }, (off || pressed) && { opacity: 0.4 }]}>
+              <Text v="label" maxFontSizeMultiplier={1.15} style={{ color: on ? c.onPrimary : c.text }}>{r}</Text>
             </Pressable>
           );
         })}

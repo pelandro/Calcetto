@@ -36,7 +36,7 @@ export default function Log() {
       case 'voting_reopened': return d.was === 'closed' ? 'Votazione riaperta' : 'Scadenza della votazione spostata';
       case 'ballot_voided': return `Annullata la scheda di ${who}: ${d.reason}`;
       case 'role_changed': return `${who} ora è ${(ROLE_LABEL[d.to as unknown as MemberRole] ?? String(d.to)).toLowerCase()}`;
-      case 'vote_visibility': return String(d.to) === 'everyone' ? 'Voti palesi dalle prossime partite' : 'Voti anonimi dalle prossime partite';
+      case 'vote_visibility': return String(d.to) === 'everyone' ? 'Voti palesi dalle prossime partite' : 'Voti riservati dalle prossime partite';
       case 'member_removed': return `${who} rimosso dalla lega`;
       case 'member_restored': return `${who} riammesso nella lega`;
       case 'member_left': return 'Ha lasciato la lega';

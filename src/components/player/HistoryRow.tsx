@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { outcome, OUTCOME_NAME } from '@/domain/explain';
 import type { HistoryEntry } from '@/domain/types';
-import { fmtAvg, fmtFixed, fmtShort } from '@/lib/format';
+import { fmtShort, fmtVote } from '@/lib/format';
 import { useTheme, voteColor } from '@/theme';
 import { Icon } from '@/ui/icons';
 import { Num } from '@/ui/Num';
@@ -17,23 +17,23 @@ export function HistoryRow({ h }: { h: HistoryEntry }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${fmtShort(h.starts_at)}, ${OUTCOME_NAME[o]} ${own} a ${theirs}. ${did}. ${h.rating !== null ? `Voto ${fmtAvg(h.rating)}` : 'Senza voto'}`}
+      accessibilityLabel={`${fmtShort(h.starts_at)}, ${OUTCOME_NAME[o]} ${own} a ${theirs}. ${did}. ${h.rating !== null ? `Voto ${fmtVote(h.rating)}` : 'Senza voto'}`}
       onPress={() => router.push(`/match/${h.match_id}`)}
       android_ripple={{ color: c.chalk }}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.raised }]}>
-      <View style={[styles.outcome, { backgroundColor: o === 'V' ? c.accent : c.raised }]}>
-        <Text v="label" allowFontScaling={false} style={{ color: o === 'V' ? c.onAccent : o === 'P' ? c.warm : c.text }}>{o}</Text>
+      <View style={[styles.outcome, { backgroundColor: o === 'V' ? c.good : c.raised }]}>
+        <Text v="label" allowFontScaling={false} style={{ color: o === 'V' ? c.onGood : o === 'P' ? c.warm : c.text }}>{o}</Text>
       </View>
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
           <Num size={22}>{own}–{theirs}</Num>
           <Text v="small" tone="dim">{fmtShort(h.starts_at)}</Text>
-          {h.is_mvp && <Icon name="crown" size={15} color={c.good} />}
+          {h.is_mvp && <Icon name="crown" size={15} color={c.accentInk} />}
         </View>
         <Text v="small" tone="dim" numberOfLines={1}>{did}</Text>
       </View>
       {h.rating !== null ? (
-        <Num size={30} color={voteColor(h.rating, c)}>{h.rating === 10 ? '10' : fmtFixed(h.rating)}</Num>
+        <Num size={30} color={voteColor(h.rating, c)}>{fmtVote(h.rating)}</Num>
       ) : (
         <Text v="small" tone="dim">{h.status === 'voting' ? 'Si vota' : 's.v.'}</Text>
       )}

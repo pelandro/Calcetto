@@ -1,11 +1,11 @@
 import { useMutation, useMutationState } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TeamDot } from '@/components/match/Score';
 import { VoteRail } from '@/components/match/VoteRail';
-import { BALLOT, newId, type BallotVars } from '@/data/actions';
+import { api, BALLOT, newId, useAction, type BallotVars } from '@/data/actions';
 import { useMatch } from '@/data/hooks';
 import type { MatchDetail } from '@/data/queries';
 import { VOTE_PROMISE, visibilityOf } from '@/domain/permissions';
@@ -30,27 +30,40 @@ export default function Vote() {
   const draft = useDraft<Record<string, number>>(`tt.vote.${id}`);
   const online = useOnline();
   const sending = useMutationState({ filters: { mutationKey: BALLOT, status: 'pending' }, select: (m) => m.state.variables as BallotVars }).some((v) => v?.matchId === id);
+  const toast = useToast();
+  const { me } = useCurrentLeague();
+  // chi ha gia' votato puo' correggere finche' la votazione e' aperta: si riparte dai voti mandati
+  const [previous, setPrevious] = useState<string[] | null>(null);
+  const reopen = useAction(() => api.myBallot(id), {
+    onSuccess: (rows) => {
+      draft.save(Object.fromEntries(rows.map((r) => [r.target_id, Number(r.score)])));
+      setPrevious(rows.map((r) => r.target_id));
+    },
+    onError: (e) => toast(e.message, 'error'),
+  });
 
   if (!data || loading || draft.value === undefined) return <Screen><Loading of={[query, ...essential]}><Skeleton height={90} /><Skeleton height={90} /><Skeleton height={90} /></Loading></Screen>;
   if (sending && !online) return <Screen><Empty icon="offline" title="Voti pronti" body="Li ho salvati sul telefono: partono da soli appena torni online." action="Torna alla partita" onAction={() => router.back()} /></Screen>;
-  if (!data.voting.some((v) => v.i_must_vote)) {
+  if (!previous && !data.voting.some((v) => v.i_must_vote)) {
     const closed = data.match.status !== 'voting';
+    const voted = data.voting.some((v) => v.member_id === me.id && v.done);
     return (
       <Screen>
         <Empty
           icon="check"
           title={closed ? 'La votazione è chiusa' : 'Hai già votato'}
-          body={closed ? 'Le pagelle sono pubblicate.' : 'Le medie escono quando hanno votato tutti, o allo scadere del tempo.'}
+          body={closed ? 'Le pagelle sono pubblicate.' : 'Le medie escono quando hanno votato tutti, o allo scadere del tempo. Fino ad allora puoi ripensarci.'}
           action="Vai alla partita"
           onAction={() => router.dismissTo(`/match/${id}`)}
         />
+        {!closed && voted && <Button testID="edit-votes" kind="secondary" icon="edit" title="Cambia i miei voti" busy={reopen.busy} onPress={() => reopen.run()} />}
       </Screen>
     );
   }
-  return <Ballot d={data} draft={draft} />;
+  return <Ballot d={data} draft={draft} previous={previous} />;
 }
 
-function Ballot({ d, draft }: { d: MatchDetail; draft: ReturnType<typeof useDraft<Record<string, number>>> }) {
+function Ballot({ d, draft, previous }: { d: MatchDetail; draft: ReturnType<typeof useDraft<Record<string, number>>>; previous: string[] | null }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
@@ -60,8 +73,9 @@ function Ballot({ d, draft }: { d: MatchDetail; draft: ReturnType<typeof useDraf
   const visibility = visibilityOf(d.match);
 
   const mySide = d.roster.find((r) => r.member_id === me.id)?.team ?? 'A';
-  const targets = d.voting.filter((v) => v.i_must_vote).map((v) => v.member_id);
   const entry = new Map(d.roster.map((r) => [r.member_id, r]));
+  // correggendo: quelli votati l'altra volta (se sono ancora in campo) e chi si e' aggiunto dopo
+  const targets = [...new Set([...(previous ?? []).filter((t) => entry.get(t)?.played), ...d.voting.filter((v) => v.i_must_vote).map((v) => v.member_id)])];
   const votes = Object.fromEntries(Object.entries(draft.value ?? {}).filter(([k]) => targets.includes(k)));
   const given = Object.keys(votes).length;
   const missing = targets.length - given;
@@ -73,7 +87,7 @@ function Ballot({ d, draft }: { d: MatchDetail; draft: ReturnType<typeof useDraf
     mutationKey: BALLOT,
     onSuccess: () => {
       void draft.clear();
-      toast('Voti inviati');
+      toast(previous ? 'Voti aggiornati' : 'Voti inviati');
       router.dismissTo(`/match/${d.match.id}`);
     },
     onError: (e) => toast(e.message, 'error'),
@@ -117,12 +131,12 @@ function Ballot({ d, draft }: { d: MatchDetail; draft: ReturnType<typeof useDraf
           </View>
           <Button
             testID="send-votes"
-            title={missing ? `${missing === 1 ? 'Manca' : 'Mancano'} ${count(missing, 'voto', 'voti')}` : 'Invia i voti'}
+            title={missing ? `${missing === 1 ? 'Manca' : 'Mancano'} ${count(missing, 'voto', 'voti')}` : previous ? 'Invia i nuovi voti' : 'Invia i voti'}
             disabled={missing > 0}
             busy={send.isPending}
-            onPress={() => send.mutate({ leagueId: league.id, matchId: d.match.id, requestId: request.current, votes, visibility })}
+            onPress={() => send.mutate({ leagueId: league.id, matchId: d.match.id, requestId: request.current, votes, visibility, replace: !!previous })}
           />
-          <Text testID="vote-promise" v="small" tone="dim" center>{VOTE_PROMISE[visibility]} Una volta inviati non si cambiano.</Text>
+          <Text testID="vote-promise" v="small" tone="dim" center>{VOTE_PROMISE[visibility]} Si correggono finché la votazione è aperta.</Text>
         </ActionBar>
       }>
       {group(mySide)}

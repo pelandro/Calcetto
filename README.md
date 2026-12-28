@@ -1,6 +1,6 @@
 # Ognissanti FC
 
-App nativa iOS e Android per il calcetto fra amici: convocazioni, formazione, risultato, pagelle, carte giocatore, Overall, classifiche e stagioni. Ogni gruppo è una lega privata in cui si entra con un codice.
+App nativa iOS e Android per il calcetto fra amici: convocazioni (anche con la data ai voti), formazione o due squadre quando si gioca fra di noi, risultato, pagelle, carte giocatore, Overall, classifiche, bilancio contro gli avversari, quote e stagioni. Ogni gruppo è una lega privata in cui si entra con un codice.
 
 Expo (React Native, TypeScript) per l'app, Supabase (Postgres, accessi, aggiornamenti dal vivo, foto) per i dati. Non è un sito e non usa WebView.
 

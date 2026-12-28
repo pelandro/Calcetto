@@ -1,71 +1,76 @@
 /**
  * Ognissanti FC, design system.
- * Superfici chiare e ariose, angoli ampi. Il blu del sintetico guida azioni e dati, il lime dei fratini segna gli stati.
+ * Superfici calde e ariose, angoli ampi. Il granata della squadra guida le azioni, l'oro i dati e cio' che e' scelto
+ * sul fondo scuro; il verde dice «ci sono» e «bene». Il lime resta a una cosa sola: tocca a te.
  * I numeri che contano hanno il carattere delle maglie, dappertutto; il resto e' Figtree.
  */
 const dark = {
-  bg: '#0C0E11',
-  surface: '#171A1F',
-  raised: '#262B32',
+  bg: '#100D0C',
+  surface: '#1A1615',
+  raised: '#2A2422',
   /** binario vuoto di un controllo da trascinare */
-  track: '#3A414B',
+  track: '#463E3A',
   /** scelta segmentata: fondo e cursore */
-  well: '#1B1F25',
-  thumb: '#353C46',
+  well: '#201B1A',
+  thumb: '#3D3532',
   /** divisori e bordi */
-  chalk: 'rgba(235, 240, 250, 0.10)',
-  chalkStrong: 'rgba(235, 240, 250, 0.36)',
-  text: '#F4F6F8',
-  dim: '#A7AFBA',
-  faint: '#8B94A1',
-  /** azione principale */
-  primary: '#3A62F2',
+  chalk: 'rgba(245, 236, 224, 0.10)',
+  chalkStrong: 'rgba(245, 236, 224, 0.36)',
+  text: '#F7F4F0',
+  dim: '#B4ACA4',
+  faint: '#9A928A',
+  /** azione principale e scelta attiva */
+  primary: '#A5272D',
   onPrimary: '#FFFFFF',
-  /** stato attivo, in evidenza */
+  /** tocca a te: pagelle da fare, risposta che manca. Nient'altro */
   accent: '#D3F545',
   onAccent: '#171C08',
-  /** blu usato come testo o tratto sul fondo */
-  accentInk: '#8DA8FF',
-  /** buon risultato: voti alti, MVP, confronto vinto. Il blu resta a cio' che si tocca */
+  /** il colore della squadra usato come testo o tratto sul fondo */
+  accentInk: '#E9B666',
+  /** oro pieno: cio' che ti riguarda o e' da notare */
+  highlight: '#E9B666',
+  onHighlight: '#241603',
+  /** ci sono, pagato, vinta, voti alti */
   good: '#6FDDA0',
+  onGood: '#08200F',
   warm: '#FF9B73',
   danger: '#FF8A80',
-  dangerFill: '#B3322A',
-  scrim: 'rgba(4, 6, 10, 0.7)',
+  dangerFill: '#C0392F',
+  scrim: 'rgba(8, 5, 4, 0.7)',
 };
 
 export type Colors = { [K in keyof typeof dark]: string };
 
 const light: Colors = {
-  bg: '#F2F3F5',
+  bg: '#F4F1EC',
   surface: '#FFFFFF',
-  raised: '#E4E8EE',
-  track: '#C9CFD8',
-  well: '#E0E4EA',
+  raised: '#EAE4DB',
+  track: '#D3CABD',
+  well: '#E7E0D6',
   thumb: '#FFFFFF',
-  chalk: 'rgba(20, 28, 45, 0.09)',
-  chalkStrong: 'rgba(20, 28, 45, 0.36)',
-  text: '#12151B',
-  dim: '#59616D',
-  faint: '#5B636F',
-  primary: '#2350EB',
+  chalk: 'rgba(40, 24, 14, 0.09)',
+  chalkStrong: 'rgba(40, 24, 14, 0.36)',
+  text: '#17120F',
+  dim: '#635A52',
+  faint: '#655C54',
+  primary: '#7E1518',
   onPrimary: '#FFFFFF',
   accent: '#CDF23A',
   onAccent: '#171C08',
-  accentInk: '#2350EB',
+  accentInk: '#7E1518',
+  highlight: '#CF9440',
+  onHighlight: '#241603',
   good: '#0B6E3F',
-  warm: '#AB3A0A',
-  danger: '#B3261A',
-  dangerFill: '#B3261A',
-  scrim: 'rgba(18, 21, 27, 0.45)',
+  onGood: '#FFFFFF',
+  warm: '#A23C07',
+  danger: '#BE2619',
+  dangerFill: '#BE2619',
+  scrim: 'rgba(30, 20, 14, 0.45)',
 };
 
 export const palettes = { dark, light };
 
-/**
- * I colori delle maglie di Ognissanti FC, uguali nei due temi. Vestono cio' che e' nostro: maglie, carte, campo,
- * immagini da mandare nel gruppo. Pulsanti e collegamenti restano blu, cosi' si riconosce sempre cosa si tocca.
- */
+/** I colori delle maglie di Ognissanti FC, uguali nei due temi: maglie, carte, campo, immagini da mandare nel gruppo. */
 export const club = {
   white: '#FBFAF6',
   black: '#16130F',
@@ -75,6 +80,9 @@ export const club = {
   goldLight: '#F2CC85',
   /** gli avversari: un grigio qualunque, non si contendono la scena */
   rival: '#59616D',
+  /** il sintetico: un verde spento, che lascia leggere maglie e nomi */
+  grass: '#27573F',
+  grassStripe: '#224D38',
 } as const;
 
 /** Le sei strisce del Porcobaleno: bandierina e carta di chi ha preso il voto piu' basso. */

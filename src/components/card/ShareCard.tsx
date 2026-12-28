@@ -9,20 +9,27 @@ import { Crest } from '../club/Crest';
 
 /** Larghezza di progetto: l'immagine esce tre volte tanto, 1080 punti. */
 export const SHARE_W = 360;
+const SETTLE = 600;
 
 /**
  * Immagine da mandare nel gruppo, sulla maglia nera di Ognissanti qualunque sia il tema.
- * Sta montata fuori schermo cosi' foto e caratteri sono gia' caricati quando si preme Condividi.
+ * Si monta fuori schermo solo alla prima condivisione: tenerla sempre pronta raddoppiava il lavoro di ogni schermata.
+ * Prima di fotografarla si aspetta che disegni e foto (gia' in memoria, perche' a schermo ci sono) siano arrivati.
  */
 export function useShareImage(content: ReactNode, { caption, title, height = 450 }: { caption: string; title: string; height?: number }) {
   const ref = useRef<ComponentRef<typeof View>>(null);
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   const share = async () => {
     if (busy) return;
     setBusy(true);
     try {
+      if (!mounted) {
+        setMounted(true);
+        await new Promise((done) => setTimeout(done, SETTLE));
+      }
       const uri = await captureRef(ref, { format: 'png', quality: 1, width: SHARE_W * 3, height: height * 3, result: Platform.OS === 'web' ? 'data-uri' : 'tmpfile' });
       if (Platform.OS === 'web') {
         const a = document.createElement('a');
@@ -37,7 +44,7 @@ export function useShareImage(content: ReactNode, { caption, title, height = 450
   };
 
   const { ink, dim } = CLUB_TONES.black;
-  const frame = (
+  const frame = mounted && (
     <View style={styles.off} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <View ref={ref} collapsable={false} style={{ width: SHARE_W, height, overflow: 'hidden' }}>
         <ClubBackdrop width={SHARE_W} height={height} leaves={0.6} />

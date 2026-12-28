@@ -1,5 +1,6 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, G, Path } from 'react-native-svg';
 import { Foliage } from '@/components/club/Foliage';
 import type { Match } from '@/domain/types';
@@ -30,6 +31,14 @@ export function TeamShirt({ side, goals, name, width, testID }: { side: 'A' | 'B
   const label = name ? Math.min(width * 0.088, (width * 0.56) / (name.length * 0.56)) : 0;
   // meta' delle foglie resta sotto l'orlo, cosi' salgono di fianco al numero senza coprirlo
   const leaves = { w: 150, sunk: 44 };
+  // a ogni gol segnato il numero ha un sussulto
+  const pop = useSharedValue(1);
+  const before = useRef(goals);
+  useEffect(() => {
+    if (before.current !== goals) pop.value = withSequence(withTiming(1.22, { duration: 110 }), withTiming(1, { duration: 170 }));
+    before.current = goals;
+  }, [goals, pop]);
+  const popped = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
   return (
     <View style={{ width, height: width * 1.1 }}>
       <Svg width={width} height={width * 1.1} viewBox="0 0 200 220" style={StyleSheet.absoluteFill}>
@@ -51,7 +60,9 @@ export function TeamShirt({ side, goals, name, width, testID }: { side: 'A' | 'B
         </View>
       )}
       {!!name && <Text allowFontScaling={false} numberOfLines={1} center style={[styles.on, { top: width * 0.18, fontFamily: font.semibold, fontSize: label, lineHeight: label * 1.35, color: ink }]}>{name}</Text>}
-      <Text testID={testID} allowFontScaling={false} center style={[styles.on, { top: width * (name ? 0.545 : 0.5) - (size * NUM_LINE) / 2, fontFamily: font.numberBold, fontSize: size, lineHeight: size * NUM_LINE, letterSpacing: 0, color: ink, includeFontPadding: false }]}>{goals}</Text>
+      <Animated.View style={[styles.on, { top: width * (name ? 0.545 : 0.5) - (size * NUM_LINE) / 2 }, popped]}>
+        <Text testID={testID} allowFontScaling={false} center style={{ fontFamily: font.numberBold, fontSize: size, lineHeight: size * NUM_LINE, letterSpacing: 0, color: ink, includeFontPadding: false }}>{goals}</Text>
+      </Animated.View>
     </View>
   );
 }

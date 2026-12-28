@@ -3,6 +3,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShareImage } from '@/components/card/ShareCard';
 import { CLUB_TONES, ClubBackdrop, type ClubTone } from '@/components/club/ClubBackdrop';
@@ -12,7 +14,7 @@ import { Awards, Big, Figures, SeasonPoster, Step, teamFigures } from '@/compone
 import { awardsQuery, historyQuery, partnershipsQuery, teamRecordQuery } from '@/data/queries';
 import { awardList } from '@/domain/cards';
 import { bestPairs, seasonOf } from '@/domain/team';
-import { count, fmtAvg, fmtDay } from '@/lib/format';
+import { count, fmtDay, fmtVote } from '@/lib/format';
 import { tick } from '@/lib/haptics';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
@@ -70,7 +72,14 @@ export default function Recap() {
     setAt(to);
   };
 
+  // si sfoglia anche col dito, da una parte e dall'altra
+  const swipe = Gesture.Pan().runOnJS(true).activeOffsetX([-24, 24]).failOffsetY([-30, 30]).onEnd((e) => {
+    if (e.translationX < -40 && !last) go(i + 1);
+    else if (e.translationX > 40 && i > 0) go(i - 1);
+  });
+
   return (
+    <GestureDetector gesture={swipe}>
     <View style={{ flex: 1 }}>
       <StatusBar style={tone === 'white' ? 'dark' : 'light'} />
       <ClubBackdrop tone={tone} width={width} height={height} />
@@ -90,7 +99,7 @@ export default function Recap() {
           <Pressable testID="recap-back" accessibilityRole="button" accessibilityLabel="Indietro" disabled={i === 0} onPress={() => go(i - 1)} style={{ flex: 1 }} />
           <Pressable testID="recap-next" accessibilityRole="button" accessibilityLabel="Avanti" disabled={last} onPress={() => go(i + 1)} style={{ flex: 2 }} />
         </View>
-        <View key={key} testID={`slide-${key}`} style={styles.body}>{body}</View>
+        <Animated.View key={key} entering={FadeIn.duration(220)} testID={`slide-${key}`} style={styles.body}>{body}</Animated.View>
       </View>
       <View style={{ paddingHorizontal: 28, paddingBottom: insets.bottom + 20, minHeight: 72 + insets.bottom, justifyContent: 'flex-end' }}>
         {last
@@ -99,6 +108,7 @@ export default function Recap() {
       </View>
       {image.frame}
     </View>
+    </GestureDetector>
   );
 
   function build(): Slide[] {
@@ -120,7 +130,7 @@ export default function Recap() {
       ...(mine.played ? [{
         key: 'you', tone: 'maroon' as const,
         body: <>
-          <View style={{ gap: 8 }}><Big value={mine.average === null ? mine.played : fmtAvg(mine.average)} tone="maroon" size={big} />{title('maroon', mine.average === null ? 'le tue presenze' : 'la tua media voto')}</View>
+          <View style={{ gap: 8 }}><Big value={mine.average === null ? mine.played : fmtVote(mine.average)} tone="maroon" size={big} />{title('maroon', mine.average === null ? 'le tue presenze' : 'la tua media voto')}</View>
           <Step i={1}><Figures tone="maroon" list={[[mine.played, mine.played === 1 ? 'presenza' : 'presenze'], [mine.goals, 'gol'], [mine.assists, 'assist']]} /></Step>
           {mine.mvps > 0 && <Step i={2}>{say('maroon', `MVP della partita ${count(mine.mvps, 'volta', 'volte')}.`)}</Step>}
         </>,
@@ -128,7 +138,7 @@ export default function Recap() {
       ...(best && mine.best ? [{
         key: 'best', tone: 'white' as const,
         body: <>
-          <View style={{ gap: 8 }}><Big value={fmtAvg(mine.best.rating!)} tone="white" size={big} />{title('white', 'la tua partita migliore')}</View>
+          <View style={{ gap: 8 }}><Big value={fmtVote(mine.best.rating!)} tone="white" size={big} />{title('white', 'la tua partita migliore')}</View>
           <Step i={1}>{say('white', [fmtDay(best.starts_at), mine.best.goals && `${mine.best.goals} gol`, mine.best.assists && `${mine.best.assists} assist`].filter(Boolean).join(', '))}</Step>
           <Step i={2}><View style={{ alignItems: 'flex-start' }}><ShirtScore match={best} width={small ? 92 : 120} /></View></Step>
         </>,

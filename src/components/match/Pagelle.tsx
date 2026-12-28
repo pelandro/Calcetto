@@ -2,9 +2,8 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { PigFlag } from '@/components/player/PigFlag';
 import { worstOf } from '@/domain/cards';
-import { fmtXp } from '@/domain/xp';
 import type { Match, Rating, RosterEntry } from '@/domain/types';
-import { count, fmtAvg, fmtFixed } from '@/lib/format';
+import { count, fmtVote } from '@/lib/format';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { useTheme, voteColor } from '@/theme';
@@ -20,10 +19,11 @@ import { TeamDot } from './Score';
 export function Pagelle({ match, ratings, roster }: { match: Match; ratings: Rating[]; roster: RosterEntry[] }) {
   const { c } = useTheme();
   const { member, name } = useLeagueData();
-  const { me } = useCurrentLeague();
+  const { me, league } = useCurrentLeague();
   const narrow = useWindowDimensions().width < 360;
   const sideOf = new Map(roster.map((r) => [r.member_id, r.team]));
-  const worst = worstOf(ratings);
+  // la lega puo' spegnere il Porcobaleno: il voto piu' basso non si segnala
+  const worst = league.porcobaleno === false ? new Set<string>() : worstOf(ratings);
   const rows = [...ratings].sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999) || name(a.member_id).localeCompare(name(b.member_id), 'it'));
   if (rows.every((r) => r.rating === null)) {
     return <Text tone="dim">Hanno votato in troppo pochi per pubblicare delle medie. La partita conta per presenze, gol e assist, non per l&apos;Overall.</Text>;
@@ -38,26 +38,24 @@ export function Pagelle({ match, ratings, roster }: { match: Match; ratings: Rat
             key={r.member_id}
             testID={`pagella-${name(r.member_id)}`}
             accessibilityRole="button"
-            accessibilityLabel={`${r.rank ? `${r.rank}°, ` : ''}${name(r.member_id)}, ${r.rating !== null ? `media ${fmtAvg(r.rating)} su ${count(r.votes_count, 'voto', 'voti')}` : 'senza voto'}${r.is_mvp ? ', MVP' : low ? ', Porcobaleno della partita' : ''}`}
+            accessibilityLabel={`${r.rank ? `${r.rank}°, ` : ''}${name(r.member_id)}, ${r.rating !== null ? `media ${fmtVote(r.rating)} su ${count(r.votes_count, 'voto', 'voti')}` : 'senza voto'}${r.is_mvp ? ', MVP' : low ? ', Porcobaleno della partita' : ''}`}
             onPress={() => router.push(`/player/${r.member_id}`)}
             android_ripple={{ color: c.chalk }}
             style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.raised }]}>
             <Num size={21} center color={c.faint} style={{ width: 24 }}>{r.rank ?? '–'}</Num>
-            <Avatar member={member(r.member_id)} size={narrow ? 34 : 42} ring={r.is_mvp ? c.accent : undefined} />
+            <Avatar member={member(r.member_id)} size={narrow ? 34 : 42} ring={r.is_mvp ? c.highlight : undefined} />
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 {side && <TeamDot side={side} size={11} />}
                 <Text v="strong" numberOfLines={1} style={{ flexShrink: 1 }}>{name(r.member_id)}</Text>
                 {r.member_id === me.id && <You />}
-                {r.is_mvp && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}><Icon name="crown" size={14} color={c.good} />{!narrow && <Text v="smallStrong" tone="good">MVP</Text>}</View>}
+                {r.is_mvp && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}><Icon name="crown" size={14} color={c.accentInk} />{!narrow && <Text v="smallStrong" tone="accentInk">MVP</Text>}</View>}
                 {low && <PigFlag />}
               </View>
-              <Text v="small" tone="dim" numberOfLines={1}>
-                {[(!narrow || !r.xp) && count(r.votes_count, 'voto', 'voti'), r.xp && fmtXp(r.xp.total)].filter(Boolean).join(', ')}
-              </Text>
+              <Text v="small" tone="dim" numberOfLines={1}>{count(r.votes_count, 'voto', 'voti')}</Text>
             </View>
             {r.rating !== null ? (
-              <Num size={30} color={voteColor(r.rating, c)}>{r.rating === 10 ? '10' : fmtFixed(r.rating)}</Num>
+              <Num size={30} color={voteColor(r.rating, c)}>{fmtVote(r.rating)}</Num>
             ) : (
               <Text v="small" tone="dim">s.v.</Text>
             )}

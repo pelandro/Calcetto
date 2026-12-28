@@ -27,9 +27,9 @@ export function randomSplit(list: Candidate[], rnd: () => number = Math.random):
 /**
  * Divide in due squadre equilibrate per Overall, senza mettere due portieri dalla stessa parte.
  * Ogni chiamata sceglie a caso fra le soluzioni quasi pari alla migliore: si puo' ripremere
- * finche' il gruppo e' contento.
+ * finche' il gruppo e' contento. `last`: le squadre dell'ultima volta; a pari equilibrio si preferiscono compagni diversi.
  */
-export function balancedSplit(list: Candidate[], rnd: () => number = Math.random): Split {
+export function balancedSplit(list: Candidate[], rnd: () => number = Math.random, last?: Split): Split {
   const n = list.length;
   if (n < 2) return Object.fromEntries(list.map((c) => [c.id, 'A']));
   const sizeA = Math.floor(n / 2);
@@ -77,10 +77,26 @@ export function balancedSplit(list: Candidate[], rnd: () => number = Math.random
   }
 
   const all = [...solutions.values()].sort((x, y) => x.cost - y.cost);
-  const good = all.filter((s) => s.cost <= all[0].cost + 0.75).slice(0, 12);
+  let good = all.filter((s) => s.cost <= all[0].cost + 0.75);
+  if (last) {
+    // fra quelle equilibrate, le meta' che rimettono insieme meno coppie
+    const again = good.map((s) => ({ s, n: repeated(list, s.a, last) })).sort((x, y) => x.n - y.n || x.s.cost - y.s.cost);
+    good = again.filter((x) => x.n <= again[0].n + 1).map((x) => x.s);
+  }
+  good = good.slice(0, 12);
   const { a } = good[Math.floor(rnd() * good.length)];
   const flip = rnd() < 0.5;
   return Object.fromEntries(list.map((c, i) => [c.id, a.has(i) !== flip ? 'A' : 'B']));
+}
+
+/** Quante coppie dell'ultima volta si ritrovano dalla stessa parte. */
+function repeated(list: Candidate[], a: Set<number>, last: Split): number {
+  let n = 0;
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+    const side = last[list[i].id];
+    if (side && side === last[list[j].id] && a.has(i) === a.has(j)) n++;
+  }
+  return n;
 }
 
 /** Differenza di Overall medio, piu' penalita' quando i ruoli sono distribuiti male. */

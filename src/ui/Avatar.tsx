@@ -5,6 +5,14 @@ import { useLeagueData } from '@/state/league-data';
 import { club, faceColors, font, useTheme } from '@/theme';
 import { Text } from './Text';
 
+/** Due lettere distinguono Marco da Matteo: le iniziali di nome e cognome, o le prime due del soprannome. */
+export function initialsOf(name: string) {
+  const words = name.trim().split(/\s+/);
+  if (words.length > 1) return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
+  const [first = '', second = ''] = [...words[0]];
+  return first.toUpperCase() + second.toLowerCase();
+}
+
 /** In campo chi non ha una foto porta la maglia: bianca, o nera se sta in porta. */
 type Shirt = 'field' | 'keeper';
 const SHIRT = { field: [club.white, club.maroon], keeper: [club.black, club.goldLight] } as const;
@@ -20,7 +28,7 @@ export function AvatarView({ name, seed, url, cacheKey, size, ring, shirt }: { n
       {url ? (
         <Image source={{ uri: url, cacheKey: cacheKey ?? undefined }} contentFit="cover" contentPosition="top" transition={120} style={StyleSheet.absoluteFill} />
       ) : (
-        <Text allowFontScaling={false} style={{ fontFamily: font.display, fontSize: size * 0.42, lineHeight: size * 0.56, color: ink }}>{name.charAt(0).toUpperCase()}</Text>
+        <Text allowFontScaling={false} style={{ fontFamily: font.display, fontSize: size * 0.38, lineHeight: size * 0.52, color: ink }}>{initialsOf(name)}</Text>
       )}
     </View>
   );

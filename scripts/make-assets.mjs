@@ -18,10 +18,10 @@ const svg = (inner, { bg = 'none', scale = 1 } = {}) => `<svg xmlns="http://www.
   <rect width="1024" height="1024" fill="${bg}"/>
   <g transform="translate(512 512) scale(${scale}) translate(-512 -512)">${inner}</g></svg>`;
 
-const BRAND = { ink: '#D3F545', line: '#FFFFFF' };
+const BRAND = { ink: '#E9B666', line: '#FBFAF6' };
 const WHITE = { ink: '#FFFFFF', line: '#FFFFFF' };
 const files = {
-  'icon.png': svg(mark(BRAND), { bg: '#2453DC' }),
+  'icon.png': svg(mark(BRAND), { bg: '#7E1518' }),
   'adaptive-foreground.png': svg(mark(BRAND), { scale: 0.66 }),
   'adaptive-mono.png': svg(mark(WHITE), { scale: 0.66 }),
   'splash.png': svg(mark({ ...BRAND, from: 84, to: 940 })),

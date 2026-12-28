@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { api } from '@/data/actions';
 import { inboxQuery } from '@/data/queries';
@@ -41,6 +41,18 @@ export default function Notifications() {
     router.push(routeFor(n) as never);
   };
 
+  const row = (n: AppNotification) => (
+    <Row
+      key={n.id}
+      left={<View style={{ width: 24, alignItems: 'center' }}><Icon name={ICON[n.kind] ?? 'bell'} size={21} color={fresh.has(n.id) ? c.accentInk : c.faint} /></View>}
+      title={n.title}
+      subtitle={`${n.body}\n${timeAgo(n.created_at, now)}${leagues && leagues.length > 1 ? `, ${leagues.find((l) => l.id === n.league_id)?.name ?? ''}` : ''}`}
+      subtitleLines={4}
+      chevron={false}
+      onPress={() => open(n)}
+    />
+  );
+
   return (
     <Screen refresh>
       {!data ? (
@@ -48,20 +60,32 @@ export default function Notifications() {
       ) : !data.length ? (
         <Empty icon="bell" title="Nessuna notifica" body="Convocazioni, posti liberati e pagelle compariranno qui." />
       ) : (
-        <Group>
-          {data.map((n) => (
-            <Row
-              key={n.id}
-              left={<View style={{ width: 24, alignItems: 'center' }}><Icon name={ICON[n.kind] ?? 'bell'} size={21} color={fresh.has(n.id) ? c.accentInk : c.faint} /></View>}
-              title={n.title}
-              subtitle={`${n.body}\n${timeAgo(n.created_at, now)}${leagues && leagues.length > 1 ? `, ${leagues.find((l) => l.id === n.league_id)?.name ?? ''}` : ''}`}
-              subtitleLines={4}
-              chevron={false}
-              onPress={() => open(n)}
-            />
-          ))}
-        </Group>
+        <View style={{ gap: 12 }}>
+          {grouped(data).map((list) => <Thread key={list[0].id} list={list} row={row} />)}
+        </View>
       )}
     </Screen>
+  );
+}
+
+/** Gli avvisi della stessa partita stanno insieme, nell'ordine del piu' recente. */
+function grouped(all: AppNotification[]) {
+  const groups = new Map<string, AppNotification[]>();
+  for (const n of all) groups.set(n.match_id ?? n.id, [...(groups.get(n.match_id ?? n.id) ?? []), n]);
+  return [...groups.values()];
+}
+
+/** L'ultimo avviso in vista, i precedenti a richiesta. */
+function Thread({ list, row }: { list: AppNotification[]; row: (n: AppNotification) => ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const [first, ...older] = list;
+  return (
+    <Group>
+      {row(first)}
+      {open && older.map(row)}
+      {older.length > 0 && (
+        <Row testID="older-notices" title={open ? 'Nascondi i precedenti' : older.length === 1 ? 'Un altro avviso su questa partita' : `Altri ${older.length} avvisi su questa partita`} selected={open} chevron={false} onPress={() => setOpen(!open)} />
+      )}
+    </Group>
   );
 }

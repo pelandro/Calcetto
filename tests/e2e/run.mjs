@@ -301,6 +301,19 @@ await step('A votazione aperta nessuna media è visibile', async () => {
   must((await row('select count(*)::int n from match_ratings where match_id = $1', [matchId])).n === 0, 'medie già calcolate');
 });
 
+await step('Finché la votazione è aperta Beppe può correggere i suoi voti', async () => {
+  const scores = async () => (await db.query('select score from votes where match_id = $1 order by score', [matchId])).rows.map((r) => Number(r.score)).join();
+  await beppe.go(`/match/${matchId}`);
+  await beppe.tap('edit-votes');
+  await beppe.see('Hai già votato');
+  await beppe.tap('edit-votes');
+  await beppe.see('Invia i nuovi voti'); // si riparte dai voti mandati
+  await rate(beppe, 'Zio', 5);
+  await beppe.tap('send-votes');
+  await beppe.see('Voti aggiornati');
+  await until(async () => (await scores()) === '5,6,7.5,8', `voti non aggiornati: ${await scores()}`);
+});
+
 await step('Anna vota offline; con l\'ultima scheda le pagelle escono da sole per tutti', async () => {
   const targets = (await db.query('select member_id from match_participants where match_id = $1 and played', [matchId])).rows.map((r) => r.member_id);
   for (const o of others) {
@@ -349,7 +362,7 @@ await step('Anna, che amministra, legge chi ha dato quale voto; Beppe no, e chi 
   await beppe.t('pagella-Dino').waitFor();
   must((await beppe.t('open-votes').count()) === 0, 'Beppe vede la voce dei voti');
   await beppe.go(`/match/${matchId}/votes`);
-  await beppe.see('Voti anonimi');
+  await beppe.see('Voti riservati');
 });
 
 await step('Anna nomina Beppe vice dal suo profilo, e rende palesi i voti: resta scritto nel registro', async () => {
@@ -617,6 +630,135 @@ await step('Beppe recupera la password con il codice arrivato per email', async 
   await beppe.see('Password cambiata');
   const again = await createClient(API, KEY, { auth: { persistSession: false } }).auth.signInWithPassword({ email: beppe.email, password: 'nuova-password-9' });
   must(!again.error, 'la nuova password non funziona');
+});
+
+const pad = (n) => String(n).padStart(2, '0');
+const field = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const mails = async (to) => (await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}`)).json()).messages ?? [];
+/** Il codice di 6 cifre dell'ultima email arrivata a un indirizzo, dopo quelle gia' viste. */
+async function code6(to, seen = 0) {
+  for (let i = 0; i < 40; i++) {
+    const list = await mails(to);
+    if (list.length > seen) return /\b\d{6}\b/.exec((await (await fetch(`${MAIL}/api/v1/message/${list[0].ID}`)).json()).Text)?.[0];
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`email non arrivata a ${to}`);
+}
+
+await step('Data ai voti: Beppe segna quando può, Anna sceglie e la partita prende quella data', async () => {
+  await anna.go('/match/new');
+  await anna.type('venue', 'Campo Voto');
+  await anna.tap('poll');
+  await anna.tap('submit');
+  await anna.t('share-fresh').waitFor();
+  const read = () => row("select id, starts_at, date_options from matches where league_id = $1 and venue = 'Campo Voto'", [leagueId]);
+  const before = await read();
+  must(before.date_options.length === 2, `proposte: ${before.date_options}`);
+  await beppe.go('/home');
+  await beppe.tap('vote-date');
+  await beppe.tap('date-1');
+  await beppe.shot('sondaggio');
+  await beppe.tap('save-dates');
+  await beppe.see('Segnato');
+  await anna.go(`/match/${before.id}/dates`);
+  await anna.see('1 disponibile: Beppe');
+  await anna.tap('choose-1'); // la conferma si accetta da sola
+  await anna.see('Data decisa, avvisati tutti');
+  const after = await read();
+  must(after.date_options === null && after.starts_at.getTime() === new Date(before.date_options[1]).getTime(), JSON.stringify(after));
+});
+
+await step('Porto un amico: occupa un posto, si vede chi lo porta e si può togliere', async () => {
+  const { id } = await row("select id from matches where league_id = $1 and venue = 'Campo Voto'", [leagueId]);
+  const going = async () => (await row("select count(*)::int n from match_participants where match_id = $1 and response = 'going'", [id])).n;
+  const had = await going();
+  await beppe.go(`/match/${id}`);
+  await beppe.tap('bring-friend');
+  await beppe.type('friend-name', 'Luca');
+  await beppe.tap('friend-add');
+  await beppe.see('Luca è in lista');
+  await until(async () => (await going()) === had + 1, 'l\'amico non occupa il posto');
+  await beppe.t('friend-remove-Luca').waitFor();
+  await beppe.shot('porto-un-amico');
+  await anna.go(`/match/${id}`);
+  await anna.see('Lo porta Beppe');
+  await anna.shot('convocazione');
+  await beppe.tap('friend-remove-Luca');
+  await beppe.see('Tolto dalla lista');
+  await until(async () => (await going()) === had, 'l\'amico è ancora in lista');
+  await db.query('delete from matches where id = $1', [id]);
+});
+
+await step('Fra di noi: due squadre nostre, ognuna col suo campo, e gol da tutte e due', async () => {
+  await anna.go('/match/new');
+  await anna.type('when', field(new Date(Date.now() - 2 * 3600_000)));
+  await anna.type('venue', 'Campetto');
+  await anna.tap('internal');
+  await anna.tap('submit');
+  await anna.tap('record-result');
+  await anna.tap('add-Anna');
+  await anna.see('Servono giocatori in tutte e due le squadre.');
+  await anna.tap('side-B');
+  await anna.tap('add-Dino');
+  await anna.shot('fra-di-noi');
+  await anna.tap('to-goals');
+  await anna.tap('goal-Anna');
+  await anna.tap('assist-none');
+  await anna.tap('goal-Dino');
+  await anna.tap('assist-none');
+  await anna.tap('goal-Dino');
+  await anna.tap('assist-none');
+  await anna.tap('save-result');
+  await anna.t('go-vote').waitFor();
+  const m = await row("select id, internal, team_a_name, team_b_name, score_a, score_b from matches where league_id = $1 and venue = 'Campetto'", [leagueId]);
+  must(m.internal && m.team_a_name === 'Chiari' && m.team_b_name === 'Scuri' && m.score_a === 1 && m.score_b === 2, JSON.stringify(m));
+  const sides = (await db.query('select team from match_participants where match_id = $1 and played order by team', [m.id])).rows.map((r) => r.team).join();
+  must(sides === 'A,B', `squadre: ${sides}`);
+  await db.query('delete from matches where id = $1', [m.id]);
+});
+
+await step('Il link della convocazione apre proprio quella partita', async () => {
+  await beppe.go(`/join/${code}?m=${matchId}`);
+  await until(() => beppe.page.url().endsWith(`/match/${matchId}`), `aperta un'altra pagina: ${beppe.page.url()}`);
+  await beppe.t('pagella-Dino').waitFor();
+});
+
+await step('Profilo a schede, impostazioni dall\'ingranaggio e avvisi raccolti per partita', async () => {
+  await beppe.go('/me');
+  await beppe.shot('profilo');
+  await beppe.tap('profile-career');
+  await beppe.see('Premi e traguardi');
+  await beppe.shot('profilo-di-sempre');
+  await beppe.tap('profile-matches');
+  await beppe.see(/s\.v\.|–/);
+  await beppe.tap('settings');
+  await beppe.shot('impostazioni');
+  await beppe.tap('go-account');
+  await beppe.t('change-email').waitFor();
+});
+
+await step('Beppe cambia password ed email dalle impostazioni', async () => {
+  await beppe.tap('change-password');
+  await beppe.type('new-password', 'altra-password-7');
+  await beppe.tap('show-password');
+  must((await beppe.t('new-password').getAttribute('type')) !== 'password', 'la password non si vede');
+  await beppe.tap('save-password');
+  await beppe.see('Password cambiata');
+  const login = (email) => createClient(API, KEY, { auth: { persistSession: false } }).auth.signInWithPassword({ email, password: 'altra-password-7' });
+  must(!(await login(beppe.email)).error, 'la password nuova non funziona');
+
+  // due codici diversi, uno per indirizzo. Lo stack locale si accontenta del primo, il progetto online li vuole entrambi.
+  const next = `beppe-nuovo-${run}@test.local`;
+  const seen = (await mails(beppe.email)).length;
+  await beppe.tap('change-email');
+  await beppe.type('new-email', next);
+  await beppe.tap('send-email-codes');
+  await beppe.type('old-code', await code6(beppe.email, seen));
+  await beppe.type('new-code', await code6(next));
+  await beppe.tap('confirm-email');
+  await beppe.see('Email cambiata');
+  must(!(await login(next)).error, 'con la nuova email non si entra');
+  beppe.email = next;
 });
 
 await step('Beppe elimina l\'account; agli altri resta la partita senza il suo nome', async () => {

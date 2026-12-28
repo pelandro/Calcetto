@@ -19,6 +19,8 @@ const configure = async () => {
     uri_allow_list: 'ognissanti://**',
     external_email_enabled: true,
     mailer_autoconfirm: false,
+    // per cambiare email servono due codici, uno al vecchio indirizzo e uno al nuovo
+    mailer_secure_email_change_enabled: true,
     password_min_length: 8,
     mailer_otp_length: 6,
     mailer_otp_exp: 3600,
@@ -36,6 +38,8 @@ const configure = async () => {
     mailer_templates_confirmation_content: template('confirmation'),
     mailer_subjects_recovery: 'Il tuo codice Ognissanti FC',
     mailer_templates_recovery_content: template('recovery'),
+    mailer_subjects_email_change: 'Conferma la nuova email',
+    mailer_templates_email_change_content: template('email_change'),
   };
 
   const patch = async (what, body) => {
