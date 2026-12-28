@@ -5,7 +5,7 @@
 | Verifica | Esito |
 | --- | --- |
 | Regole e permessi sul database vero (`npm run test:db`) | 87 su 87 |
-| Calcoli dell'app e scelta delle prove (`npm test`) | 55 su 55 |
+| Calcoli dell'app, scelta delle prove e via libera alla pubblicazione (`npm test`) | 57 su 57 |
 | Giro completo con l'interfaccia (`npm run test:e2e`) | 28 passaggi su 28 |
 | TypeScript, lint, `expo-doctor` | Nessun errore, 20 controlli su 20 |
 | Pacchetti JavaScript iOS e Android | Generati |
@@ -33,7 +33,9 @@ Su ogni pull request `scripts/cosa-provare.mjs` guarda i file cambiati e fa part
 | Un file che nessuna regola conosce | Codice e giro completo |
 
 - **Niente si ripete.** Una prova superata non riparte finché i suoi file restano identici, anche se nella stessa pull request cambia altro.
-- **iPhone.** La parte nativa si compila solo quando cambia; il codice JavaScript si aggiunge ogni volta. Dopo l'unione, `main` ne tiene pronta una copia per le pull request successive.
+- **iPhone.** La parte nativa si compila solo quando cambia, riprendendo le librerie già compilate; il codice JavaScript si aggiunge ogni volta. Dopo l'unione, `main` ne tiene pronta una copia per le pull request successive.
+- **Due versioni, un simulatore.** Sulla versione normale si fa tutto il percorso di accesso; quella a cui iOS nega il portachiavi deve aprirsi, riaprirsi e rispondere. Se si spegne lo strumento di prova, e non l'app, si rifà tutto una volta sola.
+- **Prima di TestFlight** `scripts/si-puo-pubblicare.mjs` ferma la pubblicazione se la versione non è quella di `main`, se le sue prove non sono superate o se il database online non è aggiornato. Con «solo prova» avvisa e basta.
 - **A mano** (Actions, Run workflow) si prova sempre tutto. In locale `node scripts/cosa-provare.mjs main` mostra cosa partirebbe.
 
 ## Da provare sui telefoni
