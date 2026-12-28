@@ -37,10 +37,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void AsyncStorage.getItem(ACTIVE).then(setActiveId);
-    void supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setReady(true);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data }) => setSession(data.session))
+      .catch((e) => console.warn('Sessione non recuperata', e))
+      // qualunque cosa succeda l'app si apre: al massimo chiede di accedere
+      .finally(() => setReady(true));
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);
       if (event === 'SIGNED_OUT') {

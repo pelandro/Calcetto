@@ -1,8 +1,9 @@
 #!/bin/bash
-# Installa l'app nel simulatore iPhone, controlla che resti aperta e salva una schermata per tema.
+# Installa l'app nel simulatore iPhone e la usa davvero: la prova passa solo se le schermate compaiono e rispondono.
+# Le schermate finiscono in schermate/, il registro dell'app in app.log.
 set -euo pipefail
 app="$1"
-id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
+name=$(basename "$app" .app)
 mkdir -p schermate
 device=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
@@ -10,17 +11,16 @@ found = [d for r, ds in sorted(json.load(sys.stdin)["devices"].items(), reverse=
 print(found[0]["udid"])')
 xcrun simctl boot "$device"
 xcrun simctl bootstatus "$device" -b
+xcrun simctl ui "$device" appearance "${TEMA:-light}"
 xcrun simctl install "$device" "$app"
 
-for theme in light dark; do
-  xcrun simctl ui "$device" appearance "$theme"
-  pid=$(xcrun simctl launch --terminate-running-process "$device" "$id" | awk '{print $NF}')
-  sleep 25
-  xcrun simctl io "$device" screenshot "schermate/$theme.png"
-  if ! kill -0 "$pid" 2>/dev/null; then
-    echo "::error::L'app si e' chiusa da sola (tema $theme)"
-    find ~/Library/Logs/DiagnosticReports -name '*.ips' -newer "$app/Info.plist" -exec head -c 6000 {} \; || true
-    exit 1
-  fi
-done
-echo "::notice::L'app si apre e resta aperta nel simulatore iPhone"
+status=0
+MAESTRO_CLI_NO_ANALYTICS=1 "$HOME/.maestro/bin/maestro" --device "$device" test .maestro/avvio.yaml || status=$?
+[ $status = 0 ] || xcrun simctl io "$device" screenshot schermate/errore.png || true
+xcrun simctl spawn "$device" log show --last 10m --style compact --predicate "process == \"$name\"" > app.log 2>/dev/null || true
+grep -iE "portachiavi|sessione non" app.log | head -2 | cut -c1-250 | while read -r l; do echo "::notice::$l"; done || true
+if [ $status != 0 ]; then
+  echo "::error::Le schermate attese non sono comparse nel simulatore iPhone"
+  exit 1
+fi
+echo "::notice::Benvenuto, iscrizione, accesso e recupero password funzionano nel simulatore iPhone"

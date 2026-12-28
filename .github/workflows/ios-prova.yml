@@ -1,11 +1,16 @@
 name: Prova iOS
-# Compila l'app per iPhone, la apre in un simulatore e salva le schermate. Non usa chiavi Apple.
+# Compila l'app per iPhone, la usa in un simulatore e salva le schermate. Non usa chiavi Apple.
 
 on:
   workflow_dispatch:
   push:
     paths:
       - .github/workflows/ios-prova.yml
+      - .maestro/**
+      - scripts/ios-simulatore.sh
+      - src/app/_layout.tsx
+      - src/lib/**
+      - src/state/**
       - app.config.ts
       - package-lock.json
 
@@ -18,6 +23,18 @@ concurrency:
 
 jobs:
   simulatore:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - portachiavi: attivo
+            tema: light
+            firma: 'CODE_SIGN_IDENTITY=-'
+          # Senza firma iOS nega il portachiavi: l'app deve aprirsi lo stesso.
+          - portachiavi: negato
+            tema: dark
+            firma: 'CODE_SIGNING_ALLOWED=NO'
+    name: Portachiavi ${{ matrix.portachiavi }}
     runs-on: macos-26
     timeout-minutes: 75
     env:
@@ -42,17 +59,22 @@ jobs:
           scheme=$(basename ios/*.xcworkspace .xcworkspace)
           xcodebuild build -workspace "ios/$scheme.xcworkspace" -scheme "$scheme" -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
-            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO > xcodebuild.log 2>&1 || {
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO ${{ matrix.firma }} > xcodebuild.log 2>&1 || {
               grep -E "error:|fatal error|BUILD FAILED" xcodebuild.log | sort -u | head -8 | while read -r l; do echo "::error::$l"; done
               tail -60 xcodebuild.log; exit 1; }
-      - name: Apri nel simulatore
+      - name: Strumento per usare l'app
+        run: curl -fsSL https://get.maestro.mobile.dev | bash
+      - name: Usa l'app nel simulatore
+        env:
+          TEMA: ${{ matrix.tema }}
         run: scripts/ios-simulatore.sh build/Build/Products/Release-iphonesimulator/*.app
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: prova-ios
+          name: prova-ios-${{ matrix.portachiavi }}
           path: |
             schermate
             xcodebuild.log
+            app.log
           if-no-files-found: ignore
           retention-days: 7

@@ -10,10 +10,16 @@ const CHUNK = 1800;
 
 const secure = {
   async getItem(key: string) {
-    const n = Number(await SecureStore.getItemAsync(`${key}.n`));
-    if (!n) return null;
-    const parts = await Promise.all(Array.from({ length: n }, (_, i) => SecureStore.getItemAsync(`${key}.${i}`)));
-    return parts.some((p) => p === null) ? null : parts.join('');
+    try {
+      const n = Number(await SecureStore.getItemAsync(`${key}.n`));
+      if (!n) return null;
+      const parts = await Promise.all(Array.from({ length: n }, (_, i) => SecureStore.getItemAsync(`${key}.${i}`)));
+      return parts.some((p) => p === null) ? null : parts.join('');
+    } catch (e) {
+      // Portachiavi non leggibile: meglio chiedere di nuovo l'accesso che restare fermi all'avvio.
+      console.warn('Portachiavi non leggibile', e);
+      return null;
+    }
   },
   async setItem(key: string, value: string) {
     const n = Math.ceil(value.length / CHUNK);

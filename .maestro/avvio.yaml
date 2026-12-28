@@ -1,0 +1,39 @@
+appId: it.terzotempo.app
+---
+# L'app si apre sul benvenuto e le schermate di accesso rispondono al tocco.
+- launchApp
+- extendedWaitUntil:
+    visible: Crea il tuo account
+    timeout: 90000
+- waitForAnimationToEnd
+- takeScreenshot: schermate/1-benvenuto
+- tapOn:
+    id: to-sign-up
+- extendedWaitUntil:
+    visible: Nome e cognome
+    timeout: 15000
+- tapOn:
+    id: name
+- inputText: Mario Rossi
+- tapOn:
+    id: email
+- inputText: mario@example.com
+- waitForAnimationToEnd
+- takeScreenshot: schermate/2-iscrizione
+- killApp
+- launchApp
+- extendedWaitUntil:
+    visible: Ho già un account
+    timeout: 60000
+- tapOn:
+    id: to-sign-in
+- extendedWaitUntil:
+    visible: Password dimenticata.*
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: schermate/3-accesso
+- tapOn: Password dimenticata.*
+- extendedWaitUntil:
+    visible: Manda il codice
+    timeout: 15000
+- takeScreenshot: schermate/4-recupero
