@@ -118,8 +118,8 @@ Se offri Google su iPhone, le regole dell'App Store chiedono un'alternativa come
 
 WhatsApp non rende cliccabili gli indirizzi `ognissanti://`, quindi senza un sito il messaggio contiene solo il codice. La paginetta in `invite-site` dà un link vero, che apre l'app se c'è e mostra il codice se manca. I file in `.well-known` sono già compilati con il Team ID Apple e l'impronta del certificato Android: vanno rifatti solo se cambiano identificativo dell'app, account Apple o chiave di firma.
 
-1. Su Cloudflare: **Workers & Pages, Create application**, in fondo **Continue to Pages** (o **Get started**), **Import an existing Git repository**, scegli il repository. **Production branch** `main`, **Build command** vuoto, **Root directory** `invite-site`, **Build output directory** `/`. Poi **Save and Deploy**. Da qui ogni unione in `main` aggiorna il sito da sola.
-2. Su GitHub: **Settings, Secrets and variables, Actions, Variables**: crea `EXPO_PUBLIC_INVITE_HOST` con il solo dominio, per esempio `ognissanti.pages.dev`.
+1. Su Cloudflare: **Workers & Pages, Create application, From Git repository, GitHub**, scegli il repository. **Project name** `ognissanti` (deve essere uguale a `name` in `invite-site/wrangler.jsonc`), ramo `main`, **Build command** vuoto, **Deploy command** `npx wrangler deploy`, **Root directory** `invite-site`. Poi **Save and Deploy**. L'indirizzo è `ognissanti.TUO-ACCOUNT.workers.dev` e ogni unione in `main` aggiorna il sito da sola.
+2. Su GitHub: **Settings, Secrets and variables, Actions, Variables**: crea `EXPO_PUBLIC_INVITE_HOST` con il solo dominio, per esempio `ognissanti.TUO-ACCOUNT.workers.dev`.
 3. Avvia **TestFlight** (e **Android**): il dominio entra nell'app solo con una build nuova. Il sito deve essere già online quando la si installa.
 
 Netlify va bene allo stesso modo: cartella da pubblicare `invite-site`.
