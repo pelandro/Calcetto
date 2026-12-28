@@ -94,11 +94,13 @@ jobs:
       - run: touch .superata
       - if: env.GIRO == 'true'
         run: npm install --no-save --no-audit --no-fund playwright-core
-      # La compilazione cede il passo: il database, che e' il piu' lento, non deve aspettarla.
+      # La compilazione parte quando le immagini del database sono gia' scaricate: insieme si rallentano e non si guadagna niente.
       - name: Avvia il database e intanto compila la versione web
         run: |
           npm run db:start & database=$!
-          if [ "$GIRO" = true ]; then ONLY_BUILD=1 nice -n 19 npm run test:e2e > web.log 2>&1 & web=$!; fi
+          if [ "$GIRO" = true ]; then
+            { until docker ps --format '{{.Names}}' | grep -q supabase_db; do sleep 1; done; ONLY_BUILD=1 npm run test:e2e; } > web.log 2>&1 & web=$!
+          fi
           wait $database
           if [ "$GIRO" = true ]; then wait $web || { cat web.log; exit 1; }; tail -3 web.log; fi
       - name: Regole e permessi del database
