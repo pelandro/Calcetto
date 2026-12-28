@@ -7,7 +7,7 @@ import { Platform, View } from 'react-native';
 import { env } from '@/lib/env';
 import { toAppError, unwrap } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
-import { radius, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import { Button } from '@/ui/Button';
 import { useToast } from '@/ui/feedback';
 import { Text } from '@/ui/Text';
@@ -72,7 +72,7 @@ export function SocialSignIn() {
         <AppleAuthentication.AppleAuthenticationButton
           buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
           buttonStyle={isDark ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-          cornerRadius={radius.control}
+          cornerRadius={26}
           style={{ height: 52 }}
           onPress={() => void apple()}
         />

@@ -39,3 +39,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# copie del database e chiavi
+*.sql.bak
+copia.sql
+*service-account*.json

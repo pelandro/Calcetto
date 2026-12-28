@@ -3,6 +3,8 @@ import type { ExpoConfig } from 'expo/config';
 
 /** Identificativo dell'app negli store: cambialo prima della prima pubblicazione se il nome e' gia' preso. */
 const APP_ID = process.env.APP_ID ?? 'it.terzotempo.app';
+/** Lo assegna `eas init`: serve alle build e alle notifiche push. */
+const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID ?? '';
 const inviteHost = process.env.EXPO_PUBLIC_INVITE_HOST;
 const googleServices = './google-services.json';
 
@@ -28,7 +30,7 @@ const config: ExpoConfig = {
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-foreground.png',
       monochromeImage: './assets/adaptive-mono.png',
-      backgroundColor: '#1D48CF',
+      backgroundColor: '#2453DC',
     },
     // necessario solo per le notifiche push su Android (vedi docs/DISTRIBUZIONE.md)
     googleServicesFile: existsSync(googleServices) ? googleServices : undefined,
@@ -41,7 +43,7 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-status-bar',
-    ['expo-splash-screen', { image: './assets/splash.png', imageWidth: 160, backgroundColor: '#1D48CF' }],
+    ['expo-splash-screen', { image: './assets/splash.png', imageWidth: 160, backgroundColor: '#2453DC' }],
     'expo-font',
     'expo-image',
     'expo-sharing',
@@ -58,7 +60,7 @@ const config: ExpoConfig = {
     ['expo-notifications', { icon: './assets/notification.png', color: '#2350EB', defaultChannel: 'default' }],
   ],
   experiments: { typedRoutes: true },
-  extra: { eas: process.env.EAS_PROJECT_ID ? { projectId: process.env.EAS_PROJECT_ID } : undefined },
+  extra: { eas: EAS_PROJECT_ID ? { projectId: EAS_PROJECT_ID } : undefined },
 };
 
 export default config;
