@@ -54,8 +54,10 @@ const restore = (url, data) => {
   if (!ok || !out.endsWith('fatto')) throw new Error(`Dati non caricati, il database e' rimasto com'era. Errore ${code} su ${out.split('\n').at(-1) || 'inizio'}`);
 };
 
+/** Sul database locale: con SUPABASE_PROJECT_ID nell'ambiente lo cercherebbe con il nome di quello online. */
 const cli = (...args) => {
-  const r = spawnSync('npx', ['supabase', ...args], { encoding: 'utf8' });
+  const { SUPABASE_PROJECT_ID: _, ...locale } = process.env;
+  const r = spawnSync('npx', ['supabase', ...args], { encoding: 'utf8', env: locale });
   if (r.status !== 0) throw new Error(`supabase ${args.join(' ')} non riuscito (${`${r.stdout}${r.stderr}`.match(/SQLSTATE \w+/)?.[0] ?? 'nessun dettaglio'})`);
 };
 
