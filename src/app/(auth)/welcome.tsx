@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
@@ -16,6 +17,7 @@ const EXAMPLE = { rated: 20, overall: 81, avg_rating: 8.1, goals: 52, assists: 3
 export default function Welcome() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
   const { width, height } = useWindowDimensions();
   const [invited, setInvited] = useState(false);
   useEffect(() => void pendingInvite().then((v) => setInvited(!!v)), []);
@@ -27,6 +29,8 @@ export default function Welcome() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
+      {/* sulla foto ora e batteria si leggono solo chiare; le schermate dopo tornano al tema */}
+      {focused && <StatusBar style="light" />}
       <View style={[styles.pitch, { paddingTop: insets.top + 28 }]}>
         <PitchImage />
         <Text v="hero" maxFontSizeMultiplier={1.15} style={[{ color: onPitch.text, maxWidth: 480 }, { fontSize: size, lineHeight: size * 1.12 }]}>La partita finisce negli spogliatoi</Text>
