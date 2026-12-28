@@ -10,7 +10,7 @@ import { RsvpButtons } from '@/components/match/Rsvp';
 import { Score } from '@/components/match/Score';
 import { Slots } from '@/components/match/Slots';
 import { When } from '@/components/match/When';
-import { Glass, onPitch, PitchHero } from '@/components/PitchHero';
+import { caption, Glass, onPitch, PitchHero } from '@/components/PitchHero';
 import { Ticket } from '@/components/Ticket';
 import { api, useAction } from '@/data/actions';
 import { attendance, hasStarted, isOver, useMatch } from '@/data/hooks';
@@ -84,7 +84,7 @@ function Scheduled({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
       <PitchHero minHeight={430}>
           <View style={{ gap: 6, paddingLeft: 10, paddingTop: 8 }}>
             <When iso={m.starts_at} color={onPitch.text} />
-            <Text v="small" style={{ color: onPitch.dim }}>{fmtDay(m.starts_at)}{'\n'}{m.duration_min} minuti{m.series_id ? ', si ripete' : ''}</Text>
+            <Text v="small" style={caption}>{fmtDay(m.starts_at)}{'\n'}{m.duration_min} minuti{m.series_id ? ', si ripete' : ''}</Text>
           </View>
           <Glass>
           <Pressable accessibilityRole="link" accessibilityLabel={`${m.venue}. Apri nelle mappe`} onPress={() => void openMaps(m)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10 }, pressed && { opacity: 0.6 }]}>

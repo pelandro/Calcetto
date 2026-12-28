@@ -36,6 +36,9 @@ export function Glass({ children }: { children: ReactNode }) {
   );
 }
 
+/** Testo piccolo sull'immagine: resta leggibile anche se un nome lungo finisce sul pallone. */
+export const caption = { color: 'rgba(255, 255, 255, 0.92)', maxWidth: '52%', textShadowColor: 'rgba(5, 18, 66, 0.95)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 0 } } as const;
+
 export const onPitch = { text: '#FFFFFF', dim: 'rgba(255, 255, 255, 0.86)', fill: 'rgba(255, 255, 255, 0.18)', line: 'rgba(255, 255, 255, 0.24)' } as const;
 
 const styles = StyleSheet.create({

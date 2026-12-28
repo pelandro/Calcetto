@@ -24,7 +24,7 @@ export function RsvpButtons({ matchId, value, onImage }: { matchId: string; valu
 
   return (
     <View style={{ gap: 8 }}>
-      <View accessibilityRole="radiogroup" accessibilityLabel="La tua risposta" style={{ flexDirection: 'row', gap: 8 }}>
+      <View accessibilityRole="radiogroup" accessibilityLabel="La tua risposta" style={{ flexDirection: 'row', gap: 6 }}>
         {(['going', 'maybe', 'out'] as const).map((r) => {
           const on = value === r;
           const fill = on ? (r === 'going' ? c.accent : r === 'maybe' ? (onImage ? '#FFFFFF' : c.text) : onImage ? '#FFB394' : c.warm) : onImage ? onPitch.fill : c.raised;
@@ -53,5 +53,5 @@ export function RsvpButtons({ matchId, value, onImage }: { matchId: string; valu
 }
 
 const styles = StyleSheet.create({
-  option: { flex: 1, minHeight: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  option: { flex: 1, minHeight: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
 });

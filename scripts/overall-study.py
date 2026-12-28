@@ -10,7 +10,7 @@ import random
 from statistics import mean
 
 random.seed(7)
-PLAYERS, GAMES, NOISE = 3000, 60, 0.55  # 0.55 = oscillazione tipica della media di una partita
+PLAYERS, NOISE = 3000, 0.55  # 0.55 = oscillazione ipotizzata della media di una partita
 
 
 def ovr(avg):

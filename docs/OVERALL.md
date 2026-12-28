@@ -6,7 +6,7 @@ La media è pesata: **un voto pesa la metà dopo dodici partite votate**. Entran
 
 ## Perché dodici
 
-Simulazione su 3.000 giocatori e 60 partite (`python3 scripts/overall-study.py`), errori in punti Overall:
+Simulazione su 3.000 giocatori e 40–45 partite ciascuno (`python3 scripts/overall-study.py`), ipotizzando che la media di una partita oscilli di 0,55 attorno al livello vero. Errori in punti Overall:
 
 | Metodo | Errore se il livello è stabile | Ritardo 15 partite dopo un miglioramento | Effetto di un voto in più alla 40ª partita |
 | --- | ---: | ---: | ---: |
