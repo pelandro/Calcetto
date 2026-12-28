@@ -38,7 +38,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.ttf': 'font/tt
 const server = createServer((req, res) => {
   const path = join(DIST, decodeURIComponent(new URL(req.url, 'http://x').pathname));
   const file = path.startsWith(DIST) && existsSync(path) && statSync(path).isFile() ? path : join(DIST, 'index.html');
-  res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file));
+  // i file con l'impronta nel nome non cambiano: il browser li tiene, e riaprire l'app costa molto meno
+  const keep = path.startsWith(join(DIST, '_expo')) ? { 'cache-control': 'max-age=31536000, immutable' } : {};
+  res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', ...keep }).end(readFileSync(file));
 }).listen(0);
 const BASE = `http://localhost:${server.address().port}`;
 
