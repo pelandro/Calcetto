@@ -28,9 +28,11 @@ export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=420000
 usa() { "$HOME/.maestro/bin/maestro" --device "$device" test --debug-output maestro --flatten-debug-output .maestro/avvio.yaml 2>&1 | tee maestro.log; }
 status=0
 usa || status=$?
-# Si riprova solo se lo strumento non e' partito, cioe' se l'app non e' stata nemmeno aperta: un errore dell'app resta un errore.
-if [ $status != 0 ] && grep -q "driver not ready in time" maestro.log && ! grep -q "Launch app" maestro.log; then
-  echo "::warning::Lo strumento di prova non e' partito in tempo su questo Mac: secondo tentativo"
+# Si riprova solo se lo strumento non e' partito o si e' spento prima di aprire l'app (capita sui Mac piu' lenti).
+# Da quando l'app e' aperta, un errore resta un errore.
+if [ $status != 0 ] && ! grep -q "Launch app.*COMPLETED" maestro.log && grep -qsE "driver not ready in time|DeviceUnreachableException" maestro.log maestro/maestro.log; then
+  echo "::warning::Lo strumento di prova si e' fermato prima di aprire l'app: secondo tentativo"
+  mv maestro maestro-primo
   status=0
   usa || status=$?
 fi
