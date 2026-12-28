@@ -107,7 +107,7 @@ export function LeagueDataProvider({ children }: { children: ReactNode }) {
       current: currentMap,
       archive,
       cardOf,
-      playerOf: (m) => ({ name: m.name, role: m.primary_role, tag: m.tag, age: ageOn(m.birth_date), foot: m.foot, height: m.height_cm, avatarUrl: avatarUrl(m) }),
+      playerOf: (m) => ({ name: m.name, role: m.primary_role, tag: m.tag, age: ageOn(m.birth_date), foot: m.foot, avatarUrl: avatarUrl(m) }),
       skills: (x) => ({ role: index.get(x)?.primary_role ?? 'JOL', second: index.get(x)?.secondary_role }),
     };
     // le query restituiscono riferimenti stabili finche' i dati non cambiano

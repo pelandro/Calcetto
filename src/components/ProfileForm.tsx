@@ -32,7 +32,6 @@ export function ProfileForm({ profile, stats, card, submitLabel, onSaved, header
   const [birth, setBirth] = useState(birthText(profile.birth_date));
   const [tag, setTag] = useState(profile.tag ?? '');
   const [foot, setFoot] = useState<Foot | null>(profile.foot);
-  const [height, setHeight] = useState(profile.height_cm?.toString() ?? '');
   const [leftBirth, setLeftBirth] = useState(false);
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
   const [removed, setRemoved] = useState(false);
@@ -44,12 +43,7 @@ export function ProfileForm({ profile, stats, card, submitLabel, onSaved, header
   const shownUrl = photo?.uri ?? currentUrl;
   const name = nickname.trim() || fullName.trim();
   const birthDate = parseBirth(birth);
-  const cm = height ? Number(height) : null;
-  const wrong = {
-    birth: birthDate === undefined && (birth.length === 10 || leftBirth),
-    height: cm !== null && (cm < 120 || cm > 230) && height.length === 3,
-  };
-  const ready = !!role && !!name && birthDate !== undefined && (cm === null || (cm >= 120 && cm <= 230)) && tag.length !== 1;
+  const ready = !!role && !!name && birthDate !== undefined && tag.length !== 1;
 
   const pick = async (from: 'library' | 'camera') => {
     try {
@@ -68,7 +62,7 @@ export function ProfileForm({ profile, stats, card, submitLabel, onSaved, header
       await api.updateProfile(profile.id, {
         full_name: fullName.trim(), nickname: nickname.trim() || null, avatar_path,
         primary_role: role!, secondary_role: second, bio: bio.trim() || null,
-        birth_date: birthDate ?? null, tag: tag || null, foot, height_cm: cm,
+        birth_date: birthDate ?? null, tag: tag || null, foot,
       });
       if (avatar_path !== profile.avatar_path) await deletePhotos(profile.id, avatar_path).catch(() => {});
       await qc.invalidateQueries({ queryKey: keys.profile });
@@ -88,7 +82,7 @@ export function ProfileForm({ profile, stats, card, submitLabel, onSaved, header
           width={Math.min(width * 0.58, 240)}
           stats={stats}
           card={card ?? { kind: 'prova', reason: 'Mai votato' }}
-          player={{ name: name || 'Tu', role: role ?? 'JOL', tag: tag || null, age: ageOn(birthDate), foot, height: cm, avatarUrl: shownUrl }}
+          player={{ name: name || 'Tu', role: role ?? 'JOL', tag: tag || null, age: ageOn(birthDate), foot, avatarUrl: shownUrl }}
         />
         <Text v="small" tone="dim" center>L&apos;immagine la scegli tu: una foto, uno stemma, quello che vuoi. Puoi anche lasciarla vuota.</Text>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -107,15 +101,14 @@ export function ProfileForm({ profile, stats, card, submitLabel, onSaved, header
           <RolePicker optional value={second} exclude={role} onChange={setSecond} />
         </Labeled>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1.35 }}><Field label="Data di nascita" testID="birth" value={birth} onChangeText={(t) => setBirth(typeBirth(t))} onBlur={() => setLeftBirth(!!birth)} keyboardType="number-pad" placeholder="gg/mm/aaaa" maxLength={10} error={wrong.birth ? 'Data non valida' : undefined} /></View>
-          <View style={{ flex: 1 }}><Field label="Altezza in cm" testID="height" value={height} onChangeText={(t) => setHeight(t.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="Facoltativa" error={wrong.height ? 'Fra 120 e 230' : undefined} /></View>
+          <View style={{ flex: 1.35 }}><Field label="Data di nascita" testID="birth" value={birth} onChangeText={(t) => setBirth(typeBirth(t))} onBlur={() => setLeftBirth(!!birth)} keyboardType="number-pad" placeholder="gg/mm/aaaa" maxLength={10} error={birthDate === undefined && (birth.length === 10 || leftBirth) ? 'Data non valida' : undefined} /></View>
+          <View style={{ flex: 1 }}><Field label="Sigla" testID="tag" value={tag} onChangeText={(t) => setTag(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4))} autoCapitalize="characters" autoCorrect={false} placeholder={name ? tagOf(name) : '2-4 lettere'} error={tag.length === 1 ? 'Almeno 2 lettere' : undefined} /></View>
         </View>
         <Labeled label="Piede" hint={foot ? 'Ritoccalo per toglierlo.' : undefined}>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {(Object.keys(FOOT_LABEL) as Foot[]).map((f) => <Chip key={f} testID={`foot-${f}`} label={FOOT_LABEL[f]} on={foot === f} onPress={() => setFoot(foot === f ? null : f)} />)}
           </View>
         </Labeled>
-        <Field label="Sigla sulla carta" testID="tag" value={tag} onChangeText={(t) => setTag(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4))} autoCapitalize="characters" autoCorrect={false} placeholder={name ? `Se non la scegli: ${tagOf(name)}` : 'Da 2 a 4 lettere'} error={tag.length === 1 ? 'Servono almeno due lettere' : undefined} />
         <Field label="Due parole su di te" value={bio} onChangeText={setBio} maxLength={160} multiline placeholder="Facoltativo. Per esempio: fiato corto, tiro forte." error={error} />
       </View>
       <Button testID="save-profile" title={submitLabel} busy={busy} disabled={!ready} onPress={() => void save()} />

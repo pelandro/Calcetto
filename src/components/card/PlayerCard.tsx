@@ -18,7 +18,6 @@ export interface CardPlayer {
   tag: string | null;
   age: number | null;
   foot: Foot | null;
-  height: number | null;
   /** Un'immagine qualsiasi, scelta da chi gioca. */
   avatarUrl: string | undefined;
 }
@@ -57,7 +56,7 @@ export const PlayerCard = memo(function PlayerCard({ player, stats, card, width,
   const main: [string, number, IconName][] = [['Gol', stats?.goals ?? 0, 'ball'], ['Assist', stats?.assists ?? 0, 'boot'], ['MVP', stats?.mvps ?? 0, 'star']];
   // solo quello che c'e': chi non scrive l'eta' non si ritrova un buco
   const details = ([
-    ['Età', player.age], ['Piede', player.foot && FOOT_LABEL[player.foot]], ['Altezza', player.height],
+    ['Età', player.age], ['Piede', player.foot && FOOT_LABEL[player.foot]],
     ['Presenze', stats?.played ?? 0], ['Media', stats?.avg_rating ? fmtFixed(stats.avg_rating, 1) : '–'],
   ] as [string, string | number | null][]).filter(([, v]) => v !== null);
 

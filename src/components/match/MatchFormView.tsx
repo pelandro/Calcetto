@@ -95,7 +95,7 @@ export function MatchFormView({ initial, venues, submitLabel, busy, error, onSub
           )}
         </View>
         <Field label="Indirizzo" testID="address" value={f.address} onChangeText={(address) => set({ address })} maxLength={160} placeholder="Facoltativo, apre le mappe" />
-        <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingLeft: 18, paddingRight: 10, borderRadius: radius.surface, backgroundColor: c.surface }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingVertical: 10, paddingLeft: 18, paddingRight: 10, borderRadius: radius.surface, backgroundColor: c.surface }}>
           <View style={{ flex: 1 }}>
             <Text v="strong">Si gioca {versus(side)}</Text>
             <Text v="small" tone="dim">Chi avanza fa i cambi</Text>

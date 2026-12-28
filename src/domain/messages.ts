@@ -1,4 +1,4 @@
-import { formatLine, perSide, placesOf, type Lineup } from './lineup';
+import { formatLine, perSide, placesOf, withThem, type Lineup } from './lineup';
 import type { Goal, Match, Rating, Role, RosterEntry, Side } from './types';
 import { count, fmtAvg, fmtDay, fmtTime, joinNames } from '@/lib/format';
 import { fmtEuro } from '@/lib/money';
@@ -16,7 +16,7 @@ function lineupText(l: Lineup, opponent: string, name: Name): string {
     `Formazione ${l.formation}`,
     ...LINE.map(([role, label]) => [label, list(l.field.filter((id, i): id is string => !!id && places[i].role === role))]),
     ['In panchina', list(l.bench)],
-    [`Con ${opponent}`, list(l.others)],
+    [withThem(opponent), list(l.others)],
   ].filter((x) => typeof x === 'string' || x[1]).map((x) => (typeof x === 'string' ? x : x.join(': '))).join('\n');
 }
 

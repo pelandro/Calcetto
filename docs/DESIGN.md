@@ -2,9 +2,10 @@
 
 L'idea: la calma di un'app iOS ben fatta, con il campo da calcetto come unico elemento forte. Superfici chiare e larghe, angoli ampi, molta aria, e numeri come quelli stampati sulle maglie.
 
-- **Prossima partita**: giorno e ora in alto, poi il campo visto dall'alto con un posto per giocatore. Chi c'è ha la sua faccia, i forse un punto di domanda, i posti liberi un cerchio tratteggiato. A squadre fatte ogni metà campo è una squadra. La disposizione sta in `src/domain/pitch.ts`.
+- **La nostra squadra**: l'app è di chi la usa. Il campo mostra solo la nostra metà, con la porta in basso; gli avversari sono un nome e i gol che ci hanno fatto. Compaiono come squadra solo se uno dei nostri gioca con loro.
+- **Prossima partita**: giorno e ora in alto, poi il campo con un posto per giocatore. Chi c'è ha la sua immagine, i forse un punto di domanda, i posti liberi un cerchio tratteggiato. Ognuno finisce da solo nel suo ruolo e il modulo proposto è quello che ne mette di più al posto giusto; poi si tocca e si sposta. Moduli, posti e scambi stanno in `src/domain/lineup.ts`.
 - **Risultato**: i gol stanno sulla schiena di due maglie, una chiara e una scura.
-- **Carte**: ognuna è una maglia, con nome e numero. Con una foto propria il viso esce dal colletto. L'Overall sta in uno scudetto, volutamente piccolo. I portieri sono in arancione. Colori e disegni in `src/components/card/kits.ts`.
+- **Carte**: metà immagine, metà maglia, divise da un taglio obliquo. L'immagine è libera: una foto, uno stemma, quello che si vuole; se manca c'è la sigla. L'Overall è il numero più grande, su un gagliardetto con ruolo e sigla. Sotto il nome vengono gol, assist e MVP, poi età, piede, presenze e media: chi non scrive un dato non si ritrova un buco. I portieri sono in arancione. Colori e disegni in `src/components/card/kits.ts`, misure in `geometry.ts`.
 - **Immagine**: un pallone sul sintetico blu, originale, generato da `scripts/pitch`. Fa da sfondo al benvenuto e alle carte condivise.
 - **Blu del sintetico**: azioni, collegamenti, dati nei grafici. **Verde**: ciò che è andato bene, cioè voti da 7 in su, MVP, confronto vinto; mai cliccabile di suo. **Lime dei fratini**: stati attivi e ciò che tocca a te. **Arancio**: solo sotto la sufficienza e assenze.
 - **Iniziali colorate**: chi non ha una foto ha sempre lo stesso colore, scelto dal suo profilo.

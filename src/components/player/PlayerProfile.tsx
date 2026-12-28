@@ -31,7 +31,7 @@ const joinRoles = (m: Member) => [ROLE_NAME[m.primary_role], m.secondary_role &&
 
 const facts = (m: Member) => {
   const age = ageOn(m.birth_date);
-  return [age !== null && `${age} anni`, m.foot && (m.foot === 'both' ? 'usa entrambi i piedi' : `piede ${FOOT_LABEL[m.foot].toLowerCase()}`), m.height_cm && `${m.height_cm} cm`].filter(Boolean).join(', ').replace(/^./, (x) => x.toUpperCase());
+  return [age !== null && `${age} anni`, m.foot && (m.foot === 'both' ? 'usa entrambi i piedi' : `piede ${FOOT_LABEL[m.foot].toLowerCase()}`)].filter(Boolean).join(', ').replace(/^./, (x) => x.toUpperCase());
 };
 
 /** Tutto su un giocatore: la carta, i numeri che contano per il suo ruolo, l'andamento, la bacheca. */

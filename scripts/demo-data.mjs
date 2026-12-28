@@ -26,15 +26,15 @@ const ok = async (p) => {
 
 // nome, soprannome, ruolo, secondo, livello, propensione al gol, dati della carta (tutti facoltativi, come nell'app)
 const SQUAD = [
-  ['Alessio Conti', 'Alessio', 'CEN', 'ATT', 7.1, 2, { birth_date: '1998-05-04', tag: 'ALE', foot: 'right', height_cm: 181 }],
-  ['Bruno Ferri', 'Muro', 'POR', null, 7.4, 0.1, { birth_date: '1991-11-20', height_cm: 190 }],
+  ['Alessio Conti', 'Alessio', 'CEN', 'ATT', 7.1, 2, { birth_date: '1998-05-04', tag: 'ALE', foot: 'right' }],
+  ['Bruno Ferri', 'Muro', 'POR', null, 7.4, 0.1, { birth_date: '1991-11-20' }],
   ['Claudio Riva', 'Claudio', 'DIF', null, 6.6, 0.4, {}],
-  ['Davide Sala', 'Il Diez', 'ATT', 'CEN', 7.8, 4, { birth_date: '2000-02-10', tag: 'D10', foot: 'left', height_cm: 174 }],
+  ['Davide Sala', 'Il Diez', 'ATT', 'CEN', 7.8, 4, { birth_date: '2000-02-10', tag: 'D10', foot: 'left' }],
   ['Enrico Villa', 'Chicco', 'ATT', null, 6.9, 5, { foot: 'right' }],
   ['Fabio Neri', 'Fabio', 'DIF', 'CEN', 6.2, 0.5, { birth_date: '1987-08-01' }],
-  ['Giorgio Leoni', 'Giorgione', 'DIF', 'POR', 6.7, 0.6, { tag: 'GIO', height_cm: 193 }],
+  ['Giorgio Leoni', 'Giorgione', 'DIF', 'POR', 6.7, 0.6, { tag: 'GIO' }],
   ['Ivan Greco', 'Ivan', 'CEN', null, 6.5, 1.5, {}],
-  ['Luca Marini', 'Lupo', 'JOL', null, 7.0, 1.8, { birth_date: '1995-01-15', foot: 'both', height_cm: 178 }],
+  ['Luca Marini', 'Lupo', 'JOL', null, 7.0, 1.8, { birth_date: '1995-01-15', foot: 'both' }],
   ['Matteo Bassi', 'Teo', 'ATT', 'JOL', 6.0, 2.5, {}],
   ['Nicola Rossetti', 'Nico', 'CEN', 'DIF', 6.8, 1, { birth_date: '1999-09-30', foot: 'right' }],
 ];

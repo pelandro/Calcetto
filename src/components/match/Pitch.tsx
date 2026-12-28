@@ -52,8 +52,9 @@ export function Pitch({ lineup, maybe = 0, small, selected, onSpot }: {
   const [vw, vh] = small ? [W, 196] : [W, 44 + rows * 76];
   const k = w / W;
   const size = (small ? Math.min(38, 168 / widest) : widest > 5 ? 38 : 44) * Math.min(1.25, k);
-  // in piedi si attacca verso l'alto; coricata, verso destra
-  const at = (p: { x: number; y: number }) => (small ? { x: 34 + (1 - p.y) * (W - 74), y: 12 + p.x * (vh - 24) } : { x: 8 + p.x * (W - 16), y: 40 + p.y * (vh - 92) });
+  // in piedi si attacca verso l'alto, e sotto il portiere resta il posto per il nome, che non rimpicciolisce col campo; coricata, verso destra
+  const [top, bottom] = [IN * k + 6 + size / 2, vh * k - IN * k - 22 - size / 2];
+  const at = (p: { x: number; y: number }) => (small ? { x: (34 + (1 - p.y) * (W - 74)) * k, y: (12 + p.x * (vh - 24)) * k } : { x: (8 + p.x * (W - 16)) * k, y: top + p.y * (bottom - top) });
   const free = lineup.field.flatMap((id, i) => (id ? [] : [i]));
   const unsure = new Set([...free.filter((i) => i > 0), ...free.filter((i) => i === 0)].slice(0, maybe));
   const here = lineup.field.flatMap((id, i) => (id ? [`${name(id)}, ${ROLE_NAME[places[i].role].toLowerCase()}`] : []));
@@ -74,7 +75,7 @@ export function Pitch({ lineup, maybe = 0, small, selected, onSpot }: {
             const on = selected === i;
             const box = small ? size : Math.min(84, (W - 16) / widest) * k;
             return (
-              <Animated.View key={id ?? `posto-${i}`} layout={LinearTransition.duration(220)} style={{ position: 'absolute', left: x * k - box / 2, top: y * k - size / 2, width: box }}>
+              <Animated.View key={id ?? `posto-${i}`} layout={LinearTransition.duration(220)} style={{ position: 'absolute', left: x - box / 2, top: y - size / 2, width: box }}>
                 <Pressable
                   testID={id ? `on-${name(id)}` : `spot-${i}`}
                   disabled={!onSpot}

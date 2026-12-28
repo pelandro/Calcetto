@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { enter, formationsFor, move, placesOf, playedRoles, reshape, type Lineup, type Target } from '@/domain/lineup';
+import { enter, formationsFor, move, placesOf, playedRoles, reshape, withThem, type Lineup, type Target } from '@/domain/lineup';
 import { ROLE_NAME, ROLES } from '@/domain/roles';
 import { tick } from '@/lib/haptics';
 import { useLeagueData } from '@/state/league-data';
@@ -94,7 +94,7 @@ export function LineupEditor({ lineup, onChange, opponent, pool, poolTitle }: {
               )}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {!lineup.bench.includes(player) && <Button testID="to-bench" small kind="secondary" title="In panchina" onPress={() => send('bench')} />}
-                {!lineup.others.includes(player) && <Button testID="to-others" small kind="secondary" title={`Con ${opponent}`} onPress={() => send('others')} style={{ flexShrink: 1 }} />}
+                {!lineup.others.includes(player) && <Button testID="to-others" small kind="secondary" title={withThem(opponent)} onPress={() => send('others')} style={{ flexShrink: 1 }} />}
                 {pool && <Button testID="to-out" small kind="remove" title="Non ha giocato" onPress={() => send('out')} />}
               </View>
             </>
@@ -104,7 +104,7 @@ export function LineupEditor({ lineup, onChange, opponent, pool, poolTitle }: {
         </View>
       </View>
       {names('In panchina', lineup.bench)}
-      {names(`Con ${opponent}`, lineup.others)}
+      {names(withThem(opponent), lineup.others)}
       {pool && names(poolTitle ?? '', pool, true)}
     </View>
   );

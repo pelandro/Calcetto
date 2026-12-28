@@ -147,11 +147,11 @@ describe('modificare ed eliminare', () => {
 describe('dati della carta', () => {
   it('ognuno scrive i suoi, i compagni li leggono, valori assurdi rifiutati', async () => {
     const { admin, players: [a, b], leagueId } = await makeLeague(2);
-    const mine = { birth_date: '1998-05-04', tag: 'ALE', foot: 'left', height_cm: 181 };
+    const mine = { birth_date: '1998-05-04', tag: 'ALE', foot: 'left' };
     await ok(a.api.from('profiles').update(mine).eq('id', a.userId));
     const seen = await ok<any>(b.api.from('members_view').select().eq('league_id', leagueId).eq('id', a.memberId).single());
     expect(seen).toMatchObject(mine);
-    for (const bad of [{ tag: 'ale' }, { tag: 'TROPPO' }, { foot: 'su' }, { height_cm: 40 }, { birth_date: '1800-01-01' }]) {
+    for (const bad of [{ tag: 'ale' }, { tag: 'TROPPO' }, { foot: 'su' }, { birth_date: '1800-01-01' }]) {
       expect(await refused(a.api.from('profiles').update(bad).eq('id', a.userId))).toBe('23514');
     }
     await b.api.from('profiles').update({ tag: 'XXX' }).eq('id', admin.userId);

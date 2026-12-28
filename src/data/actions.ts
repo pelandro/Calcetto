@@ -69,7 +69,7 @@ export const api = {
   reopenVoting: (id: string, hours: number) => unwrap(rpc('reopen_voting', { p_match: id, p_hours: hours })),
   voidBallot: (id: string, voter: string, reason: string) => unwrap(rpc('void_ballot', { p_match: id, p_voter: voter, p_reason: reason })),
 
-  updateProfile: (id: string, patch: Partial<{ full_name: string; nickname: string | null; avatar_path: string | null; primary_role: Role; secondary_role: Role | null; bio: string | null; birth_date: string | null; tag: string | null; foot: Foot | null; height_cm: number | null }>) =>
+  updateProfile: (id: string, patch: Partial<{ full_name: string; nickname: string | null; avatar_path: string | null; primary_role: Role; secondary_role: Role | null; bio: string | null; birth_date: string | null; tag: string | null; foot: Foot | null }>) =>
     unwrap(supabase.from('profiles').update(patch).eq('id', id)),
   updatePrefs: (id: string, patch: Partial<Record<'match_new' | 'match_changes' | 'reminders' | 'voting' | 'results', boolean>>) => unwrap(supabase.from('notification_prefs').update(patch).eq('user_id', id)),
   markAllRead: () => unwrap(supabase.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null)),

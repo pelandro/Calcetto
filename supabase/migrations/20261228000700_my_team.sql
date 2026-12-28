@@ -1,7 +1,7 @@
 -- L'app e' della nostra squadra. La squadra A siamo noi, la B sono gli altri: contano solo per il risultato,
 -- e ci si puo' mettere chi dei nostri quella volta gioca con loro.
 -- * formazione con modulo e posizioni, * avversari senza giocatori, * durata libera
--- * partite modificabili anche dopo il risultato, ed eliminabili, * eta', sigla, piede e altezza sulla carta
+-- * partite modificabili anche dopo il risultato, ed eliminabili, * eta', sigla e piede sulla carta
 -- Le versioni gia' installate dell'app continuano a funzionare: i parametri nuovi sono tutti facoltativi.
 
 -- ---------------------------------------------------------------- partite
@@ -353,9 +353,8 @@ end $$;
 alter table public.profiles
   add column birth_date date check (birth_date between '1920-01-01' and '2100-01-01'),
   add column tag text check (tag ~ '^[A-Z0-9]{2,4}$'),
-  add column foot text check (foot in ('right', 'left', 'both')),
-  add column height_cm smallint check (height_cm between 120 and 230);
-grant update (birth_date, tag, foot, height_cm) on public.profiles to authenticated;
+  add column foot text check (foot in ('right', 'left', 'both'));
+grant update (birth_date, tag, foot) on public.profiles to authenticated;
 
 create or replace view public.members_view with (security_invoker = true) as
 select m.id, m.league_id, m.user_id, m.role, m.status, m.joined_at,
@@ -363,7 +362,7 @@ select m.id, m.league_id, m.user_id, m.role, m.status, m.joined_at,
   coalesce(nullif(btrim(p.nickname), ''), nullif(btrim(p.full_name), ''), m.guest_name, 'Giocatore') as name,
   p.full_name, p.avatar_path, p.jersey_number, p.secondary_role, p.bio,
   coalesce(p.primary_role, m.guest_role, 'JOL') as primary_role,
-  p.birth_date, p.tag, p.foot, p.height_cm
+  p.birth_date, p.tag, p.foot
 from public.league_members m
 left join public.profiles p on p.id = m.user_id;
 

@@ -21,7 +21,6 @@ export interface Profile {
   birth_date: string | null;
   tag: string | null;
   foot: Foot | null;
-  height_cm: number | null;
   onboarded_at: string | null;
 }
 
@@ -55,7 +54,6 @@ export interface Member {
   /** Sigla scelta da chi gioca, da due a quattro caratteri. */
   tag: string | null;
   foot: Foot | null;
-  height_cm: number | null;
 }
 
 export interface Season {

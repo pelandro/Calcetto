@@ -7,7 +7,7 @@ import { TeamDot, TeamShirt } from '@/components/match/Score';
 import { api, newId, useAction } from '@/data/actions';
 import { useMatch } from '@/data/hooks';
 import type { MatchDetail } from '@/data/queries';
-import { currentLineup, oursOf, placed, playedRoles, savedLineup, sidesOf, spotsOf, type SkillsOf } from '@/domain/lineup';
+import { currentLineup, oursOf, placed, playedRoles, savedLineup, sidesOf, spotsOf, withThem, type SkillsOf } from '@/domain/lineup';
 import { addGoal, leftOut, removeGoal, resultProblem, resultStamp, scoreOf, setAssist, takenOff, withLineup, type ResultDraft } from '@/domain/result';
 import type { Side } from '@/domain/types';
 import { success, thud, tick } from '@/lib/haptics';
@@ -226,11 +226,11 @@ function Goals({ draft, set, names, score, setAsking }: { setAsking: (i: number 
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 14 }}>
         {(['A', 'B'] as const).map((s) => <TeamShirt key={s} testID={`score-${s}`} side={s} goals={score[s]} name={names[s]} width={138} />)}
       </View>
-      <Group>{counter('B', 'Gol subiti', others.length ? 'Senza contare i nostri di là' : names.B)}</Group>
+      <Group>{counter('B', 'Gol subiti', others.length ? 'Quelli dei nostri vanno sotto' : names.B)}</Group>
       <View style={{ gap: 10 }}>
         <Text v="label">{own ? 'Chi ha fatto autogol?' : 'Chi ha segnato?'}</Text>
         {scorers(oursOf(draft.lineup))}
-        {others.length > 0 && <><Text v="small" tone="dim">Con {names.B}</Text>{scorers(others)}</>}
+        {others.length > 0 && <><Text v="small" tone="dim">{withThem(names.B)}</Text>{scorers(others)}</>}
         <Text v="small" tone="dim">{own ? 'Il gol va agli altri.' : 'Un tocco per ogni gol.'}</Text>
       </View>
       <View style={{ alignItems: 'center' }}><Chip testID="own-goal" label="Autogol" on={own} onPress={() => { setOwn(!own); setAsking(null); }} /></View>

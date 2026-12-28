@@ -40,7 +40,7 @@ export function MatchRow({ match, who }: { match: Match; who?: Attendance }) {
         {match.status === 'scheduled' && who ? (
           <>
             <Slots going={who.squad.length} maybe={who.maybe.length} max={perSide(match)} />
-            <Text v="small" tone="dim" numberOfLines={1}>{match.venue}. {attendanceLine(who, match, true)}</Text>
+            <Text v="small" tone="dim" numberOfLines={1}>{attendanceLine(who, match)}. {match.venue}</Text>
           </>
         ) : (
           <Text v="small" tone={match.status === 'voting' ? 'accentInk' : 'dim'} numberOfLines={1} style={match.status === 'voting' && { fontFamily: font.semibold }}>

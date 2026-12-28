@@ -7,6 +7,9 @@ export const versus = (n: number) => `${n} contro ${n}`;
 /** Nome di chi ci sta di fronte quando non se ne scrive uno. */
 export const OPPONENT = 'Avversari';
 
+/** Per chi dei nostri quella volta gioca dall'altra parte. */
+export const withThem = (opponent: string) => (opponent === OPPONENT ? 'Con gli avversari' : `Con ${opponent}`);
+
 /** "Contro Bar Sport, 7 contro 7" */
 export const formatLine = (m: Pick<Match, 'max_players' | 'team_b_name'>) => (m.team_b_name === OPPONENT ? versus(perSide(m)) : `Contro ${m.team_b_name}, ${versus(perSide(m))}`);
 

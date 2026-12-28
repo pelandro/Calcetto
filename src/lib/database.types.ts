@@ -381,14 +381,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_path": string | null,"bio": string | null,"birth_date": string | null,"created_at": string,"foot": string | null,"full_name": string,"height_cm": number | null,"id": string,"jersey_number": number | null,"nickname": string | null,"onboarded_at": string | null,"primary_role": Database["public"]['Enums']["player_role"] | null,"secondary_role": Database["public"]['Enums']["player_role"] | null,"tag": string | null,"updated_at": string
+                    "avatar_path": string | null,"bio": string | null,"birth_date": string | null,"created_at": string,"foot": string | null,"full_name": string,"id": string,"jersey_number": number | null,"nickname": string | null,"onboarded_at": string | null,"primary_role": Database["public"]['Enums']["player_role"] | null,"secondary_role": Database["public"]['Enums']["player_role"] | null,"tag": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_path"?: string | null,"bio"?: string | null,"birth_date"?: string | null,"created_at"?: string,"foot"?: string | null,"full_name"?: string,"height_cm"?: number | null,"id": string,"jersey_number"?: number | null,"nickname"?: string | null,"onboarded_at"?: string | null,"primary_role"?: Database["public"]['Enums']["player_role"] | null,"secondary_role"?: Database["public"]['Enums']["player_role"] | null,"tag"?: string | null,"updated_at"?: string
+                    "avatar_path"?: string | null,"bio"?: string | null,"birth_date"?: string | null,"created_at"?: string,"foot"?: string | null,"full_name"?: string,"id": string,"jersey_number"?: number | null,"nickname"?: string | null,"onboarded_at"?: string | null,"primary_role"?: Database["public"]['Enums']["player_role"] | null,"secondary_role"?: Database["public"]['Enums']["player_role"] | null,"tag"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "avatar_path"?: string | null,"bio"?: string | null,"birth_date"?: string | null,"created_at"?: string,"foot"?: string | null,"full_name"?: string,"height_cm"?: number | null,"id"?: string,"jersey_number"?: number | null,"nickname"?: string | null,"onboarded_at"?: string | null,"primary_role"?: Database["public"]['Enums']["player_role"] | null,"secondary_role"?: Database["public"]['Enums']["player_role"] | null,"tag"?: string | null,"updated_at"?: string
+                    "avatar_path"?: string | null,"bio"?: string | null,"birth_date"?: string | null,"created_at"?: string,"foot"?: string | null,"full_name"?: string,"id"?: string,"jersey_number"?: number | null,"nickname"?: string | null,"onboarded_at"?: string | null,"primary_role"?: Database["public"]['Enums']["player_role"] | null,"secondary_role"?: Database["public"]['Enums']["player_role"] | null,"tag"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -502,7 +502,7 @@ isOneToOne: false
           Views: {
             "members_view": {
                   Row: {
-                    "avatar_path": string | null,"bio": string | null,"birth_date": string | null,"foot": string | null,"full_name": string | null,"height_cm": number | null,"id": string,"is_guest": boolean | null,"jersey_number": number | null,"joined_at": string,"league_id": string,"name": string,"primary_role": Database["public"]['Enums']["player_role"],"role": Database["public"]['Enums']["member_role"],"secondary_role": Database["public"]['Enums']["player_role"] | null,"status": Database["public"]['Enums']["member_status"],"tag": string | null,"user_id": string | null
+                    "avatar_path": string | null,"bio": string | null,"birth_date": string | null,"foot": string | null,"full_name": string | null,"id": string,"is_guest": boolean | null,"jersey_number": number | null,"joined_at": string,"league_id": string,"name": string,"primary_role": Database["public"]['Enums']["player_role"],"role": Database["public"]['Enums']["member_role"],"secondary_role": Database["public"]['Enums']["player_role"] | null,"status": Database["public"]['Enums']["member_status"],"tag": string | null,"user_id": string | null
                   }
                   ComputedFields: never
                   Relationships: [
