@@ -1,0 +1,58 @@
+name: Prova iOS
+# Compila l'app per iPhone, la apre in un simulatore e salva le schermate. Non usa chiavi Apple.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/ios-prova.yml
+      - app.config.ts
+      - package-lock.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-prova-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulatore:
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      # Indirizzo finto: qui si controlla che l'app compili e si apra, non i dati.
+      EXPO_PUBLIC_SUPABASE_URL: https://prova.invalid
+      EXPO_PUBLIC_SUPABASE_KEY: sb_publishable_prova
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo prebuild --platform ios --no-install
+      - name: Librerie native
+        working-directory: ios
+        run: pod install
+      - name: Compila
+        run: |
+          set -o pipefail
+          scheme=$(basename ios/*.xcworkspace .xcworkspace)
+          xcodebuild build -workspace "ios/$scheme.xcworkspace" -scheme "$scheme" -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO > xcodebuild.log 2>&1 || {
+              grep -E "error:|fatal error|BUILD FAILED" xcodebuild.log | sort -u | head -8 | while read -r l; do echo "::error::$l"; done
+              tail -60 xcodebuild.log; exit 1; }
+      - name: Apri nel simulatore
+        run: scripts/ios-simulatore.sh build/Build/Products/Release-iphonesimulator/*.app
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: prova-ios
+          path: |
+            schermate
+            xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 7
