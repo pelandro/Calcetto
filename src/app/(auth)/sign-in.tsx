@@ -14,6 +14,7 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
+    if (busy || !email || !password) return;
     setBusy(true);
     setError(null);
     try {

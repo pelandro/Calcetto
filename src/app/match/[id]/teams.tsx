@@ -14,15 +14,16 @@ import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { useTheme } from '@/theme';
 import { ActionBar, Button } from '@/ui/Button';
-import { Empty, Skeleton, useToast } from '@/ui/feedback';
+import { Empty, Loading, Skeleton, useToast } from '@/ui/feedback';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 
 export default function Teams() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data } = useMatch(id);
-  const { loading } = useLeagueData();
-  if (!data || loading) return <Screen><Skeleton height={420} /></Screen>;
+  const query = useMatch(id);
+  const { data } = query;
+  const { loading, essential } = useLeagueData();
+  if (!data || loading) return <Screen><Loading of={[query, ...essential]}><Skeleton height={420} /></Loading></Screen>;
   return <Editor d={data} />;
 }
 
@@ -75,7 +76,7 @@ function Editor({ d }: { d: MatchDetail }) {
         onSide={(id, s) => setSides(({ [id]: _old, ...rest }) => (s ? { ...rest, [id]: s } : rest))}
         onRole={(id, r) => setRoles((x) => ({ ...x, [id]: r }))}
       />
-      <Text v="small" tone="dim">Tocca un giocatore per mandarlo dall&apos;altra parte, il ruolo per cambiarlo solo in questa partita.</Text>
+      <Text v="small" tone="dim">{Object.keys(current).length ? 'Tocca un giocatore per mandarlo dall\'altra parte, il ruolo per cambiarlo solo in questa partita.' : 'Falle fare all\'app, oppure tocca i nomi uno alla volta.'}</Text>
     </Screen>
   );
 }

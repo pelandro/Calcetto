@@ -1,0 +1,120 @@
+name: Android
+# Compila l'app per Android, la firma, la usa in un telefono simulato e la lascia scaricabile come file APK. Si avvia a mano.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: android
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      APP_ID: ${{ vars.APP_ID || 'it.terzotempo.app' }}
+      EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+      EXPO_PUBLIC_INVITE_HOST: ${{ vars.EXPO_PUBLIC_INVITE_HOST }}
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Collega il database online
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: node scripts/supabase-public-key.mjs
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo prebuild --platform android --no-install
+      - name: Compila
+        working-directory: android
+        # telefoni a 64 bit, quelli piu' vecchi a 32, e il simulatore
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon --console=plain
+      # la chiave arriva dopo la compilazione: le librerie esterne non la vedono mai
+      - name: Chiave di firma
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: node scripts/android-key.mjs
+      - name: Firma e controlla
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          firma() {
+            "$tools/zipalign" -P 16 -f 4 "$1" build/allineato.apk
+            "$tools/apksigner" sign --ks build/android.p12 --ks-key-alias app --ks-pass env:ANDROID_KEY_PASSWORD --out "$2" build/allineato.apk
+          }
+          cp android/app/build/outputs/apk/release/app-release.apk build/completo.apk
+          firma build/completo.apk build/simulatore.apk
+          # ai telefoni la parte del simulatore non serve: pesa e basta
+          zip -q -d build/completo.apk 'lib/x86_64/*'
+          firma build/completo.apk build/OgnissantiFC.apk
+          "$tools/apksigner" verify --print-certs build/OgnissantiFC.apk | tee build/firma.txt
+          grep -q "CN=Ognissanti FC" build/firma.txt
+          "$tools/aapt2" dump badging build/OgnissantiFC.apk | grep -E "^(package|application-label:|native-code|minSdk|targetSdk)"
+          ls -lh build/OgnissantiFC.apk
+      - name: Elimina la chiave dal computer di compilazione
+        if: always()
+        run: rm -f build/android.p12
+      - uses: actions/upload-artifact@v7
+        with:
+          name: OgnissantiFC-android
+          path: build/OgnissantiFC.apk
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@v7
+        with:
+          name: per-il-simulatore
+          path: build/simulatore.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  telefono:
+    name: Telefono simulato
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: per-il-simulatore
+      - name: Accelerazione del simulatore
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Strumento per usare l'app
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Usa l'app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/android-simulatore.sh simulatore.apk
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: prova-android
+          path: |
+            schermate
+            app.log
+            maestro
+          if-no-files-found: ignore
+          retention-days: 7

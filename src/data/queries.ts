@@ -1,5 +1,6 @@
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import type { Debt } from '@/domain/messages';
 import type {
   AppNotification, AuditEntry, Award, Goal, HistoryEntry, League, Match, Member, Profile, Rating, RosterEntry, Season, Stats, VotingStatus,
 } from '@/domain/types';
@@ -96,6 +97,12 @@ export const awardsQuery = (leagueId: string, seasonId: string) =>
   queryOptions({
     queryKey: keys.awards(leagueId, seasonId),
     queryFn: async () => (await unwrap(supabase.rpc('get_season_awards', { p_season: seasonId }))) as unknown as Award[],
+  });
+
+export const debtsQuery = (leagueId: string) =>
+  queryOptions({
+    queryKey: keys.debts(leagueId),
+    queryFn: async () => (await unwrap(supabase.rpc('get_debts', { p_league: leagueId }))) as Debt[],
   });
 
 export const auditQuery = (leagueId: string) =>

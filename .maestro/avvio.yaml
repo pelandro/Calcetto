@@ -9,6 +9,7 @@ appId: it.terzotempo.app
 - takeScreenshot: schermate/1-benvenuto
 - tapOn:
     id: to-sign-up
+- takeScreenshot: schermate/1-dopo-il-tocco
 - extendedWaitUntil:
     visible: Nome e cognome
     timeout: 15000
@@ -37,3 +38,9 @@ appId: it.terzotempo.app
     visible: Manda il codice
     timeout: 15000
 - takeScreenshot: schermate/4-recupero
+# Nome e icona come si vedono sulla schermata Home del telefono.
+- pressKey: Home
+- swipe:
+    direction: LEFT
+- waitForAnimationToEnd
+- takeScreenshot: schermate/5-icona

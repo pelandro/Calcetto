@@ -1,10 +1,12 @@
 # Firma l'app e la carica su TestFlight con una chiave App Store Connect. La lancia il flusso "TestFlight" su GitHub.
 
+require "tmpdir"
+
 APP_ID = ENV.fetch("APP_ID", "it.terzotempo.app")
-PROFILE = "Terzo Tempo GitHub"
+PROFILE = "Ognissanti FC GitHub"
 API = Spaceship::ConnectAPI
-# Qui resta segnato il certificato di questa esecuzione finche' il caricamento non e' riuscito.
-PENDING = File.expand_path("../build/certificato-in-corso.txt", __dir__)
+# fastlane salva qui, col suo ID come nome, il certificato appena lo crea: finche' il caricamento non e' riuscito e' da eliminare.
+CERTS = File.expand_path("../build/certificati", __dir__)
 
 def secret(name)
   value = ENV.delete(name).to_s.strip
@@ -29,7 +31,7 @@ platform :ios do
     key = connect
 
     bundle = API::BundleId.find(APP_ID) ||
-             API::BundleId.create(name: "Terzo Tempo", platform: API::Platform::IOS, identifier: APP_ID)
+             API::BundleId.create(name: "Ognissanti FC", platform: API::Platform::IOS, identifier: APP_ID)
     active = bundle.get_capabilities.map(&:capability_type)
     types = API::BundleIdCapability::Type
     bundle.create_capability(types::PUSH_NOTIFICATIONS) unless active.include?(types::PUSH_NOTIFICATIONS)
@@ -50,9 +52,14 @@ platform :ios do
     end
 
     setup_ci
-    cert(api_key: key, force: true)
-    FileUtils.mkdir_p(File.dirname(PENDING))
-    File.write(PENDING, lane_context[SharedValues::CERT_CERTIFICATE_ID])
+    # Il portachiavi temporaneo di setup_ci: quello principale del Mac e' bloccato da una password.
+    cert(
+      api_key: key,
+      force: true,
+      output_path: CERTS,
+      keychain_path: FastlaneCore::Helper.keychain_path("fastlane_tmp_keychain"),
+      keychain_password: ""
+    )
     sigh(api_key: key, app_identifier: APP_ID, provisioning_name: PROFILE, force: true)
     team = FastlaneCore::ProvisioningProfile.parse(lane_context[SharedValues::SIGH_PROFILE_PATH])["TeamIdentifier"].first
 
@@ -74,19 +81,32 @@ platform :ios do
       output_directory: "build",
       include_symbols: true
     )
-    upload_to_testflight(api_key: key, app_identifier: APP_ID, skip_waiting_for_build_processing: true)
-    FileUtils.rm_f(PENDING)
+    if ENV["SOLO_PROVA"] == "true"
+      # Stesso controllo che Apple fa al caricamento, ma l'app non parte. Il certificato lo toglie certificate_cleanup.
+      Dir.mktmpdir do |dir|
+        File.write(File.join(dir, "AuthKey_#{key[:key_id]}.p8"), key[:key], perm: 0o600)
+        sh({ "API_PRIVATE_KEYS_DIR" => dir }, "xcrun", "altool", "--validate-app", "-f", lane_context[SharedValues::IPA_OUTPUT_PATH],
+           "-t", "ios", "--apiKey", key[:key_id], "--apiIssuer", key[:issuer_id])
+      end
+      UI.success("Prova riuscita: firma e controlli di Apple superati, niente caricato")
+    else
+      upload_to_testflight(api_key: key, app_identifier: APP_ID, skip_waiting_for_build_processing: true)
+      FileUtils.rm_rf(CERTS)
+    end
   end
 
   desc "Se la pubblicazione si e' interrotta, elimina il certificato che aveva creato (e nessun altro)"
   lane :certificate_cleanup do
-    if File.exist?(PENDING)
-      connect
-      API::Certificate.get(certificate_id: File.read(PENDING).strip).delete!
-      FileUtils.rm_f(PENDING)
-      UI.success("Certificato rimasto in sospeso eliminato")
-    else
+    ids = Dir[File.join(CERTS, "*.certSigningRequest")].map { |f| File.basename(f, ".certSigningRequest") }
+    if ids.empty?
       UI.message("Nessun certificato in sospeso")
+    else
+      connect
+      ids.each do |id|
+        API::Certificate.get(certificate_id: id).delete!
+        UI.success("Eliminato il certificato #{id}")
+      end
+      FileUtils.rm_rf(CERTS)
     end
   end
 end

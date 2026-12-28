@@ -9,7 +9,7 @@ import { toAppError } from '@/lib/errors';
 import { enablePush, pushState, type PushState } from '@/lib/push';
 import { useSession } from '@/state/session';
 import { ToggleRow } from '@/ui/controls';
-import { Empty, Skeleton, useToast } from '@/ui/feedback';
+import { Empty, Loading, Skeleton, useToast } from '@/ui/feedback';
 import { Group } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
@@ -26,7 +26,8 @@ export default function NotificationSettings() {
   const qc = useQueryClient();
   const toast = useToast();
   const { session } = useSession();
-  const { data } = useQuery(prefsQuery);
+  const prefs = useQuery(prefsQuery);
+  const { data } = prefs;
   const [state, setState] = useState<PushState | null>(null);
   useFocusEffect(useCallback(() => void pushState().then(setState), []));
 
@@ -45,8 +46,8 @@ export default function NotificationSettings() {
     <Screen>
       {state === 'undetermined' && <Empty icon="bell" title="Le notifiche sono spente" body="Attivale per sapere subito quando si gioca e quando escono le pagelle." action="Attiva" onAction={() => void enablePush().then(setState)} />}
       {state === 'denied' && <Empty icon="bell" title="Notifiche bloccate dal telefono" body="Riattivale dalle impostazioni di sistema." action="Apri le impostazioni" onAction={() => void Linking.openSettings()} />}
-      {!data ? <Skeleton height={320} /> : <Group>{TOPICS.map((t) => <ToggleRow key={t.key} title={t.title} subtitle={t.body} value={data[t.key]} onChange={(v) => void toggle(t.key, v)} />)}</Group>}
-      <Text v="small" tone="dim">Quello che spegni qui non fa suonare il telefono, ma resta leggibile nella campanella della Home.</Text>
+      {!data ? <Loading of={prefs}><Skeleton height={320} /></Loading> : <Group>{TOPICS.map((t) => <ToggleRow key={t.key} title={t.title} subtitle={t.body} value={data[t.key]} onChange={(v) => void toggle(t.key, v)} />)}</Group>}
+      <Text v="small" tone="dim">{state === 'unavailable' ? 'Su questa versione gli avvisi non fanno suonare il telefono: li trovi tutti nella campanella della Home.' : 'Quello che spegni qui non fa suonare il telefono, ma resta leggibile nella campanella della Home.'}</Text>
     </Screen>
   );
 }

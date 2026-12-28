@@ -4,6 +4,7 @@ import { RefreshControl, StyleSheet, View, type StyleProp, type ViewStyle } from
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
+import { refreshAll } from '@/data/actions';
 import { space, useTheme } from '@/theme';
 import { Text } from './Text';
 
@@ -43,7 +44,7 @@ export function Screen({ children, title, actions, header, footer, refresh, cont
               progressViewOffset={isTab ? insets.top : 0}
               onRefresh={() => {
                 setPulling(true);
-                void qc.invalidateQueries().finally(() => setPulling(false));
+                void refreshAll(qc).finally(() => setPulling(false));
               }}
             />
           ) : undefined

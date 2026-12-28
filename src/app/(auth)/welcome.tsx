@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
@@ -16,18 +17,23 @@ const EXAMPLE = { rated: 20, overall: 81, avg_rating: 8.1, goals: 52, assists: 3
 export default function Welcome() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
   const { width, height } = useWindowDimensions();
   const [invited, setInvited] = useState(false);
   useEffect(() => void pendingInvite().then((v) => setInvited(!!v)), []);
   // su schermi bassi restano titolo e pallone
   const low = height < 640;
+  // il titolo sta su due righe, sopra il pallone
+  const size = Math.min(low ? 34 : 44, (width - 48) / 7.6);
   const cardW = Math.min(width * 0.44, height * 0.24, 230);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
+      {/* sulla foto ora e batteria si leggono solo chiare; le schermate dopo tornano al tema */}
+      {focused && <StatusBar style="light" />}
       <View style={[styles.pitch, { paddingTop: insets.top + 28 }]}>
         <PitchImage />
-        <Text v="hero" maxFontSizeMultiplier={1.15} style={[{ color: onPitch.text, maxWidth: 480 }, low && { fontSize: 34, lineHeight: 38 }]}>La partita finisce negli spogliatoi</Text>
+        <Text v="hero" maxFontSizeMultiplier={1.15} style={[{ color: onPitch.text, maxWidth: 480 }, { fontSize: size, lineHeight: size * 1.12 }]}>La partita finisce negli spogliatoi</Text>
         <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flex: 1, justifyContent: 'center' }}>
           {!low && <Rise>
             <PlayerCard width={cardW} card={{ kind: 'stadio', reason: 'La tua carta' }} stats={EXAMPLE} player={{ name: 'Tu', role: 'CEN', number: 8, avatarPath: null, avatarUrl: undefined }} />
@@ -35,7 +41,7 @@ export default function Welcome() {
         </View>
       </View>
       <View style={[styles.panel, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <Text tone="dim">Vi trovate, giocate, vi date i voti. Terzo Tempo tiene il conto e fa crescere la tua carta.</Text>
+        <Text tone="dim">Vi trovate, giocate, vi date i voti. Ognissanti FC tiene il conto e fa crescere la tua carta.</Text>
         {invited && <Text v="smallStrong" tone="accentInk">Il tuo invito è salvato: entri nella lega appena hai un account.</Text>}
         <View style={{ gap: 4, marginTop: 8 }}>
           <Button testID="to-sign-up" title="Crea il tuo account" onPress={() => router.push('/sign-up')} />

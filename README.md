@@ -1,4 +1,4 @@
-# Terzo Tempo
+# Ognissanti FC
 
 App nativa iOS e Android per il calcetto fra amici: convocazioni, squadre, risultato, pagelle anonime, carte giocatore, Overall, classifiche e stagioni. Ogni gruppo è una lega privata in cui si entra con un codice.
 
@@ -33,7 +33,7 @@ In `.env.local` vanno l'indirizzo e la chiave *publishable* mostrati da `npx sup
 
 ## Come si aggiorna
 
-Ogni modifica passa da una pull request verso `main`. GitHub esegue da solo le prove (codice, database, giro completo e, se cambia la parte nativa, iPhone simulato) e la richiesta si unisce solo quando sono tutte verdi. La pubblicazione su TestFlight e l'aggiornamento del database online si avviano a mano dalla scheda Actions.
+Ogni modifica passa da una pull request verso `main`. GitHub esegue da solo le prove (codice, database, giro completo e, se cambia la parte nativa, iPhone simulato) e la richiesta si unisce solo quando sono tutte verdi. La pubblicazione su TestFlight, il file APK per Android e l'aggiornamento del database online si avviano a mano dalla scheda Actions.
 
 ## Dove sta cosa
 

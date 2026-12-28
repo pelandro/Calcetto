@@ -7,12 +7,11 @@ import { historyQuery } from '@/data/queries';
 import { roundOverall } from '@/domain/cards';
 import { headToHead } from '@/domain/explain';
 import type { Stats } from '@/domain/types';
-import { fmtFixed } from '@/lib/format';
+import { count, fmtFixed } from '@/lib/format';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
-import { useTheme } from '@/theme';
 import { Chip } from '@/ui/controls';
-import { Section } from '@/ui/List';
+import { Group, Row, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 
@@ -28,7 +27,6 @@ const LINES: { label: string; value: (s: Stats) => number | null; show: (v: numb
 ];
 
 export default function Compare() {
-  const { c } = useTheme();
   const { width } = useWindowDimensions();
   const params = useLocalSearchParams<{ a: string; b: string }>();
   const { league } = useCurrentLeague();
@@ -65,31 +63,29 @@ export default function Compare() {
           </ScrollView>
         )}
       </View>
-      <View>
-        {LINES.map((l, i) => {
+      <Group>
+        {LINES.map((l) => {
           const va = sa ? l.value(sa) : null;
           const vb = sb ? l.value(sb) : null;
           const win = va !== null && vb !== null && va !== vb ? (va > vb ? 'a' : 'b') : null;
           return (
-            <View key={l.label} accessible accessibilityLabel={`${l.label}: ${name(a)} ${va === null ? 'nessun dato' : l.show(va)}, ${name(b)} ${vb === null ? 'nessun dato' : l.show(vb)}`} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, borderTopWidth: i ? 1 : 0, borderTopColor: c.chalk }}>
+            <View key={l.label} accessible accessibilityLabel={`${l.label}: ${name(a)} ${va === null ? 'nessun dato' : l.show(va)}, ${name(b)} ${vb === null ? 'nessun dato' : l.show(vb)}`} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 50, paddingHorizontal: 18 }}>
               <Text v="heading" tabular tone={win === 'a' ? 'accentInk' : 'text'} style={{ flex: 1 }}>{va === null ? '–' : l.show(va)}</Text>
               <Text v="small" tone="dim">{l.label}</Text>
               <Text v="heading" tabular tone={win === 'b' ? 'accentInk' : 'text'} style={{ flex: 1, textAlign: 'right' }}>{vb === null ? '–' : l.show(vb)}</Text>
             </View>
           );
         })}
-      </View>
+      </Group>
       {h2h && total(h2h.together) + total(h2h.against) > 0 && (
         <Section title="Quando ci sono tutti e due">
-          <View style={{ gap: 12 }}>
-            <Line title={`Insieme ${total(h2h.together)} volte`} body={total(h2h.together) ? record(h2h.together) : 'Mai nella stessa squadra.'} />
-            <Line title={`Contro ${total(h2h.against)} volte`} body={total(h2h.against) ? `Per ${name(a)}: ${record(h2h.against)}` : 'Mai avversari.'} />
-            {h2h.betterA + h2h.betterB > 0 && <Line title="Chi ha preso il voto più alto" body={`${name(a)} ${h2h.betterA}, ${name(b)} ${h2h.betterB}`} />}
-          </View>
+          <Group>
+            <Row title={`Insieme ${count(total(h2h.together), 'volta', 'volte')}`} subtitle={total(h2h.together) ? record(h2h.together) : 'Mai nella stessa squadra.'} />
+            <Row title={`Contro ${count(total(h2h.against), 'volta', 'volte')}`} subtitle={total(h2h.against) ? `Per ${name(a)}: ${record(h2h.against)}` : 'Mai avversari.'} />
+            {h2h.betterA + h2h.betterB > 0 && <Row title="Chi ha preso il voto più alto" subtitle={`${name(a)} ${h2h.betterA}, ${name(b)} ${h2h.betterB}`} />}
+          </Group>
         </Section>
       )}
     </Screen>
   );
 }
-
-const Line = ({ title, body }: { title: string; body: string }) => <View><Text v="strong">{title}</Text><Text tone="dim">{body}</Text></View>;

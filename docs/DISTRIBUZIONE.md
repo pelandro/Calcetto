@@ -2,7 +2,7 @@
 
 Servono account tuoi: Supabase, Expo, un servizio per spedire email, Google Play Console e Apple Developer Program. Gli ultimi due sono a pagamento. Prezzi e limiti cambiano, quindi controllali prima: [Supabase](https://supabase.com/pricing), [Expo](https://expo.dev/pricing), [Apple](https://developer.apple.com/programs/), [Google Play](https://play.google.com/console/signup).
 
-Prima di pubblicare verifica anche che il nome «Terzo Tempo» sia libero, negli store e come marchio.
+Il nome su App Store Connect è «Ognissanti FC». Prima di una pubblicazione aperta verifica che sia libero anche come marchio e su Google Play. L'identificativo tecnico resta `it.terzotempo.app`: è già registrato sull'account Apple e chi usa l'app non lo vede.
 
 ## Da GitHub, senza installare niente
 
@@ -20,7 +20,9 @@ Prima di pubblicare verifica anche che il nome «Terzo Tempo» sia libero, negli
 
 Avvia **Actions, Configura Supabase, Run workflow**. Si può ripetere quando si vuole: applica solo le novità.
 
-**iPhone.** In App Store Connect, Utenti e accessi, Integrazioni, crea una chiave API con ruolo **Admin** e aggiungi `ASC_KEY_ID`, `ASC_ISSUER_ID` e `ASC_KEY_P8` (tutto il contenuto del file `.p8`). Poi avvia **TestFlight**. La prima volta registra l'identificativo e si ferma chiedendo di creare l'app in App Store Connect: creala e rilancia.
+**iPhone.** In App Store Connect, Utenti e accessi, Integrazioni, crea una chiave API con ruolo **Admin** e aggiungi `ASC_KEY_ID`, `ASC_ISSUER_ID` e `ASC_KEY_P8` (tutto il contenuto del file `.p8`). Poi avvia **TestFlight**. La prima volta registra l'identificativo e si ferma chiedendo di creare l'app in App Store Connect: creala e rilancia. Con l'opzione **solo prova** il flusso compila, firma e fa controllare l'app ad Apple senza caricarla, poi elimina il certificato.
+
+**Android.** Avvia **Android**: non serve nessun segreto in più. A fine corsa, in fondo alla pagina dell'esecuzione, c'è `OgnissantiFC-android` con il file APK da mandare agli amici; chi lo apre deve permettere l'installazione da quella fonte. La chiave che firma l'app si crea da sola la prima volta e resta nel Vault cifrato del database (`android_signing_key`): non eliminarla, o gli aggiornamenti non si installeranno più sopra la versione vecchia.
 
 **Notifiche.** Crea un progetto gratuito su expo.dev e metti il suo identificativo in **Variables** con nome `EAS_PROJECT_ID`.
 
@@ -42,7 +44,7 @@ npx supabase db push
 
 Nel pannello, sezione Authentication:
 
-1. **URL Configuration**: Site URL `terzotempo://`, Redirect URL `terzotempo://**`.
+1. **URL Configuration**: Site URL `ognissanti://`, Redirect URL `ognissanti://**`.
 2. **Email**: codice di 6 cifre, password di almeno 8 caratteri. Copia i testi di `supabase/templates` nei modelli «Confirm signup» e «Reset password».
 3. **SMTP**: inserisci i dati del tuo servizio email. Senza, Supabase spedisce pochissimi messaggi e i tuoi amici non riceverebbero il codice.
 
@@ -104,7 +106,7 @@ Se offri Google su iPhone, le regole dell'App Store chiedono un'alternativa come
 
 ## 6. Link di invito cliccabili (facoltativo)
 
-WhatsApp non rende cliccabili gli indirizzi `terzotempo://`, quindi il messaggio contiene sempre anche il codice. Per avere un link vero:
+WhatsApp non rende cliccabili gli indirizzi `ognissanti://`, quindi il messaggio contiene sempre anche il codice. Per avere un link vero:
 
 1. In `invite-site/.well-known` inserisci il Team ID Apple e l'impronta SHA-256 del certificato Android.
 2. Pubblica `invite-site` su un hosting statico. I file `_redirects` e `_headers` valgono per Cloudflare Pages e Netlify.

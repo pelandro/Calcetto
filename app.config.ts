@@ -9,9 +9,9 @@ const inviteHost = process.env.EXPO_PUBLIC_INVITE_HOST;
 const googleServices = './google-services.json';
 
 const config: ExpoConfig = {
-  name: 'Terzo Tempo',
-  slug: 'terzo-tempo',
-  scheme: 'terzotempo',
+  name: 'Ognissanti FC',
+  slug: 'ognissanti',
+  scheme: 'ognissanti',
   version: '1.0.0',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
@@ -29,6 +29,8 @@ const config: ExpoConfig = {
   },
   android: {
     package: APP_ID,
+    // Android installa un aggiornamento solo se il numero cresce.
+    versionCode: Number(process.env.ANDROID_VERSION_CODE ?? 1),
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-foreground.png',
       monochromeImage: './assets/adaptive-mono.png',
@@ -39,7 +41,9 @@ const config: ExpoConfig = {
     intentFilters: inviteHost
       ? [{ action: 'VIEW', autoVerify: true, data: [{ scheme: 'https', host: inviteHost, pathPrefix: '/join' }], category: ['BROWSABLE', 'DEFAULT'] }]
       : undefined,
-    blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.SYSTEM_ALERT_WINDOW'],
+    blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.SYSTEM_ALERT_WINDOW',
+      // la partita si aggiunge dalla scheda del calendario di sistema: nessun accesso ai suoi eventi
+      'android.permission.READ_CALENDAR', 'android.permission.WRITE_CALENDAR'],
   },
   web: { bundler: 'metro', output: 'single' },
   plugins: [
@@ -55,9 +59,14 @@ const config: ExpoConfig = {
     'expo-apple-authentication',
     '@react-native-community/datetimepicker',
     ['expo-image-picker', {
-      photosPermission: 'Terzo Tempo usa la foto che scegli per la tua carta giocatore.',
-      cameraPermission: 'Terzo Tempo usa la fotocamera per scattare la foto della tua carta giocatore.',
+      photosPermission: 'Ognissanti FC usa la foto che scegli per la tua carta giocatore.',
+      cameraPermission: 'Ognissanti FC usa la fotocamera per scattare la foto della tua carta giocatore.',
       microphonePermission: false,
+    }],
+    ['expo-calendar', {
+      calendarPermission: 'Ognissanti FC apre il calendario solo per aggiungere la partita che scegli.',
+      // la libreria li prevede e Apple pretende una spiegazione, anche se l'app non li chiede mai
+      remindersPermission: 'Ognissanti FC non usa i promemoria.',
     }],
     ['expo-notifications', { icon: './assets/notification.png', color: '#2350EB', defaultChannel: 'default' }],
   ],

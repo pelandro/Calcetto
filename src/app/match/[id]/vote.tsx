@@ -17,19 +17,20 @@ import { useCurrentLeague } from '@/state/session';
 import { useDraft } from '@/state/useDraft';
 import { radius, useTheme } from '@/theme';
 import { ActionBar, Button } from '@/ui/Button';
-import { Empty, Skeleton, useOnline, useToast } from '@/ui/feedback';
+import { Empty, Loading, Skeleton, useOnline, useToast } from '@/ui/feedback';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 
 export default function Vote() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data } = useMatch(id);
-  const { loading } = useLeagueData();
+  const query = useMatch(id);
+  const { data } = query;
+  const { loading, essential } = useLeagueData();
   const draft = useDraft<Record<string, number>>(`tt.vote.${id}`);
   const online = useOnline();
   const sending = useMutationState({ filters: { mutationKey: BALLOT, status: 'pending' }, select: (m) => m.state.variables as BallotVars }).some((v) => v?.matchId === id);
 
-  if (!data || loading || draft.value === undefined) return <Screen><Skeleton height={90} /><Skeleton height={90} /><Skeleton height={90} /></Screen>;
+  if (!data || loading || draft.value === undefined) return <Screen><Loading of={[query, ...essential]}><Skeleton height={90} /><Skeleton height={90} /><Skeleton height={90} /></Loading></Screen>;
   if (sending && !online) return <Screen><Empty icon="offline" title="Voti pronti" body="Li ho salvati sul telefono: partono da soli appena torni online." action="Torna alla partita" onAction={() => router.back()} /></Screen>;
   if (!data.voting.some((v) => v.i_must_vote)) {
     const closed = data.match.status !== 'voting';
@@ -80,7 +81,9 @@ function Ballot({ d, draft }: { d: MatchDetail; draft: ReturnType<typeof useDraf
     const r = entry.get(id);
     const goals = d.goals.filter((g) => g.scorer_id === id && !g.own_goal).length;
     const assists = d.goals.filter((g) => g.assist_id === id).length;
-    return [ROLE_NAME[r?.played_role ?? 'JOL'], goals ? `${goals} gol` : '', assists ? `${assists} assist` : ''].filter(Boolean).join(', ');
+    const role = r?.played_role ?? 'JOL';
+    // con gol e assist il ruolo si abbrevia: la riga deve starci intera
+    return [goals || assists ? role : ROLE_NAME[role], goals ? `${goals} gol` : '', assists ? `${assists} assist` : ''].filter(Boolean).join(', ');
   };
   const group = (s: Side) => {
     const ids = targets.filter((id) => entry.get(id)?.team === s).sort((a, b) => name(a).localeCompare(name(b), 'it'));

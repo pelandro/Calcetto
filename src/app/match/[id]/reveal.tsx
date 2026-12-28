@@ -15,7 +15,7 @@ import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { useTheme, voteColor } from '@/theme';
 import { Button, IconButton } from '@/ui/Button';
-import { Skeleton } from '@/ui/feedback';
+import { Loading, Skeleton } from '@/ui/feedback';
 import { Text } from '@/ui/Text';
 
 /** Il momento del terzo tempo: la carta si gira e l'Overall si muove davanti ai tuoi occhi. */
@@ -23,8 +23,9 @@ export default function Reveal() {
   const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { league, me } = useCurrentLeague();
-  const { member, career, cardOf, playerOf, loading } = useLeagueData();
-  const { data } = useMatch(id);
+  const { member, career, cardOf, playerOf, loading, essential } = useLeagueData();
+  const query = useMatch(id);
+  const { data } = query;
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
 
@@ -48,7 +49,7 @@ export default function Reveal() {
         {mine && <IconButton icon="share" label="Condividi la carta" disabled={image.busy} onPress={image.share} />}
       </View>
       {!data || loading || !card ? (
-        <View style={{ alignItems: 'center', paddingTop: 40 }}><Skeleton width={260} height={370} /></View>
+        <View style={{ alignItems: 'center', paddingTop: 40, paddingHorizontal: 20 }}><Loading of={[query, ...essential]}><Skeleton width={260} height={370} /></Loading></View>
       ) : !mine ? (
         <View style={{ flex: 1, justifyContent: 'center', padding: 28, gap: 20 }}>
           <Text v="title">{data.match.status === 'closed' ? 'Questa volta non eri in campo' : 'Le pagelle non sono ancora uscite'}</Text>

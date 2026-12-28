@@ -34,6 +34,8 @@ L'ultima versione letta resta sul telefono, quindi l'app si apre anche senza ret
 
 Statistiche, medie e Overall si ricalcolano da capo a ogni correzione: non esistono contatori che possano sfasarsi.
 
+La quota sta sulla partita in centesimi (`fee_cents`), il pagamento sul partecipante (`paid_at`). I conti in sospeso si sommano al momento, solo sulle partite giocate. L'app non muove denaro: tiene il conto.
+
 ## Regole di voto applicate dal database
 
 Solo chi ha giocato vota, tutti tranne se stesso, una scheda completa, da 4 a 10 con mezzi punti. Si pubblica quando hanno votato tutti o alla scadenza (48 ore, regolabile). La chiusura a mano è possibile dopo un minimo di ore. Sotto i 3 voti ricevuti si resta «senza voto». A parità di media gli MVP sono più d'uno.

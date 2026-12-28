@@ -7,7 +7,7 @@ import { useLiveUpdates } from '@/data/realtime';
 import type { Profile } from '@/domain/types';
 import { persister } from '@/lib/query';
 import { unregisterPush } from '@/lib/push';
-import { AsyncStorage } from '@/lib/storage';
+import { AsyncStorage, forgetUserData } from '@/lib/storage';
 import { supabase } from '@/lib/supabase';
 
 interface SessionState {
@@ -49,6 +49,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         // niente dati di un account visibili a quello dopo
         qc.clear();
         void persister.removeClient();
+        void forgetUserData();
+        setActiveId(null);
       }
     });
     return () => data.subscription.unsubscribe();

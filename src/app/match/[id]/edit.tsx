@@ -9,14 +9,15 @@ import { Button } from '@/ui/Button';
 import { ToggleRow } from '@/ui/controls';
 import { confirm } from '@/ui/dialog';
 import { Field } from '@/ui/Field';
-import { Skeleton, useToast } from '@/ui/feedback';
+import { Loading, Skeleton, useToast } from '@/ui/feedback';
 import { Group, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
 
 export default function EditMatch() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { league } = useCurrentLeague();
-  const { data } = useMatch(id);
+  const query = useMatch(id);
+  const { data } = query;
   const toast = useToast();
   const [whole, setWhole] = useState(false);
   const [stop, setStop] = useState(false);
@@ -32,14 +33,14 @@ export default function EditMatch() {
     onError: (e) => toast(e.message, 'error'),
   });
 
-  if (!data) return <Screen><Skeleton height={400} /></Screen>;
+  if (!data) return <Screen><Loading of={query}><Skeleton height={400} /></Loading></Screen>;
   const m = data.match;
   return (
     <Screen>
       <MatchFormView
         // se qualcun altro la modifica nel frattempo, il modulo riparte dai dati nuovi
         key={m.version}
-        initial={{ starts_at: m.starts_at, duration: m.duration_min, venue: m.venue, address: m.address ?? '', max_players: m.max_players, notes: m.notes ?? '' }}
+        initial={{ starts_at: m.starts_at, duration: m.duration_min, venue: m.venue, address: m.address ?? '', max_players: m.max_players, notes: m.notes ?? '', fee_cents: m.fee_cents }}
         venues={[]}
         submitLabel="Salva modifiche"
         busy={save.busy}

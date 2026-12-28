@@ -1,6 +1,5 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Linking, Platform, Pressable, Share, View } from 'react-native';
+import { Linking, Platform, Pressable, View } from 'react-native';
 import { attendanceLine } from '@/components/match/attendance';
 import { GoalList } from '@/components/match/GoalList';
 import { Lineups } from '@/components/match/Lineups';
@@ -13,16 +12,21 @@ import { When } from '@/components/match/When';
 import { caption, Glass, onPitch, PitchHero } from '@/components/PitchHero';
 import { Ticket } from '@/components/Ticket';
 import { api, useAction } from '@/data/actions';
-import { attendance, hasStarted, isOver, useMatch } from '@/data/hooks';
+import { attendance, hasStarted, isOver, payersOf, useMatch } from '@/data/hooks';
 import type { MatchDetail } from '@/data/queries';
+import { callMessage, resultMessage } from '@/domain/messages';
 import type { Match } from '@/domain/types';
+import { addToCalendar, canAddToCalendar } from '@/lib/calendar';
 import { count, fmtDay, fmtFull, fmtTime, joinNames, timeLeft } from '@/lib/format';
+import { fmtEuro } from '@/lib/money';
+import { useNow } from '@/lib/now';
+import { shareText } from '@/lib/share';
 import { inviteLink } from '@/state/invite';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { useTheme } from '@/theme';
 import { Button, IconButton } from '@/ui/Button';
-import { Empty, LoadError, Skeleton, useToast } from '@/ui/feedback';
+import { Empty, Loading, Skeleton, useToast } from '@/ui/feedback';
 import { Icon } from '@/ui/icons';
 import { Group, Row, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
@@ -31,17 +35,17 @@ import { Text } from '@/ui/Text';
 export default function MatchScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { canManage, isAdmin } = useCurrentLeague();
-  const { data, isError, refetch } = useMatch(id);
-  if (!data) return <Screen>{isError ? <LoadError onRetry={() => void refetch()} /> : <><Skeleton height={220} /><Skeleton height={300} /></>}</Screen>;
+  const query = useMatch(id);
+  const { data } = query;
+  if (!data) return <Screen><Loading of={query}><Skeleton height={220} /><Skeleton height={300} /></Loading></Screen>;
   const m = data.match;
-  const editable = m.status === 'scheduled' ? canManage : m.status !== 'cancelled' && canManage;
   return (
     <Screen refresh>
       <Stack.Screen
         options={{
           title: m.status === 'scheduled' ? 'Convocazione' : fmtFull(m.starts_at),
-          headerRight: editable
-            ? () => <IconButton testID="edit" icon="edit" label={m.status === 'scheduled' ? 'Modifica partita' : 'Correggi risultato'} onPress={() => router.push(m.status === 'scheduled' ? `/match/${id}/edit` : `/match/${id}/result`)} />
+          headerRight: canManage && m.status === 'scheduled'
+            ? () => <IconButton testID="edit" icon="edit" label="Modifica partita" onPress={() => router.push(`/match/${id}/edit`)} />
             : undefined,
         }}
       />
@@ -60,7 +64,8 @@ function Scheduled({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
   const { active, name } = useLeagueData();
   const m = d.match;
   const who = attendance(d.roster, me.id);
-  const [now] = useState(() => Date.now());
+  const toast = useToast();
+  const now = useNow();
   const over = isOver(m, now);
   const started = hasStarted(m, now);
   const answered = new Set(d.roster.filter((r) => r.response).map((r) => r.member_id));
@@ -68,25 +73,16 @@ function Scheduled({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
   const teams = d.roster.some((r) => r.team);
   const unplaced = who.squad.filter((r) => !r.team);
 
-  const share = () => {
-    const missing = m.max_players - who.squad.length;
-    const text = [
-      `${league.name}: si gioca ${fmtDay(m.starts_at).toLowerCase()} alle ${fmtTime(m.starts_at)}, ${m.venue}.`,
-      missing > 0 ? `Siamo in ${who.squad.length} su ${m.max_players}, ${missing === 1 ? 'manca 1' : `mancano ${missing}`}.` : `Siamo al completo: ${who.squad.map((r) => name(r.member_id)).join(', ')}.`,
-      `Rispondi su Terzo Tempo: ${inviteLink(league.invite_code)}`,
-    ].join('\n');
-    if (Platform.OS === 'web') void navigator.clipboard?.writeText(text);
-    else void Share.share({ message: text });
-  };
+  const share = () => void shareText(callMessage({ league: league.name, match: m, roster: d.roster, name, link: inviteLink(league.invite_code) }));
 
   return (
     <>
       <PitchHero minHeight={430}>
-          <View style={{ gap: 6, paddingLeft: 10, paddingTop: 8 }}>
-            <When iso={m.starts_at} color={onPitch.text} />
-            <Text v="small" style={caption}>{fmtDay(m.starts_at)}{'\n'}{m.duration_min} minuti{m.series_id ? ', si ripete' : ''}</Text>
-          </View>
-          <Glass>
+        <View style={{ gap: 6, paddingLeft: 10, paddingTop: 8 }}>
+          <When iso={m.starts_at} color={onPitch.text} />
+          <Text v="small" style={caption}>{fmtDay(m.starts_at)}{'\n'}{m.duration_min} minuti{m.series_id ? ', si ripete' : ''}</Text>
+        </View>
+        <Glass>
           <Pressable accessibilityRole="link" accessibilityLabel={`${m.venue}. Apri nelle mappe`} onPress={() => void openMaps(m)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10 }, pressed && { opacity: 0.6 }]}>
             <Icon name="pin" size={20} color={c.accent} />
             <View style={{ flex: 1 }}>
@@ -102,7 +98,7 @@ function Scheduled({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
               {who.mine?.waitlisted && <Text v="small" style={{ color: onPitch.dim }}>Sei in lista d&apos;attesa. Se si libera un posto entri da solo e ti avvisiamo.</Text>}
             </View>
           )}
-          </Glass>
+        </Glass>
       </PitchHero>
       {m.notes && <Section card title="Note" gap={6}><Text tone="dim">{m.notes}</Text></Section>}
 
@@ -134,7 +130,9 @@ function Scheduled({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
       <Group>
         {canManage && <Row testID="open-teams" icon="swap" title={teams ? 'Cambia le squadre' : 'Fai le squadre'} subtitle={who.squad.length < 2 ? 'Servono almeno due confermati' : undefined} onPress={who.squad.length < 2 ? undefined : () => router.push(`/match/${m.id}/teams`)} />}
         {canManage && <Row testID="open-roster" icon="users" title="Rispondi per qualcuno" subtitle="Anche per gli ospiti senza account" onPress={() => router.push(`/match/${m.id}/roster`)} />}
-        <Row icon="share" title="Condividi nel gruppo" onPress={share} chevron={false} />
+        <FeeRow d={d} canManage={canManage} />
+        {canAddToCalendar && !started && <Row testID="add-calendar" icon="calendarPlus" title="Aggiungi al calendario" chevron={false} onPress={() => void addToCalendar(m, league.name).catch((e: Error) => toast(e.message, 'error'))} />}
+        <Row testID="share-match" icon="share" title={teams ? 'Manda le squadre nel gruppo' : 'Manda la convocazione nel gruppo'} onPress={share} chevron={false} />
       </Group>
     </>
   );
@@ -145,6 +143,25 @@ function openMaps(m: Match) {
   const web = `https://www.google.com/maps/search/?api=1&query=${q}`;
   const url = Platform.select({ ios: `maps:?q=${q}`, android: `geo:0,0?q=${q}`, default: web })!;
   return Linking.openURL(url).catch(() => Linking.openURL(web));
+}
+
+/** La quota: a chi organizza dice quanti hanno pagato, agli altri se tocca a loro. */
+function FeeRow({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
+  const { me } = useCurrentLeague();
+  const fee = d.match.fee_cents;
+  const payers = payersOf(d);
+  const mine = payers.find((r) => r.member_id === me.id);
+  const paid = payers.filter((r) => r.paid_at).length;
+  if (!fee) return canManage ? <Row testID="go-fee" icon="wallet" title="Aggiungi la quota" subtitle="Segni chi ha pagato e l'app fa i conti" onPress={() => router.push(`/match/${d.match.id}/money`)} /> : null;
+  return (
+    <Row
+      testID="go-fee"
+      icon="wallet"
+      title={`Quota ${fmtEuro(fee)}`}
+      subtitle={!payers.length ? undefined : !paid ? 'Non ha ancora pagato nessuno' : mine ? `${mine.paid_at ? 'Hai pagato' : 'Devi ancora pagare'}, pagata da ${paid} su ${payers.length}` : `Pagata da ${paid} su ${payers.length}`}
+      onPress={() => router.push(`/match/${d.match.id}/money`)}
+    />
+  );
 }
 
 // ---------------------------------------------------------------- annullata
@@ -165,8 +182,9 @@ function Cancelled({ m, canRestore }: { m: Match; canRestore: boolean }) {
 
 function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
   const { c } = useTheme();
-  const { me } = useCurrentLeague();
+  const { me, league } = useCurrentLeague();
   const { name } = useLeagueData();
+  const now = useNow();
   const m = d.match;
   const voting = m.status === 'voting';
   const voters = d.voting.filter((v) => v.can_vote);
@@ -199,7 +217,7 @@ function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
               <View accessible accessibilityLabel={`Hanno votato ${done.length} su ${voters.length}`} style={{ flexDirection: 'row', gap: 4 }}>
                 {voters.map((v, i) => <View key={v.member_id} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i < done.length ? c.accentInk : c.raised }} />)}
               </View>
-              <Text v="small" tone="dim">Hanno votato {done.length} su {voters.length}. Si chiude fra {timeLeft(m.voting_closes_at!)}.</Text>
+              <Text v="small" tone="dim">Hanno votato {done.length} su {voters.length}. Si chiude fra {timeLeft(m.voting_closes_at!, now)}.</Text>
               {done.length < voters.length && <Text v="small" tone="dim">{voters.length - done.length === 1 ? 'Manca' : 'Mancano'} {joinNames(voters.filter((v) => !v.done).sort((x) => (x.member_id === me.id ? 1 : -1)).map((v) => (v.member_id === me.id ? 'tu' : name(v.member_id))))}.</Text>}
             </View>
             {mustVote > 0 && <Button testID="go-vote" title="Fai le pagelle" onPress={() => router.push(`/match/${m.id}/vote`)} />}
@@ -221,12 +239,12 @@ function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
       <Section title="Formazioni">
         <Lineups match={m} roster={d.roster.filter((r) => r.played)} />
       </Section>
-      {canManage && (
-        <Group>
-          <Row testID="correct-result" icon="edit" title="Correggi risultato o formazioni" onPress={() => router.push(`/match/${m.id}/result`)} />
-          <Row testID="manage-voting" icon="scale" title="Gestisci la votazione" onPress={() => router.push(`/match/${m.id}/voting`)} />
-        </Group>
-      )}
+      <Group>
+        <Row testID="share-match" icon="share" title="Manda il risultato nel gruppo" chevron={false} onPress={() => void shareText(resultMessage({ league: league.name, match: m, goals: d.goals, ratings: d.ratings, name }))} />
+        <FeeRow d={d} canManage={canManage} />
+        {canManage && <Row testID="correct-result" icon="edit" title="Correggi risultato o formazioni" onPress={() => router.push(`/match/${m.id}/result`)} />}
+        {canManage && <Row testID="manage-voting" icon="scale" title="Gestisci la votazione" onPress={() => router.push(`/match/${m.id}/voting`)} />}
+      </Group>
     </>
   );
 }

@@ -1,7 +1,38 @@
-import {
-  ArrowLeftRight, Bell, CalendarPlus, Check, ChevronDown, ChevronRight, Clock, CloudOff, Copy, Crown, Dices, Flag, History, LogOut, MapPin,
-  Medal, Minus, Moon, Pencil, Plus, Repeat, Scale, Settings, Share2, Shield, Star, Sun, SunMoon, Trash2, Trophy, UserPlus, Users, X,
-} from 'lucide-react-native';
+// un file per icona: importandole dal pacchetto intero l'app si porterebbe dietro tutto l'archivio
+import ArrowLeftRight from 'lucide-react-native/icons/arrow-left-right';
+import Bell from 'lucide-react-native/icons/bell';
+import CalendarPlus from 'lucide-react-native/icons/calendar-plus';
+import Check from 'lucide-react-native/icons/check';
+import ChevronDown from 'lucide-react-native/icons/chevron-down';
+import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import Clock from 'lucide-react-native/icons/clock';
+import CloudOff from 'lucide-react-native/icons/cloud-off';
+import Copy from 'lucide-react-native/icons/copy';
+import Crown from 'lucide-react-native/icons/crown';
+import Dices from 'lucide-react-native/icons/dices';
+import Flag from 'lucide-react-native/icons/flag';
+import History from 'lucide-react-native/icons/history';
+import LogOut from 'lucide-react-native/icons/log-out';
+import MapPin from 'lucide-react-native/icons/map-pin';
+import Medal from 'lucide-react-native/icons/medal';
+import Minus from 'lucide-react-native/icons/minus';
+import Moon from 'lucide-react-native/icons/moon';
+import Pencil from 'lucide-react-native/icons/pencil';
+import Plus from 'lucide-react-native/icons/plus';
+import Repeat from 'lucide-react-native/icons/repeat';
+import Scale from 'lucide-react-native/icons/scale';
+import Settings from 'lucide-react-native/icons/settings';
+import Share2 from 'lucide-react-native/icons/share-2';
+import Shield from 'lucide-react-native/icons/shield';
+import Star from 'lucide-react-native/icons/star';
+import Sun from 'lucide-react-native/icons/sun';
+import SunMoon from 'lucide-react-native/icons/sun-moon';
+import Trash2 from 'lucide-react-native/icons/trash-2';
+import Trophy from 'lucide-react-native/icons/trophy';
+import UserPlus from 'lucide-react-native/icons/user-plus';
+import Users from 'lucide-react-native/icons/users';
+import Wallet from 'lucide-react-native/icons/wallet';
+import X from 'lucide-react-native/icons/x';
 import Svg, { Circle, Path } from 'react-native-svg';
 import type { ComponentType } from 'react';
 
@@ -28,7 +59,7 @@ const map = {
   ball: Ball, boot: Boot, swap: ArrowLeftRight, bell: Bell, calendarPlus: CalendarPlus, check: Check, down: ChevronDown, right: ChevronRight,
   clock: Clock, offline: CloudOff, copy: Copy, crown: Crown, dice: Dices, flag: Flag, history: History, logout: LogOut, pin: MapPin, medal: Medal,
   minus: Minus, moon: Moon, edit: Pencil, plus: Plus, repeat: Repeat, scale: Scale, settings: Settings, share: Share2, shield: Shield, star: Star,
-  sun: Sun, auto: SunMoon, trash: Trash2, trophy: Trophy, userPlus: UserPlus, users: Users, close: X,
+  sun: Sun, auto: SunMoon, trash: Trash2, trophy: Trophy, userPlus: UserPlus, users: Users, wallet: Wallet, close: X,
 } satisfies Record<string, ComponentType<IconProps>>;
 
 export type IconName = keyof typeof map;

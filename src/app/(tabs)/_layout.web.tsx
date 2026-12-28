@@ -1,6 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { Tabs } from 'expo-router/js-tabs';
-import { CalendarDays, CircleUserRound, House, ListOrdered, UsersRound } from 'lucide-react-native';
+import CalendarDays from 'lucide-react-native/icons/calendar-days';
+import CircleUserRound from 'lucide-react-native/icons/circle-user-round';
+import House from 'lucide-react-native/icons/house';
+import ListOrdered from 'lucide-react-native/icons/list-ordered';
+import UsersRound from 'lucide-react-native/icons/users-round';
 import { openBallotsQuery } from '@/data/queries';
 import { useCurrentLeague } from '@/state/session';
 import { font, useTheme } from '@/theme';

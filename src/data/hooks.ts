@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import type { Match, RosterEntry } from '@/domain/types';
 import { useCurrentLeague } from '@/state/session';
-import { matchQuery, upcomingRostersQuery } from './queries';
+import { matchQuery, upcomingRostersQuery, type MatchDetail } from './queries';
 
 export interface Attendance {
   /** Confermati che hanno un posto, in ordine di risposta. */
@@ -42,3 +42,6 @@ export function useMatch(id: string | undefined) {
 
 export const isOver = (m: Pick<Match, 'starts_at' | 'duration_min'>, now = Date.now()) => new Date(m.starts_at).getTime() + m.duration_min * 60_000 < now;
 export const hasStarted = (m: Pick<Match, 'starts_at'>, now = Date.now()) => new Date(m.starts_at).getTime() <= now;
+
+/** A chi tocca la quota: prima della partita ai confermati, dopo a chi ha giocato davvero. */
+export const payersOf = (d: MatchDetail) => d.roster.filter((r) => (d.match.status === 'scheduled' ? r.in_squad : r.played));

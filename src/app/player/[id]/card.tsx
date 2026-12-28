@@ -49,7 +49,7 @@ export default function CardScreen() {
           </ScrollView>
         </Section>
       ) : (
-        <Button testID="card-guide" kind="plain" title="Vedi tutte le carte e come si ottengono" onPress={() => setGuide(true)} />
+        <Button testID="card-guide" kind="plain" title="Come si ottengono le carte" onPress={() => setGuide(true)} />
       )}
       {image.frame}
     </Screen>

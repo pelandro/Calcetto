@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Sei stato invitato su Terzo Tempo</title>
-<meta property="og:title" content="Entra nella lega su Terzo Tempo">
+<title>Sei stato invitato su Ognissanti FC</title>
+<meta property="og:title" content="Entra nella lega su Ognissanti FC">
 <meta property="og:description" content="Convocazioni, pagelle e la tua carta giocatore.">
 <style>
   :root { color-scheme: light dark; --bg: #f2f3f5; --text: #12151b; --dim: #59616d; --raised: #e4e8ee; }
@@ -32,7 +32,7 @@
     <output id="code"></output>
   </div>
   <p id="hint">Apri il link che ti hanno mandato, oppure inserisci il codice nell'app.</p>
-  <a id="open" class="primary" hidden>Apri Terzo Tempo</a>
+  <a id="open" class="primary" hidden>Apri Ognissanti FC</a>
   <button id="copy" class="secondary" hidden>Copia il codice</button>
   <a id="store" class="secondary" hidden>Scarica l'app</a>
 </main>
@@ -44,7 +44,7 @@
   if (code) {
     const shown = code.length === 8 ? code.slice(0, 4) + '-' + code.slice(4) : code;
     $('code').textContent = shown;
-    $('open').href = 'terzotempo://join/' + code;
+    $('open').href = 'ognissanti://join/' + code;
     $('hint').textContent = "Se l'app è già sul telefono si apre sulla lega giusta. Altrimenti installala e inserisci il codice.";
     $('copy').onclick = () => navigator.clipboard.writeText(shown).then(() => { $('copy').textContent = 'Codice copiato'; });
     for (const id of ['invite', 'open', 'copy']) $(id).hidden = false;

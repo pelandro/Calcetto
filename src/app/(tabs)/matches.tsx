@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { MatchRow } from '@/components/match/MatchRow';
 import { isOver, useUpcomingAttendance } from '@/data/hooks';
 import type { Match } from '@/domain/types';
+import { useNow } from '@/lib/now';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { Button } from '@/ui/Button';
-import { Empty, Skeleton } from '@/ui/feedback';
+import { Empty, Loading, Skeleton } from '@/ui/feedback';
 import { Group, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
 
@@ -14,9 +15,9 @@ const monthName = new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numer
 
 export default function Matches() {
   const { canManage } = useCurrentLeague();
-  const { matches, loading } = useLeagueData();
+  const { matches, loading, essential } = useLeagueData();
   const attendanceOf = useUpcomingAttendance();
-  const [now] = useState(() => Date.now());
+  const now = useNow();
   const [all, setAll] = useState(false);
 
   const upcoming = matches.filter((m) => !isOver(m, now) && m.status !== 'closed' && m.status !== 'voting').sort((a, b) => a.starts_at.localeCompare(b.starts_at));
@@ -29,7 +30,7 @@ export default function Matches() {
       title="Partite"
       actions={canManage && <Button testID="new-match" small icon="plus" title="Organizza" onPress={() => router.push('/match/new')} />}>
       {loading ? (
-        <><Skeleton height={180} /><Skeleton height={320} /></>
+        <Loading of={essential}><Skeleton height={180} /><Skeleton height={320} /></Loading>
       ) : (
         <>
           <Section title="In programma">

@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { supabase } from '@/lib/supabase';
-import { refresh } from './actions';
+import { refresh, refreshAll } from './actions';
 import { keys } from './keys';
 
 /** Chiusura dei canali precedenti: se si riapre prima che finisca, si porta via anche quelli nuovi. */
@@ -47,9 +47,16 @@ export function useLiveUpdates(userId: string | undefined, leagueIds: string[]) 
         );
       }
     };
-    void connect();
+    // senza aggiornamenti dal vivo l'app funziona lo stesso: rilegge quando la si riapre
+    connect().catch((e) => console.warn('Aggiornamenti dal vivo non disponibili', e));
+    // una tendina o una richiesta di permesso non bastano: si rilegge solo dopo essere stati via davvero
+    let away = false;
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') void qc.invalidateQueries();
+      if (s === 'background') away = true;
+      if (s === 'active' && away) {
+        away = false;
+        void refreshAll(qc);
+      }
     });
     return () => {
       stop = true;
