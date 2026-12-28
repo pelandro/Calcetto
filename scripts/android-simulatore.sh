@@ -7,7 +7,7 @@ adb install "$1"
 adb shell settings put system system_locales it-IT || true
 adb logcat -c
 esito=0
-maestro test --debug-output maestro .maestro/avvio.yaml || esito=$?
+maestro test --debug-output maestro --flatten-debug-output .maestro/avvio.yaml || esito=$?
 adb exec-out screencap -p > schermate/9-fine.png || true
 adb logcat -d > app.log
 if grep -E "FATAL EXCEPTION|ANR in it\.terzotempo" app.log; then
