@@ -226,7 +226,7 @@ function Goals({ draft, set, names, score, setAsking }: { setAsking: (i: number 
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 14 }}>
         {(['A', 'B'] as const).map((s) => <TeamShirt key={s} testID={`score-${s}`} side={s} goals={score[s]} name={names[s]} width={138} />)}
       </View>
-      <Group>{counter('B', 'Gol subiti', others.length ? 'Quelli dei nostri vanno sotto' : names.B)}</Group>
+      <Group>{counter('B', others.length ? 'Altri gol subiti' : 'Gol subiti', others.length ? 'Oltre a quelli dei nostri, sotto' : names.B)}</Group>
       <View style={{ gap: 10 }}>
         <Text v="label">{own ? 'Chi ha fatto autogol?' : 'Chi ha segnato?'}</Text>
         {scorers(oursOf(draft.lineup))}
