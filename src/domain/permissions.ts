@@ -4,7 +4,7 @@ import type { Match, MemberRole, VoteVisibility } from './types';
 export const MEMBER_ROLES: { role: MemberRole; label: string; can: string }[] = [
   { role: 'admin', label: 'Admin', can: 'Fa tutto: decide ruoli e regole, vede i voti, può eliminare la lega.' },
   { role: 'vice', label: 'Vice admin', can: 'Gestisce giocatori, partite, stagioni e votazioni. Non cambia ruoli e regole e non vede i voti anonimi.' },
-  { role: 'organizer', label: 'Organizzatore', can: 'Crea partite, fa le squadre e registra i risultati.' },
+  { role: 'organizer', label: 'Organizzatore', can: 'Crea partite, fa la formazione e registra i risultati.' },
   { role: 'member', label: 'Giocatore', can: 'Risponde alle convocazioni e vota.' },
 ];
 export const ROLE_LABEL = Object.fromEntries(MEMBER_ROLES.map((r) => [r.role, r.label])) as Record<MemberRole, string>;

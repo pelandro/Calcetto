@@ -1,75 +1,107 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
-import type { Attendance } from '@/data/hooks';
-import { pitchSpots } from '@/domain/pitch';
-import type { Match } from '@/domain/types';
+import { placesOf, type Lineup } from '@/domain/lineup';
+import { ROLE_NAME } from '@/domain/roles';
 import { useLeagueData } from '@/state/league-data';
 import { font, useTheme } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { Text } from '@/ui/Text';
-import { TeamDot } from './Score';
 
 const W = 326;
-const H = 214;
 const IN = 11;
 const LINE = { fill: 'none', stroke: '#FFFFFF', strokeOpacity: 0.5, strokeWidth: 2 } as const;
-/** Area di porta del calcetto: due quarti di cerchio uniti da un tratto dritto. */
-const area = (x: number, s: 1 | -1) => `M${x} 14.500A64 64 0 0 ${s > 0 ? 1 : 0} ${x + 64 * s} 79V135A64 64 0 0 ${s > 0 ? 1 : 0} ${x} 199.500`;
 
-/** Il campo visto dall'alto: un posto per ogni giocatore, con chi c'e', chi e' in forse e quanti ne mancano. */
-export function Pitch({ match, who }: { match: Match; who: Attendance }) {
+/** La nostra meta' campo vista dall'alto, con la porta in basso: righe del sintetico, area, cerchio di meta' campo. */
+function Grass({ w, h }: { w: number; h: number }) {
+  const m = w / 2;
+  const y = h - IN;
+  return (
+    <>
+      {[0, 1, 2, 3, 4].map((i) => <Rect key={i} y={(i * h) / 5} width={w} height={h / 10} fill="#1D46D8" />)}
+      <G {...LINE}>
+        <Rect x={IN} y={IN} width={w - IN * 2} height={h - IN * 2} rx={3} />
+        <Path d={`M${m - 40} ${IN}A40 40 0 0 0 ${m + 40} ${IN}`} />
+        <Path d={`M${m - 88} ${y}A62 62 0 0 1 ${m - 26} ${y - 62}H${m + 26}A62 62 0 0 1 ${m + 88} ${y}`} />
+        <Circle cx={m} cy={y - 62} r={1.5} fill="#FFFFFF" />
+      </G>
+    </>
+  );
+}
+
+/**
+ * La nostra squadra in campo. In piedi con i nomi, dove si legge e si tocca; coricata e piccola in Home,
+ * dove basta un'occhiata per capire chi c'e' e quanti posti restano.
+ */
+export function Pitch({ lineup, maybe = 0, small, selected, onSpot }: {
+  lineup: Lineup;
+  /** In forse: occupano i primi posti liberi con un punto interrogativo. */
+  maybe?: number;
+  small?: boolean;
+  /** Posto evidenziato mentre si sistema la formazione. */
+  selected?: number;
+  onSpot?: (spot: number) => void;
+}) {
   const { c } = useTheme();
   const { member, name } = useLeagueData();
   const [w, setW] = useState(0);
-  const h = (w * H) / W;
-  const spots = pitchSpots(who.squad.map((r) => ({ id: r.member_id, role: member(r.member_id)?.primary_role ?? 'JOL', team: r.team })), who.maybe.length, match.max_players);
-  const size = (match.max_players <= 14 ? 38 : match.max_players <= 22 ? 31 : 25) * Math.min(1.3, w / W);
-  const teams = who.squad.some((r) => r.team);
+  const places = placesOf(lineup.formation);
+  const rows = new Set(places.map((p) => p.y)).size;
+  const widest = Math.max(...places.map((p) => places.filter((q) => q.y === p.y).length));
+  const [vw, vh] = small ? [W, 196] : [W, 44 + rows * 76];
+  const k = w / W;
+  const size = (small ? Math.min(38, 168 / widest) : widest > 5 ? 38 : 44) * Math.min(1.25, k);
+  // in piedi si attacca verso l'alto; coricata, verso destra
+  const at = (p: { x: number; y: number }) => (small ? { x: 34 + (1 - p.y) * (W - 74), y: 12 + p.x * (vh - 24) } : { x: 8 + p.x * (W - 16), y: 40 + p.y * (vh - 92) });
+  const free = lineup.field.flatMap((id, i) => (id ? [] : [i]));
+  const unsure = new Set([...free.filter((i) => i > 0), ...free.filter((i) => i === 0)].slice(0, maybe));
+  const here = lineup.field.flatMap((id, i) => (id ? [`${name(id)}, ${ROLE_NAME[places[i].role].toLowerCase()}`] : []));
 
   return (
-    <View style={{ gap: 8 }}>
-      <View
-        accessible
-        accessibilityLabel={who.squad.length ? `Ci sono ${who.squad.map((r) => name(r.member_id)).join(', ')}` : 'Non ha ancora confermato nessuno'}
-        onLayout={(e) => setW(e.nativeEvent.layout.width)}
-        style={styles.pitch}>
-        {w > 0 && (
-          <>
-            <Svg width={w} height={h} viewBox={`0 0 ${W} ${H}`} style={StyleSheet.absoluteFill}>
-              {[0, 1, 2, 3, 4, 5].map((i) => <Rect key={i} x={(i * W) / 6} width={W / 12} height={H} fill="#1D46D8" />)}
-              <G {...LINE}>
-                <Rect x={IN} y={IN} width={W - IN * 2} height={H - IN * 2} rx={3} />
-                <Path d={`M${W / 2} ${IN}V${H - IN}`} />
-                <Circle cx={W / 2} cy={H / 2} r={36} />
-                <Path d={area(IN, 1)} />
-                <Path d={area(W - IN, -1)} />
-              </G>
-            </Svg>
-            {spots.map((s, i) => (
-              <View key={s.id ?? `posto-${i}`} style={[styles.spot, { width: size, height: size, borderRadius: size / 2, left: s.x * w - size / 2, top: s.y * h - size / 2 }, s.state === 'maybe' ? { borderWidth: 2, borderColor: c.accent } : s.state === 'free' ? styles.free : null]}>
-                {s.state === 'going' && <View style={[styles.face, { borderRadius: size }]}><Avatar member={member(s.id!)} size={size - 4} /></View>}
-                {s.state === 'maybe' && <Text allowFontScaling={false} style={{ fontFamily: font.semibold, fontSize: size * 0.44, lineHeight: size * 0.6, color: c.accent }}>?</Text>}
-              </View>
-            ))}
-          </>
-        )}
-      </View>
-      {teams && (
-        <View style={styles.teams}>
-          <View style={styles.team}><TeamDot side="A" /><Text v="small" numberOfLines={1} style={{ flexShrink: 1 }}>{match.team_a_name}</Text></View>
-          <View style={[styles.team, { justifyContent: 'flex-end' }]}><Text v="small" numberOfLines={1} style={{ flexShrink: 1 }}>{match.team_b_name}</Text><TeamDot side="B" /></View>
-        </View>
+    <View
+      {...(!onSpot && { accessible: true, accessibilityLabel: here.length ? `Modulo ${lineup.formation}. In campo ${here.join('; ')}` : 'Non ha ancora confermato nessuno' })}
+      onLayout={(e) => setW(e.nativeEvent.layout.width)}
+      style={[styles.pitch, { aspectRatio: vw / vh }]}>
+      {w > 0 && (
+        <>
+          <Svg width={w} height={vh * k} viewBox={`0 0 ${vw} ${vh}`} style={StyleSheet.absoluteFill}>
+            {small ? <G transform={`translate(${vw} 0) rotate(90)`}><Grass w={vh} h={vw} /></G> : <Grass w={vw} h={vh} />}
+          </Svg>
+          {places.map((p, i) => {
+            const id = lineup.field[i];
+            const { x, y } = at(p);
+            const on = selected === i;
+            const box = small ? size : Math.min(84, (W - 16) / widest) * k;
+            return (
+              <Animated.View key={id ?? `posto-${i}`} layout={LinearTransition.duration(220)} style={{ position: 'absolute', left: x * k - box / 2, top: y * k - size / 2, width: box }}>
+                <Pressable
+                  testID={id ? `on-${name(id)}` : `spot-${i}`}
+                  disabled={!onSpot}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={`${id ? name(id) : 'Posto libero'}, ${ROLE_NAME[p.role].toLowerCase()}`}
+                  onPress={() => onSpot?.(i)}
+                  style={({ pressed }) => [{ alignItems: 'center', gap: 2 }, pressed && { opacity: 0.6 }]}>
+                  <View style={[styles.spot, { width: size, height: size, borderRadius: size }, id ? { borderColor: on ? c.accent : '#FFFFFF' } : unsure.has(i) ? { borderColor: c.accent } : [styles.free, on && { borderColor: c.accent }], on && { borderWidth: 4 }]}>
+                    {id ? <Avatar member={member(id)} size={size - (on ? 8 : 4)} /> : (
+                      <Text allowFontScaling={false} style={{ fontFamily: font.semibold, fontSize: size * (unsure.has(i) ? 0.44 : 0.27), lineHeight: size * 0.6, color: unsure.has(i) || on ? c.accent : '#FFFFFF' }}>{unsure.has(i) ? '?' : small ? '' : p.role}</Text>
+                    )}
+                  </View>
+                  {!small && <Text v="tiny" numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.name, on && { color: c.accent }]}>{id ? name(id) : ' '}</Text>}
+                </Pressable>
+              </Animated.View>
+            );
+          })}
+        </>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  pitch: { width: '100%', aspectRatio: W / H, borderRadius: 18, overflow: 'hidden', backgroundColor: '#2350EB' },
-  spot: { position: 'absolute', alignItems: 'center', justifyContent: 'center', backgroundColor: '#1D46D8' },
-  face: { borderWidth: 2, borderColor: '#FFFFFF' },
-  free: { borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255, 255, 255, 0.8)' },
-  teams: { flexDirection: 'row', gap: 16, paddingHorizontal: 8 },
-  team: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  pitch: { width: '100%', borderRadius: 18, overflow: 'hidden', backgroundColor: '#2350EB' },
+  spot: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, backgroundColor: '#1D46D8' },
+  free: { borderStyle: 'dashed', borderColor: 'rgba(255, 255, 255, 0.8)' },
+  name: { color: '#FFFFFF', fontFamily: font.semibold, maxWidth: '100%' },
 });

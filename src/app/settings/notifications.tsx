@@ -16,7 +16,7 @@ import { Text } from '@/ui/Text';
 
 const TOPICS = [
   { key: 'match_new', title: 'Nuove partite', body: 'Quando arriva una convocazione.' },
-  { key: 'match_changes', title: 'Cambi di programma', body: 'Orario, campo, squadre, posti che si liberano, annullamenti.' },
+  { key: 'match_changes', title: 'Cambi di programma', body: 'Orario, campo, formazione, posti che si liberano, annullamenti.' },
   { key: 'reminders', title: 'Promemoria partita', body: 'Se non hai ancora risposto, prima di giocare e, per chi organizza, se manca il risultato.' },
   { key: 'voting', title: 'Pagelle da fare', body: 'Quando si apre la votazione e quando sta per scadere.' },
   { key: 'results', title: 'Pagelle pubblicate', body: 'I voti, l\'MVP e la chiusura della stagione.' },

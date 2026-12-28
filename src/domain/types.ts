@@ -2,6 +2,8 @@ export type Role = 'POR' | 'DIF' | 'CEN' | 'ATT' | 'JOL';
 export type MemberRole = 'admin' | 'vice' | 'organizer' | 'member';
 /** Chi vede chi ha dato quale voto: nessuno, solo chi amministra, tutta la lega. */
 export type VoteVisibility = 'secret' | 'admins' | 'everyone';
+export type Foot = 'right' | 'left' | 'both';
+/** A siamo noi, B sono gli avversari. */
 export type Side = 'A' | 'B';
 export type Rsvp = 'going' | 'maybe' | 'out';
 export type MatchStatus = 'scheduled' | 'voting' | 'closed' | 'cancelled';
@@ -13,10 +15,13 @@ export interface Profile {
   full_name: string;
   nickname: string | null;
   avatar_path: string | null;
-  jersey_number: number | null;
   primary_role: Role | null;
   secondary_role: Role | null;
   bio: string | null;
+  birth_date: string | null;
+  tag: string | null;
+  foot: Foot | null;
+  height_cm: number | null;
   onboarded_at: string | null;
 }
 
@@ -43,10 +48,14 @@ export interface Member {
   name: string;
   full_name: string | null;
   avatar_path: string | null;
-  jersey_number: number | null;
   primary_role: Role;
   secondary_role: Role | null;
   bio: string | null;
+  birth_date: string | null;
+  /** Sigla scelta da chi gioca, da due a quattro caratteri. */
+  tag: string | null;
+  foot: Foot | null;
+  height_cm: number | null;
 }
 
 export interface Season {
@@ -67,6 +76,7 @@ export interface Match {
   duration_min: number;
   venue: string;
   address: string | null;
+  /** Posti in campo delle due squadre insieme: vedi perSide. */
   max_players: number;
   notes: string | null;
   /** Quota a testa in centesimi. */
@@ -82,6 +92,8 @@ export interface Match {
   voting_closed_at: string | null;
   /** Fissata quando si apre la votazione. Si legge con visibilityOf. */
   vote_visibility: VoteVisibility;
+  /** Il nostro modulo, per esempio 3-3-2. Vuoto finche' nessuno lo sceglie. */
+  formation: string | null;
   version: number;
 }
 
@@ -91,6 +103,8 @@ export interface RosterEntry {
   response: Rsvp | null;
   team: Side | null;
   played_role: Role | null;
+  /** Posto in campo nella nostra squadra, da 0 (la porta). Vuoto = in panchina. */
+  spot: number | null;
   played: boolean;
   slot: number | null;
   in_squad: boolean;

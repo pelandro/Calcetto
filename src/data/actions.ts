@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient, type QueryClient, type UseMutationOptions } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import type { DraftGoal } from '@/domain/result';
-import type { MemberRole, Role, RosterEntry, Rsvp, Side, VoteVisibility } from '@/domain/types';
+import { oursOf, spotsOf, type Lineup } from '@/domain/lineup';
+import type { Foot, Match, MemberRole, Role, RosterEntry, Rsvp, Side, VoteVisibility } from '@/domain/types';
 import { type AppError, unwrap } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { keys, keysFor } from './keys';
@@ -18,9 +19,11 @@ export interface MatchForm {
   max_players: number;
   notes: string;
   fee_cents: number | null;
+  /** Vuoto = "Avversari". */
+  opponent: string;
 }
 const matchArgs = (f: MatchForm) => ({
-  p_starts_at: f.starts_at, p_duration: f.duration, p_venue: f.venue, p_address: f.address, p_max_players: f.max_players, p_notes: f.notes, p_fee_cents: f.fee_cents ?? undefined,
+  p_starts_at: f.starts_at, p_duration: f.duration, p_venue: f.venue, p_address: f.address, p_max_players: f.max_players, p_notes: f.notes, p_fee_cents: f.fee_cents ?? undefined, p_opponent: f.opponent,
 });
 
 /** Operazioni remote. Le regole stanno nel database: qui si passano solo i dati. */
@@ -49,11 +52,15 @@ export const api = {
   cancelMatch: (id: string, reason: string, stopSeries: boolean) =>
     unwrap(rpc('cancel_match', { p_match: id, p_reason: reason, p_stop_series: stopSeries })),
   restoreMatch: (id: string) => unwrap(rpc('restore_match', { p_match: id })),
-  saveTeams: (id: string, version: number, a: string[], b: string[], names: Record<Side, string>, roles: Record<string, Role>, notify: boolean) =>
-    unwrap(rpc('save_teams', { p_match: id, p_version: version, p_team_a: a, p_team_b: b, p_name_a: names.A, p_name_b: names.B, p_roles: roles, p_notify: notify })),
-  saveResult: (id: string, version: number, request: string, score: Record<Side, number>, lineup: { member_id: string; team: Side; role: Role }[], goals: DraftGoal[]) =>
+  deleteMatch: (id: string, stopSeries: boolean) => unwrap(rpc('delete_match', { p_match: id, p_stop_series: stopSeries })),
+  saveTeams: (m: Pick<Match, 'id' | 'version' | 'team_a_name' | 'team_b_name'>, l: Lineup, roles: Record<string, Role>, notify: boolean) =>
+    unwrap(rpc('save_teams', {
+      p_match: m.id, p_version: m.version, p_team_a: oursOf(l), p_team_b: l.others, p_name_a: m.team_a_name, p_name_b: m.team_b_name,
+      p_roles: roles, p_notify: notify, p_formation: l.formation, p_spots: spotsOf(l),
+    })),
+  saveResult: (id: string, version: number, request: string, score: Record<Side, number>, formation: string, lineup: { member_id: string; team: Side; role: Role; spot: number | null }[], goals: DraftGoal[]) =>
     unwrap(rpc('save_result', {
-      p_match: id, p_version: version, p_request: request, p_score_a: score.A, p_score_b: score.B,
+      p_match: id, p_version: version, p_request: request, p_score_a: score.A, p_score_b: score.B, p_formation: formation,
       p_lineup: lineup, p_goals: goals as unknown as Record<string, string>[],
     })),
   setFee: (id: string, cents: number | null) => unwrap(rpc('set_match_fee', { p_match: id, p_fee_cents: cents as number })),
@@ -62,7 +69,7 @@ export const api = {
   reopenVoting: (id: string, hours: number) => unwrap(rpc('reopen_voting', { p_match: id, p_hours: hours })),
   voidBallot: (id: string, voter: string, reason: string) => unwrap(rpc('void_ballot', { p_match: id, p_voter: voter, p_reason: reason })),
 
-  updateProfile: (id: string, patch: Partial<{ full_name: string; nickname: string | null; avatar_path: string | null; jersey_number: number | null; primary_role: Role; secondary_role: Role | null; bio: string | null }>) =>
+  updateProfile: (id: string, patch: Partial<{ full_name: string; nickname: string | null; avatar_path: string | null; primary_role: Role; secondary_role: Role | null; bio: string | null; birth_date: string | null; tag: string | null; foot: Foot | null; height_cm: number | null }>) =>
     unwrap(supabase.from('profiles').update(patch).eq('id', id)),
   updatePrefs: (id: string, patch: Partial<Record<'match_new' | 'match_changes' | 'reminders' | 'voting' | 'results', boolean>>) => unwrap(supabase.from('notification_prefs').update(patch).eq('user_id', id)),
   markAllRead: () => unwrap(supabase.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null)),
@@ -155,7 +162,7 @@ function optimisticRsvp(rows: RosterEntry[], v: RsvpVars): RosterEntry[] {
   const rest = rows.filter((r) => r !== mine);
   const going = v.response === 'going';
   const next: RosterEntry = {
-    match_id: v.matchId, member_id: v.memberId, played_role: null, played: false,
+    match_id: v.matchId, member_id: v.memberId, played_role: null, spot: null, played: false,
     ...mine, response: v.response, team: going ? (mine?.team ?? null) : null,
     slot: null, in_squad: going, waitlisted: false, paid_at: mine?.paid_at ?? null,
   };

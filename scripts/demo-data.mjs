@@ -24,28 +24,28 @@ const ok = async (p) => {
   return data;
 };
 
-// nome, soprannome, numero, ruolo, secondo, livello, propensione al gol
+// nome, soprannome, ruolo, secondo, livello, propensione al gol, dati della carta (tutti facoltativi, come nell'app)
 const SQUAD = [
-  ['Alessio Conti', 'Alessio', 10, 'CEN', 'ATT', 7.1, 2],
-  ['Bruno Ferri', 'Muro', 1, 'POR', null, 7.4, 0.1],
-  ['Claudio Riva', 'Claudio', 4, 'DIF', null, 6.6, 0.4],
-  ['Davide Sala', 'Il Diez', 7, 'ATT', 'CEN', 7.8, 4],
-  ['Enrico Villa', 'Chicco', 9, 'ATT', null, 6.9, 5],
-  ['Fabio Neri', 'Fabio', 5, 'DIF', 'CEN', 6.2, 0.5],
-  ['Giorgio Leoni', 'Giorgione', 3, 'DIF', 'POR', 6.7, 0.6],
-  ['Ivan Greco', 'Ivan', 8, 'CEN', null, 6.5, 1.5],
-  ['Luca Marini', 'Lupo', 11, 'JOL', null, 7.0, 1.8],
-  ['Matteo Bassi', 'Teo', 21, 'ATT', 'JOL', 6.0, 2.5],
-  ['Nicola Rossetti', 'Nico', 6, 'CEN', 'DIF', 6.8, 1],
+  ['Alessio Conti', 'Alessio', 'CEN', 'ATT', 7.1, 2, { birth_date: '1998-05-04', tag: 'ALE', foot: 'right', height_cm: 181 }],
+  ['Bruno Ferri', 'Muro', 'POR', null, 7.4, 0.1, { birth_date: '1991-11-20', height_cm: 190 }],
+  ['Claudio Riva', 'Claudio', 'DIF', null, 6.6, 0.4, {}],
+  ['Davide Sala', 'Il Diez', 'ATT', 'CEN', 7.8, 4, { birth_date: '2000-02-10', tag: 'D10', foot: 'left', height_cm: 174 }],
+  ['Enrico Villa', 'Chicco', 'ATT', null, 6.9, 5, { foot: 'right' }],
+  ['Fabio Neri', 'Fabio', 'DIF', 'CEN', 6.2, 0.5, { birth_date: '1987-08-01' }],
+  ['Giorgio Leoni', 'Giorgione', 'DIF', 'POR', 6.7, 0.6, { tag: 'GIO', height_cm: 193 }],
+  ['Ivan Greco', 'Ivan', 'CEN', null, 6.5, 1.5, {}],
+  ['Luca Marini', 'Lupo', 'JOL', null, 7.0, 1.8, { birth_date: '1995-01-15', foot: 'both', height_cm: 178 }],
+  ['Matteo Bassi', 'Teo', 'ATT', 'JOL', 6.0, 2.5, {}],
+  ['Nicola Rossetti', 'Nico', 'CEN', 'DIF', 6.8, 1, { birth_date: '1999-09-30', foot: 'right' }],
 ];
 
 const players = [];
-for (const [full_name, nickname, jersey_number, primary_role, secondary_role, level, scoring] of SQUAD) {
+for (const [full_name, nickname, primary_role, secondary_role, level, scoring, extra] of SQUAD) {
   const api = createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   const email = players.length ? `${nickname.toLowerCase().replace(/\W/g, '')}-${randomUUID().slice(0, 6)}@test.local` : 'demo@test.local';
   if (!players.length) await db.query('delete from public.leagues where id in (select league_id from public.league_members m join auth.users u on u.id = m.user_id where u.email = $1)', [email]).then(() => db.query('delete from auth.users where email = $1', [email]));
   const { user } = await ok(api.auth.signUp({ email, password: PASSWORD, options: { data: { full_name } } }));
-  await ok(api.from('profiles').update({ nickname, jersey_number, primary_role, secondary_role }).eq('id', user.id));
+  await ok(api.from('profiles').update({ nickname, primary_role, secondary_role, ...extra }).eq('id', user.id));
   players.push({ api, userId: user.id, name: nickname, role: primary_role, level, scoring });
 }
 const admin = players[0];
@@ -59,6 +59,7 @@ await ok(admin.api.rpc('set_member_role', { p_member: players[1].id, p_role: 'vi
 const guest = await ok(admin.api.rpc('save_guest', { p_league: league, p_member: null, p_name: 'Zio Franco', p_role: 'POR' }));
 const everyone = [...players, { id: guest, name: 'Zio Franco', role: 'POR', level: 6.1, scoring: 0.1, guest: true }];
 
+const RIVALS = ['Bar Sport', 'Real Collina', 'Atletico Mai'];
 const daysAgo = (d, h = 21) => { const t = new Date(Date.now() - d * 864e5); t.setHours(h, 0, 0, 0); return t.toISOString(); };
 
 async function newMatch(startsAt, venue, extra = {}) {
@@ -69,17 +70,18 @@ async function newMatch(startsAt, venue, extra = {}) {
   return id;
 }
 
-async function play(id, playedAt, { abstain = [] } = {}) {
+/** Fra di noi, divisi in due squadre. Con `away` siamo tutti dalla stessa parte: degli avversari si sa solo quanti gol hanno fatto. */
+async function play(id, playedAt, { abstain = [], away = false } = {}) {
   const ten = [...everyone].sort((a, b) => (a.guest ? 0.35 : 0) - (b.guest ? 0.35 : 0) + gauss() * 0.4).slice(0, 10);
   if (!ten.includes(admin)) ten[9] = admin;
   const keepers = ten.filter((p) => p.role === 'POR');
   const rest = ten.filter((p) => p.role !== 'POR').sort(() => rnd() - 0.5);
-  const teams = { A: [keepers[0]].filter(Boolean), B: [keepers[1]].filter(Boolean) };
-  for (const p of rest) (teams.A.length <= teams.B.length ? teams.A : teams.B).push(p);
-  const force = (t) => t.reduce((s, p) => s + p.level, 0) / t.length;
+  const teams = { A: away ? keepers : [keepers[0]].filter(Boolean), B: away ? [] : [keepers[1]].filter(Boolean) };
+  for (const p of rest) (away || teams.A.length <= teams.B.length ? teams.A : teams.B).push(p);
+  const force = (t) => (t.length ? t.reduce((s, p) => s + p.level, 0) / t.length : 6.7);
   const n = { A: Math.max(1, Math.round(5 + (force(teams.A) - force(teams.B)) * 3 + gauss() * 2)), B: Math.max(0, Math.round(5 + (force(teams.B) - force(teams.A)) * 3 + gauss() * 2)) };
   const goals = [];
-  for (const side of ['A', 'B']) {
+  for (const side of away ? ['A'] : ['A', 'B']) {
     for (let i = 0; i < n[side]; i++) {
       const bag = teams[side].flatMap((p) => Array(Math.ceil(p.scoring * 10)).fill(p));
       const scorer = pick(bag);
@@ -108,7 +110,7 @@ const old = await ok(admin.api.from('seasons').select().eq('league_id', league).
 await ok(admin.api.rpc('close_season', { p_season: old.id, p_new_name: '2026/27' }));
 await db.query("update public.seasons set started_at = now() - interval '265 days', ended_at = now() - interval '150 days' where id = $1", [old.id]);
 await db.query("update public.seasons set started_at = now() - interval '100 days' where league_id = $1 and status = 'active'", [league]);
-for (let i = 0; i < 9; i++) { const at = daysAgo(87 - i * 10); await play(await newMatch(at, venues[i % 4 === 3 ? 1 : 0], { p_fee_cents: 600 }), at); }
+for (let i = 0; i < 9; i++) { const at = daysAgo(87 - i * 10); const away = i % 3 !== 1; await play(await newMatch(at, venues[i % 4 === 3 ? 1 : 0], { p_fee_cents: 600, ...(away && { p_max_players: 14, p_opponent: RIVALS[i % 3 ? 1 : 0] }) }), at, { away }); }
 // quasi tutti hanno pagato: restano due o tre conti in sospeso
 await db.query(`update public.match_participants p set paid_at = m.starts_at from public.matches m
   where m.id = p.match_id and m.league_id = $1 and m.fee_cents is not null and p.member_id <> all ($2)`, [league, [players[9].id, players[4].id]]);
@@ -117,9 +119,9 @@ await db.query(`update public.match_participants p set paid_at = m.starts_at fro
 const called = await newMatch(daysAgo(17), venues[1]);
 await ok(admin.api.rpc('cancel_match', { p_match: called, p_reason: 'Campo allagato' }));
 const openAt = daysAgo(1);
-await play(await newMatch(openAt, venues[0], { p_fee_cents: 650 }), openAt, { abstain: [admin, players[4], players[9]] });
-const next = await newMatch(daysAgo(-3), venues[0], { p_repeat_weeks: 1, p_fee_cents: 600, p_notes: 'Chi ha le pettorine le porti.' });
-const answers = ['going', 'going', 'going', 'maybe', 'going', 'going', 'out', 'going', 'going', 'maybe'];
+await play(await newMatch(openAt, venues[0], { p_fee_cents: 650, p_max_players: 14, p_opponent: RIVALS[2] }), openAt, { away: true, abstain: [admin, players[4], players[9]] });
+const next = await newMatch(daysAgo(-3), venues[0], { p_repeat_weeks: 1, p_fee_cents: 600, p_max_players: 14, p_opponent: RIVALS[0], p_notes: 'Chi ha le pettorine le porti.' });
+const answers = ['going', 'going', 'going', 'maybe', 'going', 'going', 'out', 'going', 'going', 'going'];
 for (let i = 1; i < players.length; i++) await ok(players[i].api.rpc('respond_to_match', { p_match: next, p_response: answers[i - 1] }));
 
 console.log(`Lega pronta. Accedi con demo@test.local / ${PASSWORD}, codice d'invito ${invite_code}`);

@@ -1,4 +1,5 @@
-import type { Goal, Match, Role, RosterEntry, Side } from './types';
+import { oursOf, placed, sidesOf, type Lineup } from './lineup';
+import type { Goal, Match, RosterEntry, Side } from './types';
 
 export interface DraftGoal {
   team: Side;
@@ -8,8 +9,7 @@ export interface DraftGoal {
 }
 
 export interface ResultDraft {
-  sides: Record<string, Side>;
-  roles: Record<string, Role>;
+  lineup: Lineup;
   goals: DraftGoal[];
   /** Gol di cui nessuno ricorda il marcatore, per squadra. */
   unknown: Record<Side, number>;
@@ -23,7 +23,7 @@ export const scoreOf = (d: ResultDraft): Record<Side, number> => ({
 });
 
 export function addGoal(d: ResultDraft, scorer: string, ownGoal: boolean): ResultDraft {
-  const side = d.sides[scorer];
+  const side = sidesOf(d.lineup)[scorer];
   if (!side) return d;
   const goal: DraftGoal = { team: ownGoal ? other(side) : side, scorer_id: scorer, assist_id: null, own_goal: ownGoal };
   return { ...d, goals: [...d.goals, goal] };
@@ -37,13 +37,11 @@ export const setAssist = (d: ResultDraft, index: number, assist: string | null):
 export const removeGoal = (d: ResultDraft, index: number): ResultDraft => ({ ...d, goals: d.goals.filter((_, i) => i !== index) });
 
 /**
- * Sposta o toglie un giocatore. I gol gia' inseriti restano coerenti: seguono il marcatore
+ * Cambia chi ha giocato e dove. I gol gia' inseriti restano coerenti: seguono il marcatore
  * nella nuova squadra, e perdono l'assist se i due non giocano piu' insieme.
  */
-export function assignSide(d: ResultDraft, id: string, side: Side | null): ResultDraft {
-  const sides = { ...d.sides };
-  if (side) sides[id] = side;
-  else delete sides[id];
+export function withLineup(d: ResultDraft, lineup: Lineup): ResultDraft {
+  const sides = sidesOf(lineup);
   const goals = d.goals.flatMap((g) => {
     const s = sides[g.scorer_id];
     if (!s) return [];
@@ -51,14 +49,11 @@ export function assignSide(d: ResultDraft, id: string, side: Side | null): Resul
     const assist_id = g.assist_id && sides[g.assist_id] === team ? g.assist_id : null;
     return [{ ...g, team, assist_id }];
   });
-  return { ...d, sides, goals };
+  return { ...d, lineup, goals };
 }
 
-export function resultProblem(d: ResultDraft): string | null {
-  const sides = Object.values(d.sides);
-  if (!sides.includes('A') || !sides.includes('B')) return 'Metti almeno un giocatore per squadra.';
-  return null;
-}
+/** Degli avversari non serve sapere niente: bastano i nostri. */
+export const resultProblem = (d: ResultDraft): string | null => (oursOf(d.lineup).length ? null : 'Metti almeno uno dei nostri.');
 
 type Recorded = { match: Pick<Match, 'status' | 'score_a' | 'score_b'>; goals: Pick<Goal, 'team' | 'scorer_id' | 'assist_id' | 'own_goal'>[]; roster: Pick<RosterEntry, 'member_id' | 'team' | 'played' | 'in_squad'>[] };
 
@@ -76,7 +71,7 @@ export function resultStamp({ match: m, goals, roster }: Recorded): string {
 }
 
 /** Confermati con un posto che nella bozza non giocano: di solito ripescati dopo aver fatto le squadre. */
-export const leftOut = (d: ResultDraft, roster: Recorded['roster']) => roster.filter((r) => r.in_squad && !d.sides[r.member_id]).map((r) => r.member_id);
+export const leftOut = (d: ResultDraft, roster: Recorded['roster']) => roster.filter((r) => r.in_squad && !placed(d.lineup).includes(r.member_id)).map((r) => r.member_id);
 
 /** Chi risultava in campo e con la correzione non c'e' piu'. */
-export const takenOff = (d: ResultDraft, roster: Recorded['roster']) => roster.filter((r) => r.played && !d.sides[r.member_id]).map((r) => r.member_id);
+export const takenOff = (d: ResultDraft, roster: Recorded['roster']) => roster.filter((r) => r.played && !placed(d.lineup).includes(r.member_id)).map((r) => r.member_id);

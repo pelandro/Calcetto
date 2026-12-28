@@ -1,25 +1,39 @@
-import type { Goal, Match, Rating, RosterEntry, Side } from './types';
+import { OPPONENT, perSide, placesOf, versus, type Lineup } from './lineup';
+import type { Goal, Match, Rating, Role, RosterEntry, Side } from './types';
 import { count, fmtAvg, fmtDay, fmtTime, joinNames } from '@/lib/format';
 import { fmtEuro } from '@/lib/money';
 
 /** Testi pronti per il gruppo: si devono capire anche da chi non ha l'app. */
 type Name = (id: string) => string;
 
-const teamOf = (roster: RosterEntry[], s: Side, name: Name) => roster.filter((r) => r.team === s).map((r) => name(r.member_id)).sort((a, b) => a.localeCompare(b, 'it'));
+const LINE: [Role, string][] = [['POR', 'Porta'], ['DIF', 'Difesa'], ['CEN', 'Centrocampo'], ['ATT', 'Attacco']];
 
-export function callMessage(o: { league: string; match: Match; roster: RosterEntry[]; name: Name; link: string }) {
-  const { match: m, roster, name } = o;
-  const squad = roster.filter((r) => r.in_squad);
-  const missing = m.max_players - squad.length;
-  const teams = roster.some((r) => r.team);
+/** La formazione reparto per reparto, da leggere anche senza vedere il campo. */
+function lineupText(l: Lineup, opponent: string, name: Name): string {
+  const places = placesOf(l.formation);
+  const list = (ids: string[]) => ids.map(name).join(', ');
   return [
-    `${o.league}: si gioca ${fmtDay(m.starts_at).toLowerCase()} alle ${fmtTime(m.starts_at)}, ${m.venue}.`,
+    `Formazione ${l.formation}`,
+    ...LINE.map(([role, label]) => [label, list(l.field.filter((id, i): id is string => !!id && places[i].role === role))]),
+    ['In panchina', list(l.bench)],
+    [`Con ${opponent}`, list(l.others)],
+  ].filter((x) => typeof x === 'string' || x[1]).map((x) => (typeof x === 'string' ? x : x.join(': '))).join('\n');
+}
+
+/** lineup: quella pubblicata, se c'e' gia'. */
+export function callMessage(o: { league: string; match: Match; roster: RosterEntry[]; lineup: Lineup | null; name: Name; link: string }) {
+  const { match: m, roster, name, lineup } = o;
+  const squad = roster.filter((r) => r.in_squad);
+  const n = perSide(m);
+  const missing = n - squad.length;
+  return [
+    `${o.league}: si gioca ${fmtDay(m.starts_at).toLowerCase()} alle ${fmtTime(m.starts_at)}, ${m.venue}. ${versus(n)}${m.team_b_name === OPPONENT ? '' : `, contro ${m.team_b_name}`}.`,
     m.fee_cents ? `Quota: ${fmtEuro(m.fee_cents)} a testa.` : '',
     missing > 0
-      ? `Siamo in ${squad.length} su ${m.max_players}, ${missing === 1 ? 'manca 1' : `mancano ${missing}`}.`
-      : teams ? '' : `Siamo al completo: ${squad.map((r) => name(r.member_id)).join(', ')}.`,
-    teams ? `\n${m.team_a_name}: ${teamOf(roster, 'A', name).join(', ')}\n${m.team_b_name}: ${teamOf(roster, 'B', name).join(', ')}\n` : '',
-    missing > 0 || !teams ? `Rispondi su Ognissanti FC: ${o.link}` : '',
+      ? `Siamo in ${squad.length}, ${missing === 1 ? 'manca 1' : `mancano ${missing}`}.`
+      : lineup ? '' : `Ci siamo: ${squad.map((r) => name(r.member_id)).join(', ')}.`,
+    lineup ? `\n${lineupText(lineup, m.team_b_name, name)}\n` : '',
+    missing > 0 || !lineup ? `Rispondi su Ognissanti FC: ${o.link}` : '',
   ].filter(Boolean).join('\n').trim();
 }
 

@@ -10,6 +10,7 @@ import { historyQuery } from '@/data/queries';
 import { AWARD_NAME, awardsOf, isProvisional, MILESTONE_LABEL, milestonesReached, nextMilestone, PROVISIONAL_BELOW, roundOverall } from '@/domain/cards';
 import { explainOverall, roleHighlights } from '@/domain/explain';
 import { ROLE_LABEL } from '@/domain/permissions';
+import { ageOn, FOOT_LABEL } from '@/domain/person';
 import { ROLE_NAME } from '@/domain/roles';
 import type { HistoryEntry, Member, Season, Stats } from '@/domain/types';
 import { count, fmtAvg, fmtFixed, fmtSigned } from '@/lib/format';
@@ -27,6 +28,11 @@ import { HistoryRow } from './HistoryRow';
 import { StatTable } from './StatTable';
 
 const joinRoles = (m: Member) => [ROLE_NAME[m.primary_role], m.secondary_role && ROLE_NAME[m.secondary_role].toLowerCase()].filter(Boolean).join(', anche ');
+
+const facts = (m: Member) => {
+  const age = ageOn(m.birth_date);
+  return [age !== null && `${age} anni`, m.foot && (m.foot === 'both' ? 'usa entrambi i piedi' : `piede ${FOOT_LABEL[m.foot].toLowerCase()}`), m.height_cm && `${m.height_cm} cm`].filter(Boolean).join(', ').replace(/^./, (x) => x.toUpperCase());
+};
 
 /** Tutto su un giocatore: la carta, i numeri che contano per il suo ruolo, l'andamento, la bacheca. */
 export function PlayerProfile({ member: m, own }: { member: Member; own?: boolean }) {
@@ -54,6 +60,7 @@ export function PlayerProfile({ member: m, own }: { member: Member; own?: boolea
             {m.full_name && (own || m.full_name !== m.name) && <Text v={own ? 'strong' : 'body'} tone={own ? 'text' : 'dim'}>{m.full_name}</Text>}
             <Text v="small" tone="dim">{joinRoles(m)}{m.is_guest ? '. Ospite' : m.status !== 'active' ? '. Non è più nella lega' : ''}</Text>
           </View>
+          {facts(m) && <Text v="small" tone="dim">{facts(m)}</Text>}
           {m.bio && <Text v="small">{m.bio}</Text>}
           <View style={{ alignItems: 'flex-start', gap: 8 }}>
             <Button small kind="secondary" title="Apri la carta" onPress={() => router.push(`/player/${m.id}/card`)} />

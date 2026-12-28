@@ -38,7 +38,7 @@ export default function CardScreen() {
         <Text center tone="dim">{CARD_RULE[card.kind]}</Text>
       </View>
       <Button testID="share-card" icon="share" title="Condividi la carta" busy={image.busy} onPress={image.share} />
-      {id === me.id && <Button testID="card-photo" kind="secondary" icon="edit" title={m.avatar_path ? 'Cambia la foto' : 'Metti la tua foto'} busy={photo.busy} onPress={photo.change} />}
+      {id === me.id && <Button testID="card-photo" kind="secondary" icon="edit" title={m.avatar_path ? 'Cambia immagine' : 'Metti la tua immagine'} busy={photo.busy} onPress={photo.change} />}
       {guide ? (
         <Section title="Le altre carte">
           <Text tone="dim">Il disegno della maglia cresce con l&apos;Overall. Le ultime quattro si vincono e durano finché regge il motivo.</Text>

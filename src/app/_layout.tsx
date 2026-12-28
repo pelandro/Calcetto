@@ -107,7 +107,7 @@ function Navigation() {
           <Stack.Screen name="match/new" options={{ title: 'Nuova partita' }} />
           <Stack.Screen name="match/[id]/index" options={{ title: '' }} />
           <Stack.Screen name="match/[id]/edit" options={{ title: 'Modifica partita' }} />
-          <Stack.Screen name="match/[id]/teams" options={{ title: 'Squadre' }} />
+          <Stack.Screen name="match/[id]/teams" options={{ title: 'Formazione' }} />
           <Stack.Screen name="match/[id]/result" options={{ title: 'Risultato' }} />
           <Stack.Screen name="match/[id]/vote" options={{ title: 'Pagelle' }} />
           <Stack.Screen name="match/[id]/reveal" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />

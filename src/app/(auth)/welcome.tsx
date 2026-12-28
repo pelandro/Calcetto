@@ -35,7 +35,7 @@ export default function Welcome() {
         <Text v="hero" maxFontSizeMultiplier={1.15} style={[{ color: onPitch.text, maxWidth: low ? 190 : 480 }, { fontSize: size, lineHeight: size * 1.12 }]}>La partita finisce negli spogliatoi</Text>
         <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flex: 1, justifyContent: 'center' }}>
           {!low && <Rise>
-            <PlayerCard compact width={cardW} card={{ kind: 'scacchi', reason: 'La tua carta' }} stats={EXAMPLE} player={{ name: 'Tu', role: 'CEN', number: 8, avatarPath: null, avatarUrl: undefined }} />
+            <PlayerCard compact width={cardW} card={{ kind: 'scacchi', reason: 'La tua carta' }} stats={EXAMPLE} player={{ name: 'Tu', role: 'CEN', tag: null, age: null, foot: null, height: null, avatarUrl: undefined }} />
           </Rise>}
         </View>
       </View>
