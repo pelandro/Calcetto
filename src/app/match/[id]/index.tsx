@@ -1,7 +1,9 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Linking, Platform, Pressable, useWindowDimensions, View } from 'react-native';
+import { useShareImage } from '@/components/card/ShareCard';
 import { GoalList } from '@/components/match/GoalList';
 import { Lineups } from '@/components/match/Lineups';
+import { MatchPoster, POSTER_H } from '@/components/match/MatchPoster';
 import { Pagelle } from '@/components/match/Pagelle';
 import { MatchCard, Waiting } from '@/components/match/NextMatch';
 import { PeopleList } from '@/components/match/PeopleList';
@@ -9,14 +11,14 @@ import { RsvpButtons } from '@/components/match/Rsvp';
 import { ShirtScore } from '@/components/match/Score';
 import { Ticket } from '@/components/Ticket';
 import { api, useAction } from '@/data/actions';
-import { attendance, hasStarted, isOver, payersOf, useMatch } from '@/data/hooks';
+import { attendance, hasStarted, isOver, payersOf, useMatch, type Attendance } from '@/data/hooks';
 import type { MatchDetail } from '@/data/queries';
 import { canSeeVotes, VOTE_PROMISE, visibilityOf } from '@/domain/permissions';
-import { callMessage, resultMessage } from '@/domain/messages';
+import { callMessage, voteMessage } from '@/domain/messages';
 import { currentLineup, formatLine, perSide, savedLineup } from '@/domain/lineup';
 import type { Match } from '@/domain/types';
 import { addToCalendar, canAddToCalendar } from '@/lib/calendar';
-import { count, fmtDay, fmtFull, fmtTime, joinNames, splitDay, timeLeft } from '@/lib/format';
+import { count, fmtDay, fmtFull, fmtTime, joinNames, splitDay, timeAgo, timeLeft } from '@/lib/format';
 import { fmtEuro } from '@/lib/money';
 import { useNow } from '@/lib/now';
 import { shareText } from '@/lib/share';
@@ -125,6 +127,7 @@ function Scheduled({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
           <PeopleList title="Non hanno risposto" ids={silent} dim />
           <PeopleList title="Non ci sono" ids={who.out.map((r) => r.member_id)} dim />
         </View>
+        {canManage && !started && <CallSubstitutes m={m} who={who} silent={silent} />}
       </Section>
 
       <Group>
@@ -135,6 +138,28 @@ function Scheduled({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
       </Group>
     </>
   );
+}
+
+/** Manca qualcuno e la partita si avvicina: un tocco avvisa chi e' in forse o tace. Il server ne accetta uno ogni sei ore. */
+function CallSubstitutes({ m, who, silent }: { m: Match; who: Attendance; silent: string[] }) {
+  const { league, me } = useCurrentLeague();
+  const { member } = useLeagueData();
+  const toast = useToast();
+  const now = useNow();
+  const call = useAction(() => api.callSubstitutes(m.id), {
+    leagueId: league.id,
+    onSuccess: (n) => toast(`Avviso mandato a ${count(n, 'persona', 'persone')}`),
+    onError: (e) => toast(e.message, 'error'),
+  });
+  const need = perSide(m) - who.squad.length;
+  const soon = new Date(m.starts_at).getTime() - now < 48 * 3_600_000;
+  // appena creata la partita la convocazione e' gia' arrivata a tutti: si insiste solo quando serve davvero
+  if (need <= 0 || !(soon || who.squad.length >= perSide(m) / 2)) return null;
+  const called = m.called_at && now - new Date(m.called_at).getTime() < 6 * 3_600_000 ? m.called_at : null;
+  if (called) return <Text testID="called" v="small" tone="dim">Avviso mandato {timeAgo(called, now)} a chi non ha ancora detto di sì o di no.</Text>;
+  const reachable = [...who.maybe.map((r) => r.member_id), ...silent].filter((id) => id !== me.id && !member(id)?.is_guest);
+  if (!reachable.length) return null;
+  return <Button testID="call-substitutes" kind="secondary" icon="bell" title={need === 1 ? 'Cerca un sostituto' : `Cerca ${need} giocatori`} busy={call.busy} onPress={() => call.run()} />;
 }
 
 function openMaps(m: Match) {
@@ -196,8 +221,8 @@ function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
   const iVoted = d.voting.find((v) => v.member_id === me.id)?.done;
   const lineup = savedLineup(m, d.roster.filter((r) => r.played), skills);
   const iPlayed = d.roster.some((r) => r.member_id === me.id && r.played);
-  const share = () => void shareText(resultMessage({ league: league.name, match: m, goals: d.goals, ratings: d.ratings, toVote, name }));
-  // una volta fatta la propria parte resta da ricordarlo agli altri: lo stesso messaggio, spostato dove serve
+  const poster = useShareImage(<MatchPoster d={d} lineup={lineup} />, { caption: `${fmtDay(m.starts_at)}, ${m.venue}`, title: 'Condividi la locandina', height: POSTER_H });
+  // una volta fatta la propria parte resta da ricordarlo agli altri
   const nudge = voting && !mustVote && toVote.length > 0;
 
   return (
@@ -228,7 +253,7 @@ function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
               {toVote.length > 0 && <Text v="small" tone="dim">{toVote.length === 1 ? 'Manca' : 'Mancano'} {joinNames([...toVote.filter((x) => x !== me.id).map(name), ...(toVote.includes(me.id) ? ['tu'] : [])])}.</Text>}
             </View>
             {mustVote > 0 && <Button testID="go-vote" title="Fai le pagelle" onPress={() => router.push(`/match/${m.id}/vote`)} />}
-            {nudge && <Button testID="share-match" kind="secondary" icon="share" title="Ricordalo nel gruppo" onPress={share} />}
+            {nudge && <Button testID="share-reminder" kind="secondary" icon="share" title="Ricordalo nel gruppo" onPress={() => void shareText(voteMessage({ league: league.name, match: m, toVote, name }))} />}
           </View>
         </Ticket>
       )}
@@ -253,11 +278,12 @@ function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
         <Lineups match={m} lineup={lineup} />
       </Section>
       <Group>
-        {!nudge && <Row testID="share-match" icon="share" title="Manda il risultato nel gruppo" chevron={false} onPress={share} />}
+        <Row testID="share-poster" icon="share" title="Manda la locandina nel gruppo" chevron={false} onPress={poster.share} />
         <FeeRow d={d} canManage={canManage} />
         {canManage && <Row testID="correct-result" icon="edit" title="Correggi risultato o formazione" onPress={() => router.push(`/match/${m.id}/result`)} />}
         {(voting ? canManage : canGovern) && <Row testID="manage-voting" icon="scale" title={voting ? 'Gestisci la votazione' : 'Riapri la votazione'} onPress={() => router.push(`/match/${m.id}/voting`)} />}
       </Group>
+      {poster.frame}
     </>
   );
 }

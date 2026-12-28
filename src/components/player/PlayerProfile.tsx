@@ -6,17 +6,19 @@ import { PlayerCard } from '@/components/card/PlayerCard';
 import { Form } from '@/components/charts/Form';
 import { Gauge } from '@/components/charts/Gauge';
 import { RatingChart } from '@/components/charts/RatingChart';
-import { historyQuery } from '@/data/queries';
+import { historyQuery, partnershipsQuery } from '@/data/queries';
 import { AWARD_NAME, awardsOf, isProvisional, MILESTONE_LABEL, milestonesReached, nextMilestone, PROVISIONAL_BELOW, roundOverall } from '@/domain/cards';
 import { explainOverall, roleHighlights } from '@/domain/explain';
 import { canEditMember, ROLE_LABEL } from '@/domain/permissions';
 import { ageOn, FOOT_LABEL } from '@/domain/person';
 import { ROLE_NAME } from '@/domain/roles';
+import { bondsOf, streaksOf, type Bond } from '@/domain/team';
 import type { HistoryEntry, Member, Season, Stats } from '@/domain/types';
 import { count, fmtAvg, fmtFixed, fmtSigned } from '@/lib/format';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { useTheme } from '@/theme';
+import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { Segmented } from '@/ui/controls';
 import { Loading, Skeleton } from '@/ui/feedback';
@@ -98,7 +100,8 @@ export function PlayerProfile({ member: m, own }: { member: Member; own?: boolea
               <RatingChart history={ordered} onOpen={(id) => router.push(`/match/${id}`)} />
             </Section>
           )}
-          {all && <Trophies id={m.id} stats={all} archive={archive} />}
+          {all && <Trophies id={m.id} stats={all} archive={archive} history={history} />}
+          {all && <Bonds id={m.id} />}
           {seasons.length > 1 && <Path history={ordered} seasons={seasons} />}
           {recent.length > 0 && (
             <Section title="Partite" right={recent.length > 5 && <Button testID="all-matches" small kind="plain" title={`Tutte e ${recent.length}`} onPress={() => router.push(`/player/${m.id}/matches`)} style={{ paddingHorizontal: 0 }} />}>
@@ -176,18 +179,41 @@ function Numbers({ role, s }: { role: Member['primary_role']; s: Stats }) {
   );
 }
 
-function Trophies({ id, stats, archive }: { id: string; stats: Stats; archive: ReturnType<typeof useLeagueData>['archive'] }) {
+/** Da quante partite una serie merita una riga. */
+const STREAK = 3;
+
+function Trophies({ id, stats, archive, history }: { id: string; stats: Stats; history: HistoryEntry[]; archive: ReturnType<typeof useLeagueData>['archive'] }) {
   const { c } = useTheme();
+  const { matches } = useLeagueData();
   const awards = archive.flatMap((a) => awardsOf(a.awards, id).map((kind) => ({ kind, season: a.season })));
   const best = new Map(milestonesReached(stats).map((m) => [m.kind, m]));
   const next = nextMilestone(stats);
+  const { present, scoring } = streaksOf(history, matches);
   if (!awards.length && !best.size && !next) return null;
   return (
     <Section title="Bacheca">
       <Group>
+        {present >= STREAK && <Row left={<Icon name="flame" size={22} color={c.warm} />} title={`${present} partite di fila`} subtitle="Senza saltarne una" />}
+        {scoring >= STREAK && <Row left={<Icon name="flame" size={22} color={c.warm} />} title={`A segno da ${scoring} partite`} subtitle="La striscia è ancora aperta" />}
         {awards.map((a) => <Row key={`${a.season.id}${a.kind}`} left={<Icon name="trophy" size={22} color={c.accentInk} />} title={AWARD_NAME[a.kind]} subtitle={`Stagione ${a.season.name}`} onPress={() => router.push(`/season/${a.season.id}`)} />)}
         {[...best.values()].map((m) => <Row key={m.kind} left={<Icon name="medal" size={22} color={c.text} />} title={`${m.value} ${MILESTONE_LABEL[m.kind]}`} />)}
         {next && <Row left={<Icon name="flag" size={22} color={c.faint} />} title={`${next.value} ${MILESTONE_LABEL[next.kind]}`} subtitle={`${next.missing === 1 ? 'Manca' : 'Mancano'} ${next.missing}`} />}
+      </Group>
+    </Section>
+  );
+}
+
+/** Con chi si trova meglio in campo. Si apre il confronto. */
+function Bonds({ id }: { id: string }) {
+  const { league } = useCurrentLeague();
+  const { member, name } = useLeagueData();
+  const bonds = bondsOf(useQuery(partnershipsQuery(league.id, null)).data ?? [], id);
+  if (!bonds.length) return null;
+  const detail = (b: Bond) => (b.kind === 'wins' ? `Insieme ${count(b.wins, 'vittoria', 'vittorie')} su ${b.played}` : b.kind === 'given' ? `${b.count} assist per i suoi gol` : `${b.count} assist ricevuti`);
+  return (
+    <Section title="Intese">
+      <Group>
+        {bonds.map((b) => <Row key={b.kind} testID={`bond-${b.kind}`} left={<Avatar member={member(b.mate)} size={40} />} title={name(b.mate)} subtitle={detail(b)} onPress={() => router.push({ pathname: '/compare', params: { a: id, b: b.mate } })} />)}
       </Group>
     </Section>
   );

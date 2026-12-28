@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { activeCard, milestoneJustReached, nextMilestone, nextLevel, levelFor, type CardContext } from '@/domain/cards';
+import { activeCard, awardList, cardName, milestoneJustReached, nextMilestone, nextLevel, levelFor, type CardContext } from '@/domain/cards';
+import { kitFor } from '@/components/card/kits';
 import { keysFor } from '@/data/keys';
 import { explainOverall, headToHead, outcome } from '@/domain/explain';
 import { rebase, sameFields } from '@/domain/form';
-import { callMessage, debtsMessage, resultMessage } from '@/domain/messages';
+import { callMessage, debtsMessage, scorersOf, voteMessage } from '@/domain/messages';
 import { canEditMember, canSeeVotes, permissionsOf, visibilityOf } from '@/domain/permissions';
 import { rank, RANKING_GROUPS, rankingLabel, RANKINGS } from '@/domain/rankings';
 import { autoLineup, currentLineup, enter, formationsFor, move, perSide, placed, placesOf, playedRoles, reconcile, reshape, savedLineup, sidesOf, spotsOf, suggestFormation, type Lineup } from '@/domain/lineup';
 import { ageOn, birthText, parseBirth, tagOf, typeBirth } from '@/domain/person';
 import { addGoal, leftOut, removeGoal, resultProblem, resultStamp, scoreOf, setAssist, takenOff, withLineup, type ResultDraft } from '@/domain/result';
+import { bestPairs, bondsOf, recordsOf, seasonOf, streaksOf } from '@/domain/team';
 import { balancedSplit, randomSplit, strength, type Candidate } from '@/domain/teams';
-import type { Goal, HistoryEntry, Match, Rating, Role, RosterEntry, Side, Stats } from '@/domain/types';
+import type { Goal, HistoryEntry, Match, Partnership, Role, RosterEntry, Side, Stats, TeamBest } from '@/domain/types';
 import { venuesOf } from '@/domain/venues';
 import { groupVotes, isValidVote, voteAt, VOTE_SCALE } from '@/domain/votes';
 import { fmtAvg, fmtSigned, formatCode, relativeDay, seasonNameFor, timeLeft } from '@/lib/format';
@@ -247,13 +249,57 @@ describe('messaggi per il gruppo', () => {
   it('risultato: marcatori, autogol dalla parte giusta e MVP', () => {
     const g = (team: Side, scorer_id: string, own_goal = false) => ({ team, scorer_id, own_goal }) as Goal;
     const goals = [g('A', 'Ale'), g('A', 'Ale'), g('A', 'Bea', true), g('B', 'Dino')];
-    const t = resultMessage({ league: 'Giovedì', match: { ...m, status: 'closed' }, goals, ratings: [{ member_id: 'Ale', rating: 8.25, is_mvp: true } as Rating], toVote: [], name });
-    expect(t.split('\n').slice(1)).toEqual(['Noi 3-1 Bar Sport', 'Gol Noi: Ale 2, autogol di Bea', 'Gol Bar Sport: Dino', 'MVP: Ale con 8,25']);
+    expect([scorersOf(goals, 'A', name), scorersOf(goals, 'B', name), scorersOf([], 'A', name)]).toEqual(['Ale 2, autogol di Bea', 'Dino', '']);
   });
   it('a pagelle aperte non anticipa niente', () => {
-    expect(resultMessage({ league: 'G', match: { ...m, status: 'voting', voting_closes_at: '2027-01-11T21:10:00Z' }, goals: [], ratings: [], toVote: ['Ale', 'Ivo'], name })).toMatch(/Pagelle aperte su Ognissanti FC fino a .* alle \d\d:\d\d\. Mancano i voti di Ale e Ivo\.$/);
+    expect(voteMessage({ league: 'G', match: { ...m, status: 'voting', voting_closes_at: '2027-01-11T21:10:00Z' }, toVote: ['Ale', 'Ivo'], name })).toMatch(/Noi 3-1 Bar Sport\nPagelle aperte su Ognissanti FC fino a .* alle \d\d:\d\d\. Mancano Ale e Ivo\.$/);
   });
   it('conti', () => expect(debtsMessage('G', [{ member_id: 'Teo', matches: 2, cents: 1150 }], name)).toBe('G, quote da saldare:\nTeo 11,50 € (2 partite)'));
+});
+
+describe('stile della carta', () => {
+  it('la classica e\' quella di partenza; lo stile cambia maglia e nome, non il livello', () => {
+    expect([cardName('righe'), cardName('righe', 'classic'), cardName('righe', 'club'), cardName('capolista', 'club')]).toEqual([cardName('righe'), cardName('righe'), 'Fogliame', cardName('capolista')]);
+    expect(kitFor('righe', 'CEN')).toEqual(kitFor('righe', 'CEN', 'classic'));
+    expect(kitFor('righe', 'CEN').leaves).toBeUndefined();
+    expect(kitFor('righe', 'POR', 'club').base).not.toBe(kitFor('righe', 'CEN', 'club').base);
+  });
+  it('premi: nell\'ordine giusto e con chi li divide', () => {
+    const a = (kind: 'best_player' | 'top_scorer', member_id: string, value: number) => ({ kind, member_id, value });
+    expect(awardList([a('top_scorer', 'x', 9), a('best_player', 'y', 7.5), a('top_scorer', 'z', 9)])).toEqual([
+      { kind: 'best_player', who: ['y'], value: 'Media 7,5' }, { kind: 'top_scorer', who: ['x', 'z'], value: '9 gol' }]);
+  });
+});
+
+describe('la squadra', () => {
+  const pair = (a: string, b: string, played: number, wins: number, a_to_b = 0, b_to_a = 0): Partnership => ({ a, b, played, wins, a_to_b, b_to_a });
+
+  it('intese: chi vince di piu\' in proporzione, chi serve e chi e\' servito, da qualunque lato della coppia', () => {
+    const all = [pair('ale', 'bea', 10, 5, 1, 4), pair('ale', 'ciro', 4, 3, 3, 0), pair('ale', 'dino', 2, 2, 0, 0), pair('bea', 'ciro', 9, 9, 9, 9)];
+    expect(bondsOf(all, 'ale')).toEqual([{ kind: 'wins', mate: 'ciro', wins: 3, played: 4 }, { kind: 'given', mate: 'ciro', count: 3 }, { kind: 'taken', mate: 'bea', count: 4 }]);
+    expect(bondsOf([pair('ale', 'bea', 10, 5, 1, 4)], 'bea')).toEqual([{ kind: 'wins', mate: 'ale', wins: 5, played: 10 }, { kind: 'given', mate: 'ale', count: 4 }]);
+    expect(bondsOf(all, 'nuovo')).toEqual([]);
+    expect(bestPairs(all, 2).map((p) => p.a + p.b)).toEqual(['beaciro', 'alebea']);
+  });
+
+  it('serie: un\'assenza ferma le presenze ma non i gol, una partita a secco il contrario', () => {
+    const day = (n: number) => `2026-11-${String(n).padStart(2, '0')}T20:00:00Z`;
+    const games = [1, 2, 3, 4, 5].map((n) => ({ id: `m${n}`, status: 'closed', starts_at: day(n) }) as Match).concat({ id: 'm6', status: 'scheduled', starts_at: day(6) } as Match, { id: 'm7', status: 'cancelled', starts_at: day(4) } as Match);
+    const h = (n: number, goals: number, rating: number | null = 7) => ({ match_id: `m${n}`, season_id: n < 3 ? 's1' : 's2', starts_at: day(n), goals, assists: 1, rating, is_mvp: n === 5 }) as HistoryEntry;
+    const list = [h(1, 0), h(2, 1), h(4, 2, 8), h(5, 1, 8)];
+    expect(streaksOf(list, games)).toEqual({ present: 2, scoring: 3 });
+    expect(streaksOf([], games)).toEqual({ present: 0, scoring: 0 });
+    expect(streaksOf(list.slice(0, 3), games).present).toBe(0);
+    const s = seasonOf([...list, h(3, 0, null)], 's2');
+    expect([s.played, s.goals, s.assists, s.mvps, s.average, s.best?.match_id]).toEqual([3, 3, 3, 1, 8, 'm5']);
+    expect(seasonOf(list, 'altra')).toMatchObject({ played: 0, average: null, best: undefined });
+  });
+
+  it('record: in ordine, con i pari merito; diviso fra piu\' di tre non e\' un record', () => {
+    const r = (kind: TeamBest['kind'], member_id: string | null, value: number) => ({ kind, member_id, match_id: 'm', value }) as TeamBest;
+    const rows = [r('goals', 'ale', 3), r('goals', 'bea', 3), r('win', null, 4), ...['a', 'b', 'c', 'd'].map((x) => r('played_streak', x, 5))];
+    expect(recordsOf(rows)).toEqual([{ kind: 'win', value: 4, match: 'm', who: [] }, { kind: 'goals', value: 3, match: 'm', who: ['ale', 'bea'] }]);
+  });
 });
 
 describe('formazione', () => {

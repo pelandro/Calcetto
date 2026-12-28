@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LineupEditor } from '@/components/match/LineupEditor';
+import { teamColor } from '@/components/match/Score';
 import { api, useAction } from '@/data/actions';
 import { attendance, useMatch } from '@/data/hooks';
 import type { MatchDetail } from '@/data/queries';
@@ -13,7 +14,6 @@ import { fmtFixed } from '@/lib/format';
 import { thud } from '@/lib/haptics';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
-import { useTheme } from '@/theme';
 import { ActionBar, Button } from '@/ui/Button';
 import { ToggleRow } from '@/ui/controls';
 import { Empty, Loading, Skeleton, useToast } from '@/ui/feedback';
@@ -93,7 +93,6 @@ function Editor({ d }: { d: MatchDetail }) {
 
 /** Forza media a confronto. La barra si sposta verso la squadra piu' forte. */
 function Balance({ candidates, sides }: { candidates: Candidate[]; sides: Record<string, Side> }) {
-  const { c } = useTheme();
   const a = strength(candidates.filter((x) => sides[x.id] === 'A'), candidates);
   const b = strength(candidates.filter((x) => sides[x.id] === 'B'), candidates);
   if (a === null || b === null) return <Text v="small" tone="dim">Nessuno ha ancora un Overall: «Equilibra» distribuisce i ruoli.</Text>;
@@ -109,8 +108,8 @@ function Balance({ candidates, sides }: { candidates: Candidate[]; sides: Record
         <Num size={27} style={{ flex: 1, textAlign: 'right' }}>{fmtFixed(b, 1)}</Num>
       </View>
       <View style={{ flexDirection: 'row', height: 12, gap: 3 }}>
-        <View style={{ flex: share, borderRadius: 4, backgroundColor: c.teamA, borderWidth: 1.5, borderColor: c.chalkStrong }} />
-        <View style={{ flex: 1 - share, borderRadius: 4, backgroundColor: c.teamB, borderWidth: 1.5, borderColor: c.dim }} />
+        <View style={[{ flex: share, borderRadius: 4, borderWidth: 1.5 }, teamColor('A')]} />
+        <View style={[{ flex: 1 - share, borderRadius: 4, borderWidth: 1.5 }, teamColor('B')]} />
       </View>
     </View>
   );

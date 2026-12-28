@@ -2,6 +2,8 @@ export type Role = 'POR' | 'DIF' | 'CEN' | 'ATT' | 'JOL';
 export type MemberRole = 'admin' | 'vice' | 'organizer' | 'member';
 /** Chi vede chi ha dato quale voto: nessuno, solo chi amministra, tutta la lega. */
 export type VoteVisibility = 'secret' | 'admins' | 'everyone';
+/** Come si disegna la carta: la classica dell'app, o la maglia di Ognissanti. */
+export type CardStyle = 'classic' | 'club';
 export type Foot = 'right' | 'left' | 'both';
 /** A siamo noi, B sono gli avversari. */
 export type Side = 'A' | 'B';
@@ -21,6 +23,7 @@ export interface Profile {
   birth_date: string | null;
   tag: string | null;
   foot: Foot | null;
+  card_style: CardStyle;
   onboarded_at: string | null;
 }
 
@@ -54,8 +57,9 @@ export interface Member {
   /** Sigla scelta da chi gioca, da due a quattro caratteri. */
   tag: string | null;
   foot: Foot | null;
-  /** Manca nei dati salvati da una versione vecchia dell'app. */
+  /** Mancano nei dati salvati da una versione vecchia dell'app. */
   has_played?: boolean;
+  card_style?: CardStyle;
 }
 
 export interface Season {
@@ -94,6 +98,8 @@ export interface Match {
   vote_visibility: VoteVisibility;
   /** Il nostro modulo, per esempio 3-3-2. Vuoto finche' nessuno lo sceglie. */
   formation: string | null;
+  /** Ultima chiamata a chi non ha ancora detto di si'. Manca nei dati salvati da una versione vecchia dell'app. */
+  called_at?: string | null;
   version: number;
 }
 
@@ -203,6 +209,35 @@ export interface Award {
   kind: AwardKind;
   member_id: string;
   value: number;
+}
+
+/** Due compagni dalla stessa parte: partite, vittorie e assist dell'uno per l'altro. */
+export interface Partnership {
+  a: string;
+  b: string;
+  played: number;
+  wins: number;
+  a_to_b: number;
+  b_to_a: number;
+}
+
+export type RecordKind = 'win' | 'win_streak' | 'goals' | 'rating' | 'played_streak' | 'goal_streak';
+export interface TeamBest {
+  kind: RecordKind;
+  /** Vuoto per i record di tutta la squadra. */
+  member_id: string | null;
+  match_id: string;
+  value: number;
+}
+
+/** `played` conta tutte le partite, il resto solo quelle contro altri. */
+export interface TeamRecord {
+  played: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  goals_for: number;
+  goals_against: number;
 }
 
 export interface AuditEntry {

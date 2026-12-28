@@ -1,5 +1,6 @@
 import type { CardKind } from '@/domain/cards';
-import type { Role } from '@/domain/types';
+import type { CardStyle, Role } from '@/domain/types';
+import { club } from '@/theme/tokens';
 
 export type Pattern = 'plain' | 'band' | 'hoops' | 'stripes' | 'checks' | 'sash' | 'pins';
 
@@ -15,6 +16,8 @@ export interface Kit {
   badge: string;
   badgeInk: string;
   pattern: Pattern;
+  /** Stile Ognissanti: quanto salgono le foglie d'oro dietro ai dati (0 = nessuna) e quanto si vedono. Sull'immagine mai. */
+  leaves?: { step: 0 | 1 | 2 | 3; opacity: number };
 }
 
 const LIME = '#CDF23A';
@@ -34,6 +37,27 @@ const SPECIAL: Partial<Record<CardKind, Kit>> = {
   stagione: { base: '#161A22', alt: '#2B3038', ink: '#F0CE7E', trim: '#F0CE7E', badge: '#F0CE7E', badgeInk: '#161A22', pattern: 'pins' },
 };
 
+// ---------------------------------------------------------------- stile Ognissanti: la maglia vera, bianca; nera in porta
+
+const crest = { badge: club.maroon, badgeInk: club.goldLight };
+const home = { base: club.white, alt: '#EFE5D1', ink: club.maroonDeep, trim: club.maroon, ...crest, shown: 0.24 };
+const away = { base: club.black, alt: '#2F271C', ink: club.goldLight, trim: club.gold, ...crest, shown: 0.36 };
+const GROWTH: Partial<Record<CardKind, [Pattern, 0 | 1 | 2 | 3]>> = { fascia: ['pins', 0], cerchi: ['pins', 1], righe: ['pins', 2], scacchi: ['pins', 3] };
+
+const CLUB: Partial<Record<CardKind, Kit>> = {
+  prova: { base: '#E4DED2', alt: '#D8D0C0', ink: '#4A3B33', trim: '#A8987F', badge: '#A8987F', badgeInk: '#1E1712', pattern: 'plain', leaves: { step: 0, opacity: 0 } },
+  mvp: { base: '#E3AE55', alt: '#DAA349', ink: '#3F0A0C', trim: club.maroon, ...crest, pattern: 'pins', leaves: { step: 3, opacity: 0.4 } },
+  traguardo: { base: club.white, alt: '#F0D9D0', ink: club.maroonDeep, trim: club.gold, ...crest, pattern: 'sash', leaves: { step: 0, opacity: 0 } },
+  capolista: { base: '#F7A6C1', alt: '#F39DBA', ink: '#3A0A1E', trim: club.maroon, ...crest, pattern: 'pins', leaves: { step: 2, opacity: 0.35 } },
+  stagione: { base: club.maroon, alt: '#8F2A2B', ink: '#FFFFFF', trim: club.gold, badge: club.white, badgeInk: club.maroonDeep, pattern: 'pins', leaves: { step: 3, opacity: 0.38 } },
+};
+
+function clubKit(kind: CardKind, role: Role): Kit {
+  const { shown, ...shirt } = role === 'POR' ? away : home;
+  const [pattern, step] = GROWTH[kind] ?? ['plain', 0];
+  return CLUB[kind] ?? { ...shirt, pattern, leaves: { step, opacity: shown } };
+}
+
 /** La maglia di una carta: le speciali valgono per tutti, le altre cambiano fra portieri e giocatori. */
-export const kitFor = (kind: CardKind, role: Role): Kit =>
-  SPECIAL[kind] ?? { ...(role === 'POR' ? keeper : field), pattern: PATTERN[kind] ?? 'plain' };
+export const kitFor = (kind: CardKind, role: Role, style: CardStyle = 'classic'): Kit =>
+  style === 'club' ? clubKit(kind, role) : SPECIAL[kind] ?? { ...(role === 'POR' ? keeper : field), pattern: PATTERN[kind] ?? 'plain' };

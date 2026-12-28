@@ -16,6 +16,9 @@ export const keys = {
   stats: (id: string, season: string | null) => ['league', id, 'stats', season ?? 'career'] as const,
   history: (id: string, member: string) => ['league', id, 'history', member] as const,
   awards: (id: string, season: string) => ['league', id, 'awards', season] as const,
+  partnerships: (id: string, season: string | null) => ['league', id, 'partnerships', season ?? 'career'] as const,
+  records: (id: string) => ['league', id, 'records'] as const,
+  teamRecord: (id: string, season: string | null) => ['league', id, 'team-record', season ?? 'career'] as const,
   debts: (id: string) => ['league', id, 'debts'] as const,
   audit: (id: string) => ['league', id, 'audit'] as const,
 };

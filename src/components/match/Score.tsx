@@ -1,36 +1,57 @@
+import { useId } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { ClipPath, Defs, G, Path } from 'react-native-svg';
+import { Foliage } from '@/components/club/Foliage';
 import type { Match } from '@/domain/types';
-import { font, useTheme } from '@/theme';
+import { club, font } from '@/theme';
 import { Num, NUM_LINE } from '@/ui/Num';
 import { Text } from '@/ui/Text';
 
 type Played = Pick<Match, 'team_a_name' | 'team_b_name' | 'score_a' | 'score_b'>;
 
-/** Pallino con il colore della squadra: chiari e scuri, come le maglie che ognuno porta da casa. */
-export function TeamDot({ side, size = 13 }: { side: 'A' | 'B'; size?: number }) {
-  const { c } = useTheme();
-  return <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 1.5, borderColor: side === 'A' ? c.chalkStrong : c.dim, backgroundColor: side === 'A' ? c.teamA : c.teamB }} />;
-}
+/** Noi in granata e oro, gli altri in grigio. */
+export const teamColor = (side: 'A' | 'B') => (side === 'A' ? { backgroundColor: club.maroon, borderColor: club.gold } : { backgroundColor: club.rival, borderColor: club.rival });
+
+/** Pallino con il colore della squadra, accanto al nome. */
+export const TeamDot = ({ side, size = 13 }: { side: 'A' | 'B'; size?: number }) => <View style={[{ width: size, height: size, borderRadius: size / 2, borderWidth: 2 }, teamColor(side)]} />;
 
 const BODY = 'M70 10Q100 30 130 10L168 25Q182 32 187 48L199 92L165 104L160 88L161 212Q100 222 39 212L40 88L35 104L1 92L13 48Q18 32 32 25Z';
-// chiara e scura restano tali in tutti e due i temi: cambia solo il bordo, per staccarle dal fondo
-const TEAM = { A: { fill: '#FFFFFF', ink: '#12151B', seam: '#B9C1CC' }, B: { fill: '#1A1E26', ink: '#FFFFFF', seam: '#69727F' } } as const;
+const CUFFS = 'M2.5 86L36.5 98M197.5 86L163.5 98';
+const NECK = 'M70 10Q100 30 130 10';
 
-/** La maglia di una squadra con i gol sulla schiena. */
+/** La maglia di una squadra con i gol sulla schiena: la nostra e' quella vera, bianca con le foglie d'oro. */
 export function TeamShirt({ side, goals, name, width, testID }: { side: 'A' | 'B'; goals: number; name?: string; width: number; testID?: string }) {
-  const t = TEAM[side];
-  const size = width * (name ? 0.68 : 0.74) * (goals > 9 ? 0.86 : 1);
+  const id = useId().replace(/\W/g, '');
+  const us = side === 'A';
+  const ink = us ? club.maroon : '#FFFFFF';
+  const small = width < 100;
+  const k = width / 200;
+  const size = width * (name ? 0.64 : 0.7) * (goals > 9 ? 0.86 : 1);
   const label = name ? Math.min(width * 0.088, (width * 0.56) / (name.length * 0.56)) : 0;
+  // meta' delle foglie resta sotto l'orlo, cosi' salgono di fianco al numero senza coprirlo
+  const leaves = { w: 150, sunk: 44 };
   return (
     <View style={{ width, height: width * 1.1 }}>
       <Svg width={width} height={width * 1.1} viewBox="0 0 200 220" style={StyleSheet.absoluteFill}>
-        <Path d={BODY} fill={t.fill} stroke={t.seam} strokeWidth={width < 100 ? 3 : 2} strokeLinejoin="round" />
-        <Path d="M71 11Q100 31 129 11" fill="none" stroke={t.seam} strokeWidth={7} />
-        <Path d="M40 88Q38 60 48 34M160 88Q162 60 152 34" fill="none" stroke={t.seam} strokeWidth={1.5} />
+        <Defs><ClipPath id={id}><Path d={BODY} /></ClipPath></Defs>
+        <Path d={BODY} fill={us ? club.white : club.rival} />
+        <G clipPath={`url(#${id})`}>
+          {us && !small && [52, 68, 84, 100, 116, 132, 148].map((x) => <Path key={x} d={`M${x} 0V220`} stroke="#E9DCC3" strokeWidth={1.2} />)}
+          <Path d={CUFFS} stroke={us ? club.maroon : '#4A525E'} strokeWidth={us ? 12 : 9} />
+          {us && <Path d={CUFFS} stroke={club.gold} strokeWidth={3} />}
+          <Path d={NECK} fill="none" stroke={us ? club.maroon : '#4A525E'} strokeWidth={us ? 18 : 13} />
+          {us && <Path d={NECK} fill="none" stroke={club.gold} strokeWidth={4} />}
+          <Path d="M40 88Q38 60 48 34M160 88Q162 60 152 34" fill="none" stroke={us ? club.gold : '#7B8492'} strokeWidth={small ? 2.5 : 1.5} />
+        </G>
+        <Path d={BODY} fill="none" stroke={us ? '#CDBB98' : '#7B8492'} strokeWidth={small ? 3 : 2} strokeLinejoin="round" />
       </Svg>
-      {!!name && <Text allowFontScaling={false} numberOfLines={1} center style={[styles.on, { top: width * 0.2, fontFamily: font.semibold, fontSize: label, lineHeight: label * 1.35, color: t.ink }]}>{name}</Text>}
-      <Text testID={testID} allowFontScaling={false} center style={[styles.on, { top: width * (name ? 0.61 : 0.56) - (size * NUM_LINE) / 2, fontFamily: font.numberBold, fontSize: size, lineHeight: size * NUM_LINE, letterSpacing: 0, color: t.ink, includeFontPadding: false }]}>{goals}</Text>
+      {us && (
+        <View style={{ position: 'absolute', left: 40.5 * k, width: 119.5 * k, bottom: 7 * k, height: 90 * k, overflow: 'hidden', borderBottomLeftRadius: 3 * k, borderBottomRightRadius: 3 * k }}>
+          <Foliage width={leaves.w * k} style={{ position: 'absolute', left: -8 * k, bottom: -leaves.sunk * k }} />
+        </View>
+      )}
+      {!!name && <Text allowFontScaling={false} numberOfLines={1} center style={[styles.on, { top: width * 0.18, fontFamily: font.semibold, fontSize: label, lineHeight: label * 1.35, color: ink }]}>{name}</Text>}
+      <Text testID={testID} allowFontScaling={false} center style={[styles.on, { top: width * (name ? 0.545 : 0.5) - (size * NUM_LINE) / 2, fontFamily: font.numberBold, fontSize: size, lineHeight: size * NUM_LINE, letterSpacing: 0, color: ink, includeFontPadding: false }]}>{goals}</Text>
     </View>
   );
 }

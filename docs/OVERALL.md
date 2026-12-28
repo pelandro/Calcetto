@@ -37,4 +37,6 @@ Valore, variazione dell'ultima partita con il motivo, media delle ultime cinque 
 | Traguardo | Numero tondo di presenze, gol, assist o MVP raggiunto nell'ultima partita |
 | Stagione | Premio dell'ultima stagione chiusa |
 
+Ognuno sceglie lo stile della sua carta, e gli altri la vedono così. **Classica** è quella di partenza, con i nomi qui sopra. **Ognissanti** è la maglia vera, bianca per chi gioca e nera per i portieri: tinta unita, gessata, prime foglie, fogliame, fiorita. Le soglie sono le stesse.
+
 Se ne valgono più d'una vince la più rara: stagione, MVP, traguardo, maglia rosa, livello.

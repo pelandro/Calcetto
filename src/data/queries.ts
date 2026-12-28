@@ -2,7 +2,7 @@ import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import type { Debt } from '@/domain/messages';
 import type {
-  AppNotification, AuditEntry, Award, Goal, HistoryEntry, League, Match, Member, Profile, Rating, RosterEntry, Season, Stats, Vote, VotingStatus,
+  AppNotification, AuditEntry, Award, Goal, HistoryEntry, League, Match, Member, Partnership, Profile, Rating, RosterEntry, Season, Stats, TeamBest, TeamRecord, Vote, VotingStatus,
 } from '@/domain/types';
 import { unwrap } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
@@ -45,7 +45,7 @@ export const seasonsQuery = (leagueId: string) =>
   });
 
 /** Solo le colonne che l'app usa: l'elenco delle partite e' la lettura piu' pesante e si ripete a ogni aggiornamento. */
-const MATCH = 'id, league_id, season_id, series_id, starts_at, duration_min, venue, address, max_players, notes, fee_cents, status, cancel_reason, team_a_name, team_b_name, score_a, score_b, voting_opened_at, voting_closes_at, voting_closed_at, vote_visibility, formation, version' as const;
+const MATCH = 'id, league_id, season_id, series_id, starts_at, duration_min, venue, address, max_players, notes, fee_cents, status, cancel_reason, team_a_name, team_b_name, score_a, score_b, voting_opened_at, voting_closes_at, voting_closed_at, vote_visibility, formation, version, called_at' as const;
 
 export const matchesQuery = (leagueId: string) =>
   queryOptions({
@@ -110,6 +110,25 @@ export const awardsQuery = (leagueId: string, seasonId: string) =>
   queryOptions({
     queryKey: keys.awards(leagueId, seasonId),
     queryFn: async () => (await unwrap(supabase.rpc('get_season_awards', { p_season: seasonId }))) as unknown as Award[],
+  });
+
+/** season: null = da sempre. */
+export const partnershipsQuery = (leagueId: string, season: string | null) =>
+  queryOptions({
+    queryKey: keys.partnerships(leagueId, season),
+    queryFn: async () => (await unwrap(supabase.rpc('get_partnerships', { p_league: leagueId, p_season: season ?? undefined }))) satisfies Partnership[],
+  });
+
+export const recordsQuery = (leagueId: string) =>
+  queryOptions({
+    queryKey: keys.records(leagueId),
+    queryFn: async () => (await unwrap(supabase.rpc('get_records', { p_league: leagueId }))) as TeamBest[],
+  });
+
+export const teamRecordQuery = (leagueId: string, season: string | null) =>
+  queryOptions({
+    queryKey: keys.teamRecord(leagueId, season),
+    queryFn: async () => (await unwrap(supabase.rpc('get_team_record', { p_league: leagueId, p_season: season ?? undefined })))[0] satisfies TeamRecord,
   });
 
 export const debtsQuery = (leagueId: string) =>

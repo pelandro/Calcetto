@@ -4,9 +4,9 @@
 
 | Verifica | Esito |
 | --- | --- |
-| Regole e permessi sul database vero (`npm run test:db`) | 81 su 81 |
-| Calcoli dell'app e scelta delle prove (`npm test`) | 49 su 49 |
-| Giro completo con l'interfaccia (`npm run test:e2e`) | 27 passaggi su 27 |
+| Regole e permessi sul database vero (`npm run test:db`) | 86 su 86 |
+| Calcoli dell'app e scelta delle prove (`npm test`) | 54 su 54 |
+| Giro completo con l'interfaccia (`npm run test:e2e`) | 28 passaggi su 28 |
 | TypeScript, lint, `expo-doctor` | Nessun errore, 20 controlli su 20 |
 | Pacchetti JavaScript iOS e Android | Generati |
 | Compilazione nativa Android | Riuscita: APK arm64 di 39 MB, non ancora avviato su un telefono |

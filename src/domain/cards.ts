@@ -1,4 +1,5 @@
-import type { Award, AwardKind, Stats } from './types';
+import { count, fmtAvg } from '@/lib/format';
+import type { Award, AwardKind, CardStyle, Stats } from './types';
 
 /**
  * Ogni carta e' una maglia. Il disegno cresce con l'Overall, dalla tinta unita agli scacchi;
@@ -11,7 +12,7 @@ export type CardKind = Level | Special;
 /** Sotto questa soglia l'Overall e' provvisorio (vedi scripts/overall-study.py). */
 export const PROVISIONAL_BELOW = 5;
 
-export const CARD_NAME: Record<CardKind, string> = {
+const CARD_NAME: Record<CardKind, string> = {
   prova: 'Maglia di prova',
   unita: 'Tinta unita',
   fascia: 'Con la fascia',
@@ -23,6 +24,19 @@ export const CARD_NAME: Record<CardKind, string> = {
   capolista: 'Maglia rosa',
   stagione: 'Bacheca',
 };
+
+/** Nello stile Ognissanti la maglia e' sempre quella: a crescere sono le foglie d'oro. */
+const CLUB_NAME: Partial<Record<CardKind, string>> = {
+  fascia: 'Gessata',
+  cerchi: 'Prime foglie',
+  righe: 'Fogliame',
+  scacchi: 'Fiorita',
+  mvp: 'Maglia d\'oro',
+};
+
+export const CARD_STYLE: Record<CardStyle, string> = { classic: 'Classica', club: 'Ognissanti' };
+
+export const cardName = (kind: CardKind, style: CardStyle = 'classic') => (style === 'club' && CLUB_NAME[kind]) || CARD_NAME[kind];
 
 export const LEVELS: { kind: Level; from: number }[] = [
   { kind: 'scacchi', from: 77 },
@@ -120,6 +134,16 @@ export const AWARD_NAME: Record<AwardKind, string> = {
   best_keeper: 'Miglior portiere',
 };
 
+export const AWARD_VALUE: Record<AwardKind, (v: number) => string> = {
+  best_player: (v) => `Media ${fmtAvg(v)}`,
+  top_scorer: (v) => `${v} gol`,
+  top_assist: (v) => `${v} assist`,
+  most_mvp: (v) => (v === 1 ? '1 volta' : `${v} volte`),
+  most_present: (v) => count(v, 'partita', 'partite'),
+  most_consistent: (v) => `Scarto medio ${fmtAvg(v)}`,
+  best_keeper: (v) => `Media ${fmtAvg(v)} in porta`,
+};
+
 export const AWARD_ORDER = Object.keys(AWARD_NAME) as AwardKind[];
 
 // ---------------------------------------------------------------- quale carta
@@ -156,6 +180,13 @@ export function activeCard(c: CardContext): ActiveCard {
   const reason = kind === 'prova' ? (c.career?.rated ? 'Overall provvisorio' : 'Mai votato') : CARD_NAME[kind];
   return { kind, reason };
 }
+
+/** I premi nell'ordine in cui si leggono, con chi li divide. */
+export const awardList = (awards: Award[]) =>
+  AWARD_ORDER.flatMap((kind) => {
+    const list = awards.filter((a) => a.kind === kind);
+    return list.length ? [{ kind, who: list.map((a) => a.member_id), value: AWARD_VALUE[kind](Number(list[0].value)) }] : [];
+  });
 
 export const awardsOf = (awards: Award[], memberId: string) =>
   awards.filter((a) => a.member_id === memberId).map((a) => a.kind);

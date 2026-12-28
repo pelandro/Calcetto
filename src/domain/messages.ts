@@ -1,6 +1,6 @@
 import { formatLine, perSide, placesOf, withThem, type Lineup } from './lineup';
-import type { Goal, Match, Rating, Role, RosterEntry, Side } from './types';
-import { count, fmtAvg, fmtDay, fmtTime, joinNames } from '@/lib/format';
+import type { Goal, Match, Role, RosterEntry, Side } from './types';
+import { count, fmtDay, fmtTime, joinNames } from '@/lib/format';
 import { fmtEuro } from '@/lib/money';
 
 /** Testi pronti per il gruppo: si devono capire anche da chi non ha l'app. */
@@ -37,24 +37,22 @@ export function callMessage(o: { league: string; match: Match; roster: RosterEnt
   ].filter(Boolean).join('\n').trim();
 }
 
-/** toVote: chi non ha ancora dato i voti, per ricordarglielo mentre si vota. */
-export function resultMessage(o: { league: string; match: Match; goals: Goal[]; ratings: Rating[]; toVote: string[]; name: Name }) {
-  const { match: m, goals, ratings, toVote, name } = o;
-  const scorers = (s: Side) => {
-    const n = new Map<string, number>();
-    for (const g of goals) if (g.team === s && !g.own_goal) n.set(g.scorer_id, (n.get(g.scorer_id) ?? 0) + 1);
-    const own = goals.filter((g) => g.team === s && g.own_goal).map((g) => `autogol di ${name(g.scorer_id)}`);
-    return [...[...n].sort((a, b) => b[1] - a[1]).map(([id, k]) => (k > 1 ? `${name(id)} ${k}` : name(id))), ...own].join(', ');
-  };
-  const [a, b] = [scorers('A'), scorers('B')];
-  const mvps = ratings.filter((r) => r.is_mvp && r.rating !== null);
+/** Chi ha segnato per una squadra, dal piu' prolifico: "Teo 2, Claudio, autogol di Lupo". */
+export function scorersOf(goals: Goal[], side: Side, name: Name): string {
+  const n = new Map<string, number>();
+  for (const g of goals) if (g.team === side && !g.own_goal) n.set(g.scorer_id, (n.get(g.scorer_id) ?? 0) + 1);
+  const own = goals.filter((g) => g.team === side && g.own_goal).map((g) => `autogol di ${name(g.scorer_id)}`);
+  return [...[...n].sort((a, b) => b[1] - a[1]).map(([id, k]) => (k > 1 ? `${name(id)} ${k}` : name(id))), ...own].join(', ');
+}
+
+/** Il promemoria mentre si vota, con i nomi di chi manca. Il risultato va nel gruppo come locandina. */
+export function voteMessage(o: { league: string; match: Match; toVote: string[]; name: Name }) {
+  const { match: m, toVote, name } = o;
   return [
     `${o.league}, ${fmtDay(m.starts_at).toLowerCase()}`,
     `${m.team_a_name} ${m.score_a}-${m.score_b} ${m.team_b_name}`,
-    a && `Gol ${m.team_a_name}: ${a}`,
-    b && `Gol ${m.team_b_name}: ${b}`,
-    mvps.length ? `MVP: ${joinNames(mvps.map((r) => name(r.member_id)))} con ${fmtAvg(mvps[0].rating!)}` : m.status === 'voting' && toVote.length > 0 && `Pagelle aperte su Ognissanti FC fino a ${fmtDay(m.voting_closes_at!).toLowerCase()} alle ${fmtTime(m.voting_closes_at!)}. ${toVote.length === 1 ? 'Manca' : 'Mancano'} i voti di ${joinNames(toVote.map(name))}.`,
-  ].filter(Boolean).join('\n');
+    `Pagelle aperte su Ognissanti FC fino a ${fmtDay(m.voting_closes_at!).toLowerCase()} alle ${fmtTime(m.voting_closes_at!)}. ${toVote.length === 1 ? 'Manca' : 'Mancano'} ${joinNames(toVote.map(name))}.`,
+  ].join('\n');
 }
 
 export interface Debt { member_id: string; matches: number; cents: number }

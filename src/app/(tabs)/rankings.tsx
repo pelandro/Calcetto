@@ -9,6 +9,7 @@ import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { radius, useTheme } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
+import { IconButton } from '@/ui/Button';
 import { You } from '@/ui/You';
 import { Chips, Segmented } from '@/ui/controls';
 import { Empty, Loading, Skeleton } from '@/ui/feedback';
@@ -32,7 +33,7 @@ export default function Rankings() {
   const archived = seasons.filter((s) => s.status === 'archived');
 
   return (
-    <Screen refresh title="Classifiche" contentStyle={{ gap: 20 }}>
+    <Screen refresh title="Classifiche" actions={<IconButton testID="hall" filled="surface" icon="medal" label="Bacheca della squadra" onPress={() => router.push('/league/hall')} />} contentStyle={{ gap: 20 }}>
       <View style={{ gap: 12 }}>
         {archived.length > 2 ? (
           <Chips

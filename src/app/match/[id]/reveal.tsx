@@ -38,7 +38,7 @@ export default function Reveal() {
   // la carta di oggi puo' essere gia' cambiata: qui si mostra quella con l'Overall di questa partita
   const cardWidth = Math.min(width * 0.68, (height - 420) * 0.72, 300);
   const card = m && { player: playerOf(m), stats: career.get(me.id), card: cardOf(me.id) };
-  const image = useShareImage(card && <View style={{ marginBottom: 26 }}><PlayerCard {...card} width={222} overall={after} /></View>, `${league.name}, ${data ? fmtShort(data.match.starts_at) : ''}`);
+  const image = useShareImage(card && <PlayerCard {...card} width={236} overall={after} />, { caption: `${league.name}, ${data ? fmtShort(data.match.starts_at) : ''}`, title: 'Condividi la carta' });
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/home'));
   const all = () => router.replace(`/match/${id}`);

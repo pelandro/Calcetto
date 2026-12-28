@@ -1,9 +1,9 @@
 import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { CARD_NAME, isLevel, isProvisional, roundOverall, type ActiveCard } from '@/domain/cards';
+import { cardName, isLevel, isProvisional, roundOverall, type ActiveCard } from '@/domain/cards';
 import { FOOT_LABEL, tagOf } from '@/domain/person';
 import { ROLE_NAME } from '@/domain/roles';
-import type { Foot, Role, Stats } from '@/domain/types';
+import type { CardStyle, Foot, Role, Stats } from '@/domain/types';
 import { fmtFixed } from '@/lib/format';
 import { font } from '@/theme';
 import { Icon, type IconName } from '@/ui/icons';
@@ -20,6 +20,7 @@ export interface CardPlayer {
   foot: Foot | null;
   /** Un'immagine qualsiasi, scelta da chi gioca. */
   avatarUrl: string | undefined;
+  style?: CardStyle;
 }
 
 interface Props {
@@ -43,7 +44,7 @@ const fit = (text: string, room: number, max: number, letter = LETTER) => Math.m
  */
 export const PlayerCard = memo(function PlayerCard({ player, stats, card, width, compact, overall }: Props) {
   const k = width / CARD_W;
-  const kit = kitFor(card.kind, player.role);
+  const kit = kitFor(card.kind, player.role, player.style);
   const value = overall !== undefined ? overall : (stats?.overall ?? null);
   // il disegno della maglia si vede da se': si scrive solo il motivo di una carta speciale
   const why = !compact && !isLevel(card.kind) ? card.reason : '';
@@ -63,7 +64,7 @@ export const PlayerCard = memo(function PlayerCard({ player, stats, card, width,
   const label = [
     player.name, ROLE_NAME[player.role],
     value !== null ? `Overall ${roundOverall(value)}${isProvisional(stats) ? ' provvisorio' : ''}` : 'senza Overall',
-    `carta ${CARD_NAME[card.kind]}`, card.reason !== CARD_NAME[card.kind] ? card.reason : '',
+    `carta ${cardName(card.kind, player.style)}`, isLevel(card.kind) ? '' : card.reason,
     ...main.map(([a, b]) => `${a} ${b}`), ...details.map(([a, b]) => `${a} ${b}`),
   ].filter(Boolean).join(', ');
 

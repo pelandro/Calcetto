@@ -2,7 +2,7 @@ import { useMutation, useQueryClient, type QueryClient, type UseMutationOptions 
 import { randomUUID } from 'expo-crypto';
 import type { DraftGoal } from '@/domain/result';
 import { oursOf, spotsOf, type Lineup } from '@/domain/lineup';
-import type { Foot, Match, MemberRole, Role, RosterEntry, Rsvp, Side, VoteVisibility } from '@/domain/types';
+import type { CardStyle, Foot, Match, MemberRole, Role, RosterEntry, Rsvp, Side, VoteVisibility } from '@/domain/types';
 import { type AppError, unwrap } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { keys, keysFor } from './keys';
@@ -52,6 +52,7 @@ export const api = {
     unwrap(rpc('update_match', { p_match: id, p_version: version, ...matchArgs(f), p_whole_series: wholeSeries })),
   cancelMatch: (id: string, reason: string, stopSeries: boolean) =>
     unwrap(rpc('cancel_match', { p_match: id, p_reason: reason, p_stop_series: stopSeries })),
+  callSubstitutes: (id: string) => unwrap(rpc('call_substitutes', { p_match: id })),
   restoreMatch: (id: string) => unwrap(rpc('restore_match', { p_match: id })),
   deleteMatch: (id: string, stopSeries: boolean) => unwrap(rpc('delete_match', { p_match: id, p_stop_series: stopSeries })),
   saveTeams: (m: Pick<Match, 'id' | 'version' | 'team_a_name' | 'team_b_name'>, l: Lineup, roles: Record<string, Role>, notify: boolean) =>
@@ -70,7 +71,7 @@ export const api = {
   reopenVoting: (id: string, hours: number) => unwrap(rpc('reopen_voting', { p_match: id, p_hours: hours })),
   voidBallot: (id: string, voter: string, reason: string) => unwrap(rpc('void_ballot', { p_match: id, p_voter: voter, p_reason: reason })),
 
-  updateProfile: (id: string, patch: Partial<{ full_name: string; nickname: string | null; avatar_path: string | null; primary_role: Role; secondary_role: Role | null; bio: string | null; birth_date: string | null; tag: string | null; foot: Foot | null }>) =>
+  updateProfile: (id: string, patch: Partial<{ full_name: string; nickname: string | null; avatar_path: string | null; primary_role: Role; secondary_role: Role | null; bio: string | null; birth_date: string | null; tag: string | null; foot: Foot | null; card_style: CardStyle }>) =>
     unwrap(supabase.from('profiles').update(patch).eq('id', id)),
   updatePrefs: (id: string, patch: Partial<Record<'match_new' | 'match_changes' | 'reminders' | 'voting' | 'results', boolean>>) => unwrap(supabase.from('notification_prefs').update(patch).eq('user_id', id)),
   markAllRead: () => unwrap(supabase.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null)),

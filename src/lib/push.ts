@@ -69,7 +69,7 @@ export async function unregisterPush() {
 
 /** Percorso da aprire quando si tocca una notifica. */
 export function routeFor(n: { kind?: unknown; match_id?: unknown }): string {
-  if (typeof n.match_id !== 'string') return n.kind === 'season_closed' ? '/league/seasons' : n.kind === 'role_changed' ? '/league' : '/';
+  if (typeof n.match_id !== 'string') return n.kind === 'season_closed' ? '/season/last/recap' : n.kind === 'role_changed' ? '/league' : '/';
   if (n.kind === 'voting_open' || n.kind === 'voting_reminder') return `/match/${n.match_id}/vote`;
   if (n.kind === 'results_published') return `/match/${n.match_id}/reveal`;
   if (n.kind === 'result_reminder') return `/match/${n.match_id}/result`;

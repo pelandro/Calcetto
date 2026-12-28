@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { PlayerCard } from '@/components/card/PlayerCard';
+import { Crest } from '@/components/club/Crest';
 import { Form } from '@/components/charts/Form';
 import { PushPrompt } from '@/components/home/PushPrompt';
 import { VoteCall } from '@/components/home/VoteCall';
@@ -9,8 +10,8 @@ import { NextMatch } from '@/components/match/NextMatch';
 import { ShirtScore } from '@/components/match/Score';
 import { isOver, useMatch, useUpcomingAttendance } from '@/data/hooks';
 import { inboxQuery, openBallotsQuery } from '@/data/queries';
-import { CARD_NAME, isProvisional, MILESTONE_LABEL, nextLevel, nextMilestone, PROVISIONAL_BELOW, roundOverall } from '@/domain/cards';
-import type { Stats } from '@/domain/types';
+import { cardName, isProvisional, MILESTONE_LABEL, nextLevel, nextMilestone, PROVISIONAL_BELOW, roundOverall } from '@/domain/cards';
+import type { CardStyle, Stats } from '@/domain/types';
 import { count, fmtAvg, fmtDay, fmtSigned, formatCode, joinNames, timeLeft } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { useLeagueData } from '@/state/league-data';
@@ -45,6 +46,8 @@ export default function Home() {
   const coming = canManage ? undefined : over.find((m) => now - new Date(m.starts_at).getTime() < 3 * 86_400_000 && attendanceOf(m.id).mine?.in_squad);
   const toVote = [...ballots].sort((a, b) => Number(b.league_id === league.id) - Number(a.league_id === league.id) || a.closes_at.localeCompare(b.closes_at));
   const last = data.matches.find((m) => m.status === 'closed' || m.status === 'voting');
+  // per due settimane la stagione archiviata si rivede da qui, poi resta in Bacheca
+  const justEnded = data.seasons.find((s) => s.ended_at && now - new Date(s.ended_at).getTime() < 14 * 86_400_000);
   // mentre si vota l'ultima partita viene prima della prossima; se manca il tuo voto c'e' gia' VoteCall
   const lastCard = last && !toVote.some((b) => b.match_id === last.id) && <LastMatch id={last.id} />;
 
@@ -60,7 +63,7 @@ export default function Home() {
             accessibilityLabel={`${league.name}. Cambia lega`}
             onPress={() => router.push('/league/switch')}
             style={({ pressed }) => [{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }, pressed && { opacity: 0.6 }]}>
-            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}><Icon name="ball" size={24} color={c.onAccent} /></View>
+            <Crest height={46} />
             <Text v="label" numberOfLines={1} style={{ flexShrink: 1 }}>{league.name}</Text>
             <Icon name="down" size={18} color={c.dim} />
           </Pressable>
@@ -100,6 +103,9 @@ export default function Home() {
           <Group><Row testID="votes-coming" icon="star" title="Pagelle in arrivo" subtitle="Si aprono appena chi organizza inserisce il risultato. Ti avvisiamo." onPress={() => router.push(`/match/${coming.id}`)} /></Group>
         )}
         {last?.status === 'voting' && lastCard}
+        {justEnded && (
+          <Group><Row testID="open-recap" icon="trophy" title={`La stagione ${justEnded.name} in breve`} subtitle="I numeri della squadra, i tuoi e i premi" onPress={() => router.push(`/season/${justEnded.id}/recap`)} /></Group>
+        )}
 
         {next ? (
           <NextMatch match={next} who={attendanceOf(next.id)} />
@@ -203,7 +209,7 @@ function MyCard() {
         <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
           <PlayerCard compact player={playerOf(m)} stats={s} card={cardOf(me.id)} width={Math.min(170, width * 0.38)} />
           <View style={{ flex: 1, gap: 14 }}>
-            <NextGoal stats={s} />
+            <NextGoal stats={s} style={m.card_style} />
             {s && s.form.length > 0 && (
               <View style={{ gap: 6 }}>
                 <Text v="small" tone="dim">Ultime pagelle</Text>
@@ -218,7 +224,7 @@ function MyCard() {
 }
 
 /** Un solo obiettivo alla volta, il piu' vicino. */
-function NextGoal({ stats }: { stats: Stats | undefined }) {
+function NextGoal({ stats, style }: { stats: Stats | undefined; style?: CardStyle }) {
   if (!stats || isProvisional(stats)) {
     const missing = PROVISIONAL_BELOW - (stats?.rated ?? 0);
     return <Text>{stats?.rated ? <>Ancora <Text v="strong">{count(missing, 'partita votata', 'partite votate')}</Text> e l&apos;Overall diventa definitivo.</> : 'Gioca e fatti votare: il tuo Overall nasce dalle pagelle degli amici.'}</Text>;
@@ -231,7 +237,7 @@ function NextGoal({ stats }: { stats: Stats | undefined }) {
         <Text>Overall <Text v="strong" tone={stats.overall_delta > 0 ? 'good' : 'warm'}>{fmtSigned(stats.overall_delta)}</Text> con l&apos;ultima.</Text>
       )}
       {level && level.from - roundOverall(stats.overall!) <= 3 ? (
-        <Text>{level.from - roundOverall(stats.overall!) === 1 ? 'Manca' : 'Mancano'} <Text v="strong">{count(level.from - roundOverall(stats.overall!), 'punto', 'punti')}</Text> alla maglia {CARD_NAME[level.kind].toLowerCase()}.</Text>
+        <Text>{level.from - roundOverall(stats.overall!) === 1 ? 'Manca' : 'Mancano'} <Text v="strong">{count(level.from - roundOverall(stats.overall!), 'punto', 'punti')}</Text> alla maglia {cardName(level.kind, style).toLowerCase()}.</Text>
       ) : m ? (
         <Text>{m.missing === 1 ? 'Manca' : 'Mancano'} <Text v="strong">{m.missing}</Text> per arrivare a {m.value} {MILESTONE_LABEL[m.kind]}.</Text>
       ) : null}
