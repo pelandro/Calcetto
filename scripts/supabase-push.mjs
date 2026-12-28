@@ -29,13 +29,12 @@ const run = async () => {
   };
 
   // Il numero nel nome del pooler cambia da progetto a progetto: si prova senza scrivere niente.
-  let last = '';
   for (const n of [0, 1, 2]) {
     const host = `aws-${n}-${region}.pooler.supabase.com`;
     const probe = push(host, '--dry-run');
     if (!probe.ok) {
-      last = probe.out;
-      if (/password authentication failed/i.test(last)) throw new Error('Password del database sbagliata: correggi SUPABASE_DB_PASSWORD (si puo\' reimpostare in Database, Settings)');
+      console.log(`${host}\n${probe.out}`);
+      if (/password authentication failed/i.test(probe.out)) throw new Error('Password del database sbagliata: correggi SUPABASE_DB_PASSWORD (si puo\' reimpostare in Database, Settings)');
       continue;
     }
     console.log(probe.out);
@@ -44,7 +43,6 @@ const run = async () => {
     if (!done.ok) throw new Error('Le migrazioni non sono state applicate: il dettaglio e\' nel registro qui sopra');
     return;
   }
-  console.log(last);
   throw new Error('Database non raggiungibile: il dettaglio e\' nel registro qui sopra');
 };
 
