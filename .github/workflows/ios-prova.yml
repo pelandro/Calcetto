@@ -112,7 +112,8 @@ jobs:
   simulatore:
     name: Portachiavi ${{ matrix.portachiavi }}
     needs: [scelta, nativa, javascript]
-    if: ${{ !cancelled() && !failure() && needs.scelta.outputs.prova == 'true' }}
+    # la parte nativa e' saltata quando c'e' gia'; se invece e' stata annullata non c'e' niente da provare
+    if: ${{ !cancelled() && needs.javascript.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.nativa.result) }}
     strategy:
       fail-fast: false
       matrix:
