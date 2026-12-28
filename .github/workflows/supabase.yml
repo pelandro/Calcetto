@@ -1,0 +1,40 @@
+name: Configura Supabase
+# Crea o aggiorna tabelle, permessi, funzioni ed email del progetto online. Si avvia a mano.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: supabase
+
+jobs:
+  configura:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Tabelle, permessi e funzioni
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: |
+          for v in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_ID; do
+            [ -n "${!v}" ] || { echo "::error::Manca $v nei Secrets di GitHub"; exit 1; }
+          done
+          npx supabase link --project-ref "$SUPABASE_PROJECT_ID"
+          npx supabase db push --yes --remote
+      - name: Accessi ed email
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+        run: node scripts/supabase-setup.mjs
