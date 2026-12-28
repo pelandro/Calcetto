@@ -10,6 +10,7 @@
 | TypeScript, lint, `expo-doctor` | Nessun errore, 20 controlli su 20 |
 | Pacchetti JavaScript iOS e Android | Generati |
 | Compilazione nativa Android | Riuscita: APK arm64 di 39 MB, non ancora avviato su un telefono |
+| Database online | Migrazioni applicate, registrazione con codice attiva, tabelle chiuse agli estranei |
 | Contrasto dei testi, chiaro e scuro | Almeno 4,5:1 |
 
 **Il giro completo** usa due browser separati contro un Supabase locale: iscrizione, profilo, lega, invito aperto senza account, convocazione che compare all'altro senza ricaricare, risposta offline, ospite, squadre, risultato con autogol, bozza dopo la chiusura, voto offline, pubblicazione automatica, carta, due correzioni insieme, immagine da condividere, cambio stagione, due leghe, password dimenticata, eliminazione dell'account.
@@ -20,7 +21,6 @@
 
 I test di interfaccia girano sulla versione web dell'app, che ha le stesse schermate e la stessa logica. Non provano ciò che dipende dal telefono:
 
-- compilazione iOS: richiede macOS, la esegue EAS
 - notifiche push reali, che richiedono le tue chiavi Apple e Firebase
 - accesso con Google e Apple, che richiede le tue credenziali
 - fotocamera, galleria, condivisione, vibrazione, barra di sistema, VoiceOver e TalkBack
