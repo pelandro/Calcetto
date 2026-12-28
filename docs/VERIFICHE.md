@@ -12,7 +12,8 @@
 | Compilazione nativa Android | Riuscita: APK arm64 di 39 MB, non ancora avviato su un telefono |
 | Database online | Migrazioni applicate, registrazione con codice attiva, tabelle chiuse agli estranei |
 | Contrasto dei testi, chiaro e scuro | Almeno 4,5:1 |
-| Copia di sicurezza cifrata, provata sul database locale | Ripristinata su un database vuoto: stessi account, partite, voti e Overall |
+| Copia di sicurezza cifrata, online | Riuscita: tabelle principali presenti, file riaperto e identico |
+| Ripristino, fra due database locali | Ogni tabella identica, accesso e scrittura funzionanti; anche con una copia di una versione precedente. Con password sbagliata, file rovinato, dati sbagliati o permessi mancanti non cambia niente |
 
 **Il giro completo** usa due browser separati contro un Supabase locale: iscrizione, profilo, lega, invito aperto senza account, convocazione che compare all'altro senza ricaricare, risposta offline, ospite, formazione con cambio di modulo e scambio di posizioni, risultato con autogol, bozza dopo la chiusura e dopo una modifica della partita, confermato rimasto fuori dalla formazione, due modifiche insieme, ospite unito a un iscritto, ospite mai sceso in campo eliminato, pagelle aperte dalla Home, promemoria nel gruppo con i nomi di chi manca, voto offline, pubblicazione automatica, carta, voti letti da un admin e nascosti agli altri, nomina di un vice, voti palesi, due correzioni insieme, quote e conti, risultato da mandare nel gruppo, immagine da condividere, cambio stagione, partita contro altri con durata scritta a mano poi corretta ed eliminata, due leghe, password dimenticata, eliminazione dell'account.
 

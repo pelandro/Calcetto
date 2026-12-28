@@ -26,6 +26,14 @@ Avvia **Actions, Configura Supabase, Run workflow**. Si può ripetere quando si 
 
 **Copia di sicurezza.** Aggiungi il segreto `BACKUP_PASSWORD`: una frase lunga almeno 20 caratteri, casuale e conservata anche fuori da GitHub, perché **senza quella la copia non si apre più**. Da quel momento **Copia di sicurezza** gira ogni lunedì, e quando vuoi a mano. Il file resta 60 giorni in fondo alla pagina dell'esecuzione: è cifrato perché in un repository pubblico può scaricarlo chiunque. Senza il segreto il flusso non fa niente. GitHub sospende i flussi programmati dopo 60 giorni senza modifiche al repository: arriva un'email, si riattiva con un clic.
 
+**Ripristinare una copia.** Avvia **Ripristina una copia**:
+
+1. **Prova.** Lascia tutto com'è e premi Run workflow. Apre l'ultima copia, la carica in un database di prova, la porta alle tabelle di oggi e controlla di poter scrivere online. Non cambia niente: conviene farla ogni tanto, perché dice se la copia funziona davvero. Per un'altra copia scrivi la sua data (`2026-12-28`).
+2. **Ripristino.** Rifai lo stesso, metti la spunta su **Sostituisci davvero i dati online** e scrivi `RIPRISTINA`. I dati online tornano **esattamente** quelli della copia: ciò che è successo dopo sparisce. Prima se ne salva una copia; se qualcosa non torna, online resta tutto com'era.
+3. **Per annullare**, rifai il ripristino mettendo nella casella della copia il numero scritto alla fine dell'esecuzione.
+
+Dopo un ripristino qualcuno potrebbe dover rifare l'accesso, e le votazioni nel frattempo scadute si chiudono da sole. Le foto non sono nella copia: restano quelle che ci sono online. Se il progetto Supabase è andato perso, creane uno nuovo, aggiorna i Secrets, avvia **Configura Supabase**, poi il ripristino e infine **TestFlight** e **Android**, perché l'app deve conoscere il nuovo indirizzo; le foto e la chiave che firma l'app Android non si recuperano.
+
 **Notifiche.** Crea un progetto gratuito su expo.dev e metti il suo identificativo in **Variables** con nome `EAS_PROJECT_ID`.
 
 Il flusso **Prova iOS** apre l'app in un simulatore, senza chiavi: parte da solo quando serve (vedi [Verifiche](VERIFICHE.md)).
