@@ -43,6 +43,8 @@ platform :ios do
     active = bundle.get_capabilities.map(&:capability_type)
     types = API::BundleIdCapability::Type
     bundle.create_capability(types::PUSH_NOTIFICATIONS) unless active.include?(types::PUSH_NOTIFICATIONS)
+    # per i link di invito (EXPO_PUBLIC_INVITE_HOST): senza, il profilo di firma non accetta il dominio dichiarato dall'app
+    bundle.create_capability(types::ASSOCIATED_DOMAINS) unless active.include?(types::ASSOCIATED_DOMAINS)
     unless active.include?(types::APPLE_ID_AUTH)
       bundle.create_capability(types::APPLE_ID_AUTH, settings: [
         { key: "APPLE_ID_AUTH_APP_CONSENT", options: [{ key: "PRIMARY_APP_CONSENT" }] }

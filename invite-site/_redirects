@@ -1,1 +1,2 @@
+# Serve a Netlify. Cloudflare Pages ignora la riga (avvisa di un giro infinito) e serve comunque index.html: manca un 404.html.
 /join/* /index.html 200
