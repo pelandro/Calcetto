@@ -13,7 +13,7 @@ import { isOver, useMatch, useUpcomingAttendance } from '@/data/hooks';
 import { debtsQuery, inboxQuery, openBallotsQuery } from '@/data/queries';
 import { XpBar } from '@/components/player/XpBar';
 import { PROVISIONAL_BELOW } from '@/domain/cards';
-import { fmtXp, overallOf, XP_PER_POINT } from '@/domain/xp';
+import { fmtXp, overallOf, shownOverall, XP_PER_POINT } from '@/domain/xp';
 import type { CardStyle, Match, Stats } from '@/domain/types';
 import { count, fmtDay, formatCode, joinNames, timeLeft, fmtVote } from '@/lib/format';
 import { fmtEuro } from '@/lib/money';
@@ -234,7 +234,7 @@ function LastMatch({ id }: { id: string }) {
 
 function MyCard() {
   const { me } = useCurrentLeague();
-  const { member, career, cardOf, playerOf } = useLeagueData();
+  const { member, career, cardOf, playerOf, startsSeason } = useLeagueData();
   const { width } = useWindowDimensions();
   const m = member(me.id);
   if (!m) return null;
@@ -245,7 +245,7 @@ function MyCard() {
         <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
           <PlayerCard compact player={playerOf(m)} stats={s} card={cardOf(me.id)} width={Math.min(170, width * 0.38)} />
           <View style={{ flex: 1, gap: 14 }}>
-            <NextGoal stats={s} style={m.card_style} />
+            <NextGoal stats={s} style={m.card_style} newSeason={startsSeason(me.id)} />
             {s && s.form.length > 0 && (
               <View style={{ gap: 6 }}>
                 <Text v="small" tone="dim">Ultime pagelle</Text>
@@ -260,8 +260,16 @@ function MyCard() {
 }
 
 /** Cosa ha dato l'ultima partita e quanto manca al prossimo punto. */
-function NextGoal({ stats, style }: { stats: Stats | undefined; style?: CardStyle }) {
+function NextGoal({ stats, style, newSeason }: { stats: Stats | undefined; style?: CardStyle; newSeason: boolean }) {
   if (!stats?.rated) return <Text>Si parte da 60: gioca e fatti votare per salire.</Text>;
+  if (newSeason) {
+    return (
+      <View style={{ gap: 10 }}>
+        <Text>Stagione nuova: <Text v="strong">riparti da {shownOverall(overallOf(stats))}</Text>, in base a com&apos;è andata finora.</Text>
+        <XpBar overall={overallOf(stats)} style={style} />
+      </View>
+    );
+  }
   const gained = Math.round((stats.overall_delta ?? 0) * XP_PER_POINT);
   const left = PROVISIONAL_BELOW - stats.rated;
   return (

@@ -34,8 +34,6 @@ export const RANKINGS: RankingDef[] = [
   { key: 'wins', label: 'Vittorie', group: 'matches', needsMinimum: false, value: (s) => s.wins, format: String, detail: (s) => `${Math.round((100 * s.wins) / s.played)}% delle partite` },
 ];
 
-/** In una stagione l'Overall conta solo quelle partite: con lo stesso nome sembrerebbe un errore, perche' sulla carta il numero e' un altro. */
-export const rankingLabel = (r: RankingDef, career: boolean) => (r.key === 'overall' && !career ? 'Overall stagione' : r.label);
 
 export interface RankedRow {
   stats: Stats;

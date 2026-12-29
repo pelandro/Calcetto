@@ -55,7 +55,7 @@ export default function Seasons() {
       </Section>
       {canGovern && season && (
         <Section title="Chiudi la stagione">
-          <Text tone="dim">Si assegnano i premi e le classifiche stagionali ripartono da zero. Overall, statistiche di carriera e partite in programma restano.</Text>
+          <Text tone="dim">Si assegnano i premi e le classifiche stagionali ripartono da zero. L&apos;Overall riparte in base a com&apos;è andata: chi finisce a 90 ricomincia da 75, non da 60. Statistiche di carriera e partite in programma restano.</Text>
           <Field label="Prossima stagione" testID="next-season" value={next} onChangeText={setNext} maxLength={30} />
           <Button
             testID="close-season"

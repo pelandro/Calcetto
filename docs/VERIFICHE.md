@@ -4,7 +4,7 @@
 
 | Verifica | Esito |
 | --- | --- |
-| Regole e permessi sul database vero (`npm run test:db`) | 99 su 99 |
+| Regole e permessi sul database vero (`npm run test:db`) | 100 su 100 |
 | Calcoli dell'app, scelta delle prove e via libera alla pubblicazione (`npm test`) | 72 su 72 |
 | Giro completo con l'interfaccia (`npm run test:e2e`) | 35 passaggi su 35 |
 | TypeScript, lint, `expo-doctor` | Nessun errore, 20 controlli su 20 |
@@ -13,12 +13,14 @@
 | Database online | Migrazioni applicate, registrazione con codice attiva, tabelle chiuse agli estranei |
 | Cambio email con i due codici, come online | Il primo codice da solo non cambia niente, con il secondo l'indirizzo cambia |
 | Contrasto dei testi, chiaro e scuro | Almeno 4,5:1 |
+| Apertura senza rete con l'accesso scaduto (versione web) | Meno di un secondo, con gli ultimi dati salvati; la risposta data senza campo parte entro un minuto dal ritorno della rete |
+| Database con 300 partite e 36.000 voti | Lettura più lenta 65 ms, ricalcolo completo degli Overall 0,3 secondi |
 | Copia di sicurezza cifrata, online | Riuscita: tabelle principali presenti, file riaperto e identico |
 | Ripristino, fra due database locali | Ogni tabella identica, accesso e scrittura funzionanti; anche con una copia di una versione precedente. Con password sbagliata, file rovinato, dati sbagliati o permessi mancanti non cambia niente |
 
 **Il giro completo** usa due browser separati contro un Supabase locale: iscrizione, profilo, lega, invito aperto senza account, convocazione che compare all'altro senza ricaricare, risposta offline, ospite, formazione con cambio di modulo e scambio di posizioni, risultato con autogol, bozza dopo la chiusura e dopo una modifica della partita, confermato rimasto fuori dalla formazione, due modifiche insieme, ospite unito a un iscritto, ospite mai sceso in campo eliminato, pagelle aperte dalla Home, promemoria nel gruppo con i nomi di chi manca, voto offline, pubblicazione automatica, carta, voti letti da un admin e nascosti agli altri, nomina di un vice, voti palesi, due correzioni insieme, quote e conti, risultato da mandare nel gruppo, immagine da condividere, cambio stagione, partita contro altri con durata scritta a mano poi corretta ed eliminata, due leghe, password dimenticata, voto corretto a votazione aperta, data ai voti, amico portato alla partita, partita fra di noi con il risultato, link di una convocazione, schede del profilo e impostazioni, cambio di password ed email, eliminazione dell'account.
 
-**I test sul database** coprono anche dieci conferme nello stesso istante, lista d'attesa, partite ricorrenti con cambio dell'ora, votazione scaduta con schede mancanti, giocatore che lascia la lega a votazione aperta, correzioni dopo la pubblicazione, cambio di ruolo, limiti del vice, chi può leggere i voti e quando, posizioni in campo e forfait, avversari senza giocatori, partite corrette o eliminate con gli Overall ricalcolati, ultimo amministratore, permessi fra leghe, sulle quote e sulle foto, promemoria senza doppioni e mai di notte, numero di pagelle da fare sull'icona, ospiti eliminati solo se non hanno mai giocato. `friends-rivals.test.ts` copre le partite fra di noi, il sondaggio sulla data, gli amici portati, i voti rimandati, chi riceve la data di nascita e le chiamate fatte come le fa la versione precedente dell'app. `reliability.test.ts` contiene un test per ogni problema trovato nella revisione di dicembre 2026: posti e squadre dopo un forfait, avvisi, voti dopo una correzione, unione degli ospiti, stagioni con risultati mancanti, date impossibili.
+**I test sul database** coprono anche dieci conferme nello stesso istante, lista d'attesa, partite ricorrenti con cambio dell'ora, votazione scaduta con schede mancanti, giocatore che lascia la lega a votazione aperta, correzioni dopo la pubblicazione, cambio di ruolo, limiti del vice, chi può leggere i voti e quando, posizioni in campo e forfait, avversari senza giocatori, partite corrette o eliminate con gli Overall ricalcolati, ultimo amministratore, permessi fra leghe, sulle quote e sulle foto, promemoria senza doppioni e mai di notte, numero di pagelle da fare sull'icona, ospiti eliminati solo se non hanno mai giocato. `friends-rivals.test.ts` copre le partite fra di noi, il sondaggio sulla data, gli amici portati, i voti rimandati, chi riceve la data di nascita e le chiamate fatte come le fa la versione precedente dell'app. `reliability.test.ts` contiene un test per ogni problema trovato nella revisione di dicembre 2026: posti e squadre dopo un forfait, avvisi, voti dopo una correzione, unione degli ospiti, stagioni con risultati mancanti, date impossibili. `stats.test.ts` copre anche l'Overall ereditato fra stagioni.
 
 ## Quando girano
 

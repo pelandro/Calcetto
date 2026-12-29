@@ -1,8 +1,9 @@
 """Studio dell'Overall a esperienza.
 
-Simula squadre di sette, ognuno con un livello vero, un ruolo e la sua frequenza, e controlla tre cose:
-che nessun ruolo sia favorito, quanto spesso si arriva a 80 e a 90, quanto spesso scattano i limiti per partita.
-Le regole sono le stesse di private.match_xp. Uso: python3 scripts/overall-study.py
+Simula squadre di sette, ognuno con un livello vero, un ruolo e la sua frequenza, e controlla quattro cose:
+che nessun ruolo sia favorito, quanto spesso si arriva a 80 e a 90, quanto spesso scattano i limiti per partita,
+e da dove si riparte stagione dopo stagione.
+Le regole sono le stesse di private.match_xp e private.season_start. Uso: python3 scripts/overall-study.py
 """
 import math
 import random
@@ -12,7 +13,7 @@ random.seed(11)
 ROLES = ["POR", "DIF", "DIF", "CEN", "CEN", "ATT", "ATT"]
 GOALS = {"POR": .02, "DIF": .08, "CEN": .14, "ATT": .27}  # quota dei gol di squadra, ipotizzata
 ASSISTS = {"POR": .05, "DIF": .10, "CEN": .21, "ATT": .165}
-DEFENSE = {"POR": 48, "DIF": 32, "CEN": 12, "ATT": 0}
+DEFENSE = {"POR": 60, "DIF": 40, "CEN": 15, "ATT": 0}
 STEPS = (5, 10, 20, 40)
 
 
@@ -26,13 +27,13 @@ def poisson(rate):
 
 
 def field_xp(role, goals, assists, conceded, par, mvp):
-    return round(32 * goals / par) + round(20 * assists / par) + round(DEFENSE[role] * max(0, 1 - conceded / par)) + 12 * mvp
+    return round(40 * goals / par) + round(25 * assists / par) + round(DEFENSE[role] * max(0, 1 - conceded / par)) + 15 * mvp
 
 
 def play(overall, rated, rating, field):
     """Ritorna il nuovo Overall e gli XP prima dei limiti."""
-    raw = round(4 * (10 * rating - overall)) + 12 + min(40, field)
-    xp = max(-50, min(100, raw)) * (2 if rated < 5 else 1)
+    raw = round(5 * (10 * rating - overall)) + 15 + min(50, field)
+    xp = max(-60, min(125, raw)) * (2 if rated < 5 else 1)
     return min(99, max(40, overall + xp / 50)), raw
 
 
@@ -67,7 +68,7 @@ def simulate(usual, teams=500, games=45):
                     by_role[ROLES[i]].append(overall[i])
     print(f"\nUna squadra segna di solito {usual} gol")
     print("  media per ruolo dopo 25 partite:", ", ".join(f"{r} {mean(x):.1f}" for r, x in by_role.items()))
-    print(f"  partite sotto -50 XP {mean(x < -50 for x in raws):.1%}, sopra +100 {mean(x > 100 for x in raws):.1%}")
+    print(f"  partite sotto -60 XP {mean(x < -60 for x in raws):.1%}, sopra +125 {mean(x > 125 for x in raws):.1%}")
     for n, x in after.items():
         x.sort()
         cut = [round(x[int(len(x) * p)]) for p in (.1, .5, .9)]
@@ -86,3 +87,11 @@ for name, rating, field in (("voto 5", 5, 0), ("voto 6", 6, 0), ("voto 6,8", 6.8
         line.append(overall)
         ninety = ninety or (i + 1 if overall >= 90 else None)
     print(f"  {name:37}" + "  ".join(f"{n}: {line[n - 1]:.0f}" for n in STEPS) + f"  si ferma a {line[-1]:.0f}" + (f", 90 alla {ninety}a" if ninety else ""))
+
+print("\nStagione nuova: da dove riparte chi chiude sempre allo stesso Overall")
+for end in (50, 65, 70, 80, 90, 95):
+    start, line = 60, []
+    for _ in range(4):
+        start = round(60 + 0.5 * (end - 60) + 0.4 * (start - 60))
+        line.append(start)
+    print(f"  chiude a {end}: riparte da " + ", ".join(map(str, line)))
