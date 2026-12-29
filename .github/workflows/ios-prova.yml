@@ -136,6 +136,8 @@ jobs:
           MAESTRO_VERSION: 2.14.0
         run: curl -fsSL https://get.maestro.mobile.dev | bash
       - name: Usa l'app nel simulatore
+        # Se si blocca, meglio fermare il passaggio che il lavoro: registri e schermate si salvano lo stesso
+        timeout-minutes: 20
         run: scripts/ios-simulatore.sh usa
       - uses: actions/upload-artifact@v7
         if: always()

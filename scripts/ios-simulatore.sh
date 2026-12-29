@@ -27,9 +27,12 @@ codesign --force --sign - --preserve-metadata=identifier,entitlements app-nativa
 plist negato "Set :CFBundleIdentifier $(plist negato 'Print CFBundleIdentifier').negato"
 name=$(plist attivo "Print CFBundleExecutable")
 mkdir -p schermate
+echo "Aspetto il simulatore: $(xcrun simctl list devices | grep -F "$device" | head -1)"
 xcrun simctl bootstatus "$device" -b
+echo "Simulatore acceso: installo l'app"
 xcrun simctl install "$device" app-nativa/attivo.app
 xcrun simctl install "$device" app-nativa/negato.app
+echo "App installata: la uso"
 
 # sui Mac di GitHub piu' lenti lo strumento impiega oltre i 2 minuti previsti a partire
 export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=420000
