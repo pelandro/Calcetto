@@ -180,8 +180,9 @@ function OverallNow({ stats, last, style }: { stats: Stats; last: HistoryEntry |
       {open && (
         <Animated.View entering={FadeIn.duration(220)} style={{ gap: 8 }}>
           <Text tone="dim">Si parte da 60. Ogni partita votata dà o toglie XP, e 50 XP valgono un punto.</Text>
-          <Text tone="dim">Il voto conta rispetto al tuo Overall: al 72 il voto alla pari è 7,2, mezzo voto in più vale 20 XP e mezzo in meno li toglie. Aiutano anche esserci, gol, assist, MVP e, per chi difende, subire meno gol del solito.</Text>
+          <Text tone="dim">Il voto conta rispetto al tuo Overall: al 72 il voto alla pari è 7,2, mezzo voto in più vale 25 XP e mezzo in meno li toglie. Aiutano anche esserci, gol, assist, MVP e, per chi difende, subire meno gol del solito.</Text>
           <Text tone="dim">Le prime {PROVISIONAL_BELOW} partite valgono doppio. Chi salta una partita non perde nulla.</Text>
+          <Text tone="dim">A ogni stagione nuova non si torna a 60: chi aveva finito a 90 riparte da 75, chi a 70 da 65. Chi va forte per più stagioni parte sempre più in alto: dopo due da 90, da 81.</Text>
         </Animated.View>
       )}
     </Section>
@@ -258,10 +259,11 @@ function Path({ history, seasons }: { history: HistoryEntry[]; seasons: Season[]
     if (!list.length) return [];
     const rated = list.filter((h) => h.rating !== null);
     const end = [...rated].reverse().find((h) => h.overall_after !== null)?.overall_after;
+    const start = rated[0]?.overall_before;
     return [{
       season,
       end,
-      text: `${count(list.length, 'partita', 'partite')}, ${list.reduce((a, h) => a + h.goals, 0)} gol, ${list.reduce((a, h) => a + h.assists, 0)} assist${rated.length ? `, media ${fmtVote(rated.reduce((a, h) => a + h.rating!, 0) / rated.length)}` : ''}`,
+      text: `${start ? `Partito da ${shownOverall(start)}, ` : ''}${count(list.length, 'partita', 'partite')}, ${list.reduce((a, h) => a + h.goals, 0)} gol, ${list.reduce((a, h) => a + h.assists, 0)} assist${rated.length ? `, media ${fmtVote(rated.reduce((a, h) => a + h.rating!, 0) / rated.length)}` : ''}`,
     }];
   });
   if (rows.length < 2) return null;

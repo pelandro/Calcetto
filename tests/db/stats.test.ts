@@ -13,14 +13,14 @@ describe('overall, statistiche e stagioni', () => {
       await playMatch(admin, leagueId, players.slice(0, 2), players.slice(2), [1, 0], (t) => (t === a ? votes[i] : 6), [], hoursAgo[i]);
     const h = await ok<any[]>(a.api.rpc('get_member_history', { p_member: a.memberId }));
     expect(h.map((x) => x.rating)).toEqual([8, 7, 5]);
-    // una vittoria 1-0 da centrocampista jolly con le medie iniziali: +12 per esserci, e il voto contro il proprio livello
-    expect(h[0]).toMatchObject({ overall_before: 60, xp: { vote: 80, played: 12, goals: 0, assists: 0 } });
+    // una vittoria 1-0 da centrocampista jolly con le medie iniziali: +15 per esserci, e il voto contro il proprio livello
+    expect(h[0]).toMatchObject({ overall_before: 60, xp: { vote: 100, played: 15, goals: 0, assists: 0 } });
     for (const x of h) {
       const { total, ...parts } = x.xp;
       expect(Object.values(parts as Record<string, number>).reduce((p, v) => p + v, 0)).toBe(total);
       expect(x.overall_after).toBeCloseTo(x.overall_before + total / 50, 5);
     }
-    expect(h[1].xp.vote).toBe(Math.round(4 * (70 - h[1].overall_before)));
+    expect(h[1].xp.vote).toBe(Math.round(5 * (70 - h[1].overall_before)));
     expect(h[2].overall_after).toBeLessThan(h[1].overall_after);
     expect(h[2].overall_before).toBe(h[1].overall_after);
     const [s] = (await ok<any[]>(a.api.rpc('get_league_stats', { p_league: leagueId }))).filter((x) => x.member_id === a.memberId);
@@ -33,19 +33,19 @@ describe('overall, statistiche e stagioni', () => {
       const [r] = await sql('select private.match_xp($1, $2, $3, $4::public.player_role, $5, $6, $7, $8, $9) x', [p.overall, p.rated, p.rating, p.role, p.goals, p.assists, p.conceded, p.mvp, p.par]);
       return r.x as Record<string, number>;
     };
-    expect(await xp()).toEqual({ vote: 0, played: 12, goals: 0, assists: 0, defense: 0, mvp: 0, debut: 0, limit: 0, total: 12 });
-    expect(await xp({ rating: 7.5, goals: 2, assists: 1 })).toMatchObject({ vote: 20, goals: 13, assists: 4, total: 49 });
+    expect(await xp()).toEqual({ vote: 0, played: 15, goals: 0, assists: 0, defense: 0, mvp: 0, debut: 0, limit: 0, total: 15 });
+    expect(await xp({ rating: 7.5, goals: 2, assists: 1 })).toMatchObject({ vote: 25, goals: 16, assists: 5, total: 61 });
     // dove si segna il doppio, un gol vale la meta'
-    expect(await xp({ goals: 2, par: 10 })).toMatchObject({ goals: 6 });
+    expect(await xp({ goals: 2, par: 10 })).toMatchObject({ goals: 8 });
     const defense = await Promise.all(['POR', 'DIF', 'CEN', 'JOL', 'ATT'].map(async (role) => (await xp({ role, conceded: 2 })).defense));
-    expect(defense).toEqual([29, 19, 7, 7, 0]);
+    expect(defense).toEqual([36, 24, 9, 9, 0]);
     // subire piu' del solito non toglie niente
     expect((await xp({ role: 'POR', conceded: 12 })).defense).toBe(0);
-    // quello che si fa in campo non supera 40; una partita sola sta fra -50 e +100
-    expect(await xp({ goals: 9, mvp: true })).toMatchObject({ total: 52 });
-    expect(await xp({ rating: 4 })).toMatchObject({ vote: -120, total: -50 });
-    expect(await xp({ rating: 10, goals: 9 })).toMatchObject({ total: 100 });
-    expect(await xp({ rated: 4 })).toMatchObject({ debut: 12, total: 24 });
+    // quello che si fa in campo non supera 50; una partita sola sta fra -60 e +125
+    expect(await xp({ goals: 9, mvp: true })).toMatchObject({ total: 65 });
+    expect(await xp({ rating: 4 })).toMatchObject({ vote: -150, total: -60 });
+    expect(await xp({ rating: 10, goals: 9 })).toMatchObject({ total: 125 });
+    expect(await xp({ rated: 4 })).toMatchObject({ debut: 15, total: 30 });
     // il massimo e' 99
     expect(await xp({ overall: 98.9, rating: 10 })).toMatchObject({ total: 5 });
   });
@@ -67,7 +67,46 @@ describe('overall, statistiche e stagioni', () => {
     expect(s.roles.ATT).toMatchObject({ played: 1, clean_sheets: 0, conceded: 2, avg_rating: 6 });
   });
 
-  it('chiude la stagione, assegna i premi, azzera la nuova e conserva la carriera', async () => {
+  it('a ogni stagione nuova l\'Overall non torna a 60: riparte da quanto si valeva, e il vantaggio si accumula', async () => {
+    const { admin, players, leagueId, seasonId } = await makeLeague(5);
+    const [a, b, c, d, e] = players;
+    const stats = async (season?: string) => await ok<any[]>(admin.api.rpc('get_league_stats', { p_league: leagueId, ...(season && { p_season: season }) }));
+    const overall = async (who: typeof a, season?: string) => Number((await stats(season)).find((s) => s.member_id === who.memberId)!.overall);
+    const next = (from: number, end: number) => Math.round(60 + 0.5 * (end - 60) + 0.4 * (from - 60));
+    let hoursAgo = 300;
+    const play = (red: (typeof a)[]) => playMatch(admin, leagueId, [a, b], red, [1, 0], (t) => (t === a ? 10 : 6), [], (hoursAgo -= 5));
+
+    for (let i = 0; i < 6; i++) await play([c, d]);
+    const endA = await overall(a), endD = await overall(d);
+    const second = await ok<string>(admin.api.rpc('close_season', { p_season: seasonId, p_new_name: 'Seconda' }));
+    // si vede subito, prima ancora di giocare: chi andava forte riparte piu' in alto di chi no, ma non da dov'era
+    const startA = next(60, endA), startD = next(60, endD);
+    expect([await overall(a), await overall(d)]).toEqual([startA, startD]);
+    expect(startA).toBeGreaterThan(startD);
+    expect(startA).toBeLessThan(endA);
+    expect(await overall(a, seasonId)).toBe(endA);
+    expect(await stats(second)).toEqual([]);
+
+    // nella seconda stagione D non gioca: tiene la partenza ma perde un decimo del vantaggio
+    for (let i = 0; i < 6; i++) await play([c, e]);
+    const h = await ok<any[]>(a.api.rpc('get_member_history', { p_member: a.memberId }));
+    const first = h.find((x) => x.season_id === second);
+    expect(first.overall_before).toBe(startA);
+    const endA2 = await overall(a, second);
+    expect(await overall(a)).toBe(endA2);
+    const third = await ok<string>(admin.api.rpc('close_season', { p_season: second, p_new_name: 'Terza' }));
+    const thirdA = next(startA, endA2);
+    expect([await overall(a), await overall(d)]).toEqual([thirdA, next(startD, startD)]);
+    // due stagioni alte: la terza parte piu' in alto della seconda
+    expect(thirdA).toBeGreaterThan(startA);
+
+    const before = await sql('select * from private.season_starts order by season_id, member_id');
+    await sql('select private.recompute_overalls($1)', [leagueId]);
+    expect(await sql('select * from private.season_starts order by season_id, member_id')).toEqual(before);
+    expect(await stats(third)).toEqual([]);
+  });
+
+  it('chiude la stagione, assegna i premi, azzera le classifiche e conserva la carriera', async () => {
     const { admin, players, leagueId, seasonId } = await makeLeague(4, { ranking_min_matches: 1 });
     const [a, b, c] = players;
     const g = (p: any, x: any = null) => ({ team: 'A', scorer_id: p.memberId, assist_id: x?.memberId ?? null, own_goal: false });

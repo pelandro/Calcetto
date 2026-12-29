@@ -51,7 +51,8 @@ describe('partite fra di noi', () => {
 
   it('per chiamare i mancanti servono tutti i posti, e la ricorrenza resta fra di noi', async () => {
     const { admin, players: [a, b, c], leagueId } = await makeLeague(3);
-    const id = await makeMatch(admin, leagueId, { p_starts_at: inHours(30), p_max_players: 4, p_internal: true, p_repeat_weeks: 1 });
+    // fra tre giorni: cosi' «domani», piu' sotto, e' sempre una data libera, a qualunque ora giri il test
+    const id = await makeMatch(admin, leagueId, { p_starts_at: inHours(80), p_max_players: 4, p_internal: true, p_repeat_weeks: 1 });
     await going(id, [a, b]);
     // due su quattro: contro altri basterebbero, fra di noi ne mancano due
     expect(await ok(admin.api.rpc('call_substitutes', { p_match: id }))).toBe(1);

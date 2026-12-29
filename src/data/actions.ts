@@ -122,7 +122,8 @@ export interface BallotVars { leagueId: string; matchId: string; requestId: stri
 export const RSVP = ['rsvp'] as const;
 export const BALLOT = ['ballot'] as const;
 
-const offlineRetry = { networkMode: 'offlineFirst', retry: (n: number, e: unknown) => n < 5 && (e as AppError).code === 'offline', retryDelay: (n: number) => 1000 * 2 ** n } as const;
+// Circa tre minuti di tentativi: tornata la rete, l'accesso può impiegarne più di uno a rinnovarsi.
+const offlineRetry = { networkMode: 'offlineFirst', retry: (n: number, e: unknown) => n < 10 && (e as AppError).code === 'offline', retryDelay: (n: number) => Math.min(30_000, 1000 * 2 ** n) } as const;
 
 export function registerOfflineMutations(qc: QueryClient) {
   qc.setMutationDefaults(RSVP, {

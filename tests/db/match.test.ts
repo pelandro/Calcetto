@@ -130,13 +130,18 @@ describe('convocazioni e squadre', () => {
     expect(all).toHaveLength(2);
     const plus = (iso: string, h: number) => new Date(new Date(iso).getTime() + h * 3_600_000).toISOString();
     const m = await getMatch(admin, id);
+    // la settimana dopo c'e' gia' qualcuno messo in campo: con un altro numero di giocatori quei posti non valgono piu'
+    await sql("update public.matches set formation = '2-1-1' where id = $1", [all[1].id]);
+    await sql("insert into public.match_participants (match_id, member_id, league_id, response, going_since, spot) values ($1, $2, $3, 'going', now(), 1)", [all[1].id, admin.memberId, leagueId]);
     await ok(admin.api.rpc('update_match', {
-      p_match: id, p_version: m.version, p_starts_at: plus(m.starts_at, 24), p_duration: 90, p_venue: 'Campo nuovo', p_address: null, p_max_players: 12, p_notes: null, p_whole_series: true,
+      p_match: id, p_version: m.version, p_starts_at: plus(m.starts_at, 24), p_duration: 90, p_venue: 'Campo nuovo', p_address: null, p_max_players: 12, p_notes: 'Portate le maglie', p_whole_series: true,
     }));
     await sql('select private.run_jobs()');
     all = await list();
     expect(all).toHaveLength(2);
-    expect(all.map((x) => [x.venue, x.duration_min, x.max_players])).toEqual([['Campo nuovo', 90, 12], ['Campo nuovo', 90, 12]]);
+    expect(all.map((x) => [x.venue, x.duration_min, x.max_players, x.notes])).toEqual(Array(2).fill(['Campo nuovo', 90, 12, 'Portate le maglie']));
+    expect(all[1].formation).toBeNull();
+    expect((await sql('select spot from public.match_participants where match_id = $1', [all[1].id])).map((r) => r.spot)).toEqual([null]);
     const local = (s: string) => new Date(s).toLocaleString('it-IT', { timeZone: 'Europe/Rome', weekday: 'long', hour: '2-digit', minute: '2-digit' });
     expect(local(all[1].starts_at)).toBe(local(all[0].starts_at));
     await ok(admin.api.rpc('cancel_match', { p_match: id, p_reason: 'Campo chiuso', p_stop_series: true }));
@@ -244,7 +249,7 @@ describe('risultato e pagelle', () => {
     expect((await getMatch(admin, id)).status).toBe('closed');
     const ratings = await ok<any[]>(b.api.from('match_ratings').select().eq('match_id', id));
     const of = (p: any) => ratings.find((r) => r.member_id === p.memberId);
-    expect(of(a)).toMatchObject({ rating: 8, votes_count: 3, rank: 1, is_mvp: true, overall_before: 60, xp: { vote: 80, mvp: 12 } });
+    expect(of(a)).toMatchObject({ rating: 8, votes_count: 3, rank: 1, is_mvp: true, overall_before: 60, xp: { vote: 100, mvp: 15 } });
     expect(of(c)).toMatchObject({ rating: 7.67, rank: 2, is_mvp: false });
     expect(of(b)).toMatchObject({ rating: 6.67, rank: 3 });
     expect(of(d).rank).toBe(3);

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { PlayerCard } from '@/components/card/PlayerCard';
 import { statsQuery } from '@/data/queries';
-import { rank, rankingLabel, RANKINGS, type RankedRow, type RankingKey } from '@/domain/rankings';
+import { rank, RANKINGS, type RankedRow, type RankingKey } from '@/domain/rankings';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { radius, useTheme } from '@/theme';
@@ -47,8 +47,7 @@ export default function Rankings() {
           <Segmented value={scope} onChange={setScope} options={[{ value: 'season', label: season?.name ?? 'Stagione' }, { value: 'career', label: 'Di sempre' }, ...archived.map((s) => ({ value: s.id, label: s.name }))]} />
         )}
         {/* una fila sola, in ordine di famiglia: voti, gol, partite */}
-        <Chips value={key} onChange={setKey} options={RANKINGS.map((r) => ({ value: r.key, label: rankingLabel(r, scope === 'career') }))} />
-        {key === 'overall' && scope !== 'career' && <Text v="small" tone="dim">A ogni stagione si riparte tutti da 60: può essere diverso dall&apos;Overall sulla carta.</Text>}
+        <Chips value={key} onChange={setKey} options={RANKINGS.map((r) => ({ value: r.key, label: r.label }))} />
       </View>
       {!data ? (
         <Loading of={[...essential, stats]}><Skeleton height={220} /><Skeleton height={300} /></Loading>
@@ -56,8 +55,8 @@ export default function Rankings() {
         <Empty icon="trophy" title="Ancora nessuno in classifica" body="Si riempie da sola dopo la prima partita con le pagelle." />
       ) : (
         <>
-          {leaders.length === 1 && <Leader row={leaders[0]} label={rankingLabel(def, scope === 'career')} value={def.format(leaders[0].value)} detail={def.detail(leaders[0].stats)} />}
-          {leaders.length > 1 && <Tied rows={leaders} label={rankingLabel(def, scope === 'career')} value={def.format(leaders[0].value)} />}
+          {leaders.length === 1 && <Leader row={leaders[0]} label={def.label} value={def.format(leaders[0].value)} detail={def.detail(leaders[0].stats)} />}
+          {leaders.length > 1 && <Tied rows={leaders} label={def.label} value={def.format(leaders[0].value)} />}
           {official.length > leaders.length && <Group>{official.slice(leaders.length).map((r) => <Line key={r.stats.member_id} row={r} value={def.format(r.value)} detail={def.detail(r.stats)} />)}</Group>}
           {short.length > 0 && (
             <Section title="Fuori classifica" gap={10}>

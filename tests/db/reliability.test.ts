@@ -308,7 +308,7 @@ describe('date, stagioni, servizio', () => {
     await sql('delete from cron.job_run_details where runid < 0');
   });
 
-  it('ricalcolare gli XP da capo non cambia niente, e la nuova stagione riparte da 60 senza toccare la carriera', async () => {
+  it('ricalcolare gli XP da capo non cambia niente, e la nuova stagione riparte fra 60 e dove si era arrivati', async () => {
     const { admin, players, leagueId, seasonId } = await makeLeague(4);
     const votes = [7, 5.5, 9, 6, 8.5, 6.5];
     for (const [i, v] of votes.entries()) await playMatch(admin, leagueId, players.slice(0, 2), players.slice(2), [1, 0], () => v, [], 200 - i * 24);
@@ -319,10 +319,13 @@ describe('date, stagioni, servizio', () => {
     expect(was.every((r) => r.overall_after === r.season_overall_after)).toBe(true);
     await ok(admin.api.rpc('close_season', { p_season: seasonId, p_new_name: 'Dopo' }));
     await playMatch(admin, leagueId, players.slice(0, 2), players.slice(2), [1, 0], () => 7, [], 2);
-    const last = (await read()).slice(-4);
+    // le pagelle della stagione chiusa restano come erano, e la catena continua da un punto piu' basso
+    expect((await read()).slice(0, was.length)).toEqual(was);
+    const last = await sql('select member_id, overall_before, overall_after, season_overall_after from public.match_ratings where match_id = (select id from public.matches where league_id = $1 order by starts_at desc limit 1)', [leagueId]);
     for (const r of last) {
-      expect(Number(r.season_overall_after)).toBeGreaterThan(60);
-      expect(Number(r.season_overall_after)).toBeLessThan(Number(r.overall_after));
+      const end = Number(was.filter((w) => w.member_id === r.member_id).at(-1)!.overall_after);
+      expect(Number(r.overall_before)).toBe(Math.round(60 + 0.5 * (end - 60)));
+      expect(r.season_overall_after).toBe(r.overall_after);
     }
   });
 });

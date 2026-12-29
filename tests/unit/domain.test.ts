@@ -7,7 +7,7 @@ import { fmtXp, overallOf, progressOf, shownOverall, toOverall, xpLines } from '
 import { rebase, sameFields } from '@/domain/form';
 import { callMessage, debtsMessage, scorersOf, voteMessage } from '@/domain/messages';
 import { canEditMember, canSeeVotes, permissionsOf, visibilityOf } from '@/domain/permissions';
-import { rank, RANKING_GROUPS, rankingLabel, RANKINGS } from '@/domain/rankings';
+import { rank, RANKING_GROUPS, RANKINGS } from '@/domain/rankings';
 import { autoLineup, currentLineup, enter, formationsFor, move, perSide, placed, placesOf, playedRoles, reconcile, reshape, savedLineup, sidesOf, spotsOf, suggestFormation, type Lineup } from '@/domain/lineup';
 import { ageOn, birthText, parseBirth, tagOf, typeBirth } from '@/domain/person';
 import { addGoal, leftOut, removeGoal, resultProblem, resultStamp, scoreOf, setAssist, takenOff, withLineup, type ResultDraft } from '@/domain/result';
@@ -125,10 +125,8 @@ describe('classifiche', () => {
 });
 
 describe('classifiche in famiglie', () => {
-  it('nessuna resta fuori dai gruppi e l\'Overall di stagione si chiama per nome', () => {
+  it('nessuna resta fuori dai gruppi', () => {
     for (const g of RANKING_GROUPS) expect(RANKINGS.some((r) => r.group === g.value)).toBe(true);
-    const overall = RANKINGS.find((r) => r.key === 'overall')!;
-    expect([rankingLabel(overall, false), rankingLabel(overall, true)]).toEqual(['Overall stagione', 'Overall']);
   });
 });
 

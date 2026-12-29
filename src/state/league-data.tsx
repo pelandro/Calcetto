@@ -25,6 +25,8 @@ interface LeagueData {
   matches: Match[];
   career: Map<string, Stats>;
   current: Map<string, Stats>;
+  /** Vero per chi porta l'Overall dalle stagioni passate e in questa non ha ancora una pagella. */
+  startsSeason: (id: string) => boolean;
   archive: { season: Season; awards: Award[] }[];
   cardOf: (id: string) => ActiveCard;
   playerOf: (m: Member) => CardPlayer;
@@ -107,6 +109,7 @@ export function LeagueDataProvider({ children }: { children: ReactNode }) {
       matches: matches.data ?? [],
       career: careerMap,
       current: currentMap,
+      startsSeason: (x) => !!current.data && (seasons.data?.length ?? 0) > 1 && !!careerMap.get(x)?.rated && !currentMap.get(x)?.rated,
       archive,
       cardOf,
       playerOf: (m) => ({ name: m.name, role: m.primary_role, tag: m.tag, age: ageOn(m.birth_date), foot: m.foot, avatarUrl: avatarUrl(m), style: m.card_style }),
