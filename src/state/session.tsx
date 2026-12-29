@@ -9,7 +9,7 @@ import type { Profile } from '@/domain/types';
 import { persister } from '@/lib/query';
 import { unregisterPush } from '@/lib/push';
 import { AsyncStorage, forgetUserData } from '@/lib/storage';
-import { supabase } from '@/lib/supabase';
+import { storedSession, supabase } from '@/lib/supabase';
 
 interface SessionState {
   /** false finche' non sappiamo se c'e' una sessione salvata */
@@ -38,14 +38,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void AsyncStorage.getItem(ACTIVE).then(setActiveId);
+    // Chi è già dentro non aspetta la rete: si parte con la sessione salvata, il rinnovo arriva dopo.
+    void storedSession().then((saved) => {
+      if (!saved) return;
+      setSession((current) => current ?? saved);
+      setReady(true);
+    });
     supabase.auth
       .getSession()
-      .then(({ data }) => setSession(data.session))
+      // Un errore senza rete non è un'uscita: fa fede quello che è ancora sul telefono.
+      // Se invece il rinnovo è stato rifiutato, supabase-js ha già cancellato la sessione.
+      .then(async ({ data, error }) => setSession(error ? await storedSession() : data.session))
       .catch((e) => console.warn('Sessione non recuperata', e))
       // qualunque cosa succeda l'app si apre: al massimo chiede di accedere
       .finally(() => setReady(true));
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
-      setSession(s);
+      // senza rete l'avvio passa di qui senza sessione pur avendone una salvata
+      if (s || event === 'SIGNED_OUT') setSession(s);
+      // quello che è fallito perché l'accesso era da rinnovare si rilegge adesso (fuori dal blocco di auth)
+      if (event === 'TOKEN_REFRESHED') setTimeout(() => void qc.refetchQueries({ predicate: (q) => q.state.status === 'error' }), 0);
       if (event === 'SIGNED_OUT') {
         // niente dati di un account visibili a quello dopo
         qc.clear();
@@ -71,7 +82,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       session,
       profile: userId ? profile.data : undefined,
       leagues: userId ? list : undefined,
-      loadError: (profile.isError && !profile.data) || (leagues.isError && !list),
+      // senza rete e senza niente in memoria la richiesta resta in pausa: anche quello va detto
+      loadError: ((profile.isError || profile.isPaused) && !profile.data) || ((leagues.isError || leagues.isPaused) && !list),
       league,
       lastLeague: league ?? lastLeague,
       selectLeague: (id) => {
@@ -83,7 +95,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await supabase.auth.signOut({ scope: 'local' });
       },
     }),
-    [ready, session, userId, profile.data, profile.isError, list, leagues.isError, league, lastLeague],
+    [ready, session, userId, profile.data, profile.isError, profile.isPaused, list, leagues.isError, leagues.isPaused, league, lastLeague],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
