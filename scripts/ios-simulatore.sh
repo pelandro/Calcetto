@@ -4,15 +4,10 @@
 #   ios-simulatore.sh usa       completa le due app native di ios-compila.sh con il codice in codice/, le installa e le usa
 # Le schermate finiscono in schermate/, il registro delle app in app.log.
 set -euo pipefail
-# il sistema piu' nuovo che l'Xcode in uso conosce, su un iPhone normale (non il pieghevole)
-device=$(xcrun simctl list devices available -j | SDK=$(xcrun --sdk iphonesimulator --show-sdk-version) python3 -c '
-import json, os, re, sys
-sdk = [int(n) for n in os.environ["SDK"].split(".")[:2]]
-version = lambda runtime: [int(n) for n in re.findall(r"\d+", runtime.split("SimRuntime.")[-1])][:2]
-found = [(version(r), d["udid"]) for r, ds in json.load(sys.stdin)["devices"].items() if "SimRuntime.iOS-" in r
-         for d in ds if d["name"].startswith("iPhone") and "Duo" not in d["name"]]
-usable = [f for f in found if f[0] <= sdk] or found
-print(max(usable, key=lambda f: f[0])[1])')
+device=$(xcrun simctl list devices available -j | python3 -c '
+import json, sys
+found = [d for r, ds in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS" in r for d in ds if d["name"].startswith("iPhone")]
+print(found[0]["udid"])')
 if [ "$1" = accendi ]; then
   xcrun simctl boot "$device"
   exit 0
@@ -27,12 +22,9 @@ codesign --force --sign - --preserve-metadata=identifier,entitlements app-nativa
 plist negato "Set :CFBundleIdentifier $(plist negato 'Print CFBundleIdentifier').negato"
 name=$(plist attivo "Print CFBundleExecutable")
 mkdir -p schermate
-echo "Aspetto il simulatore: $(xcrun simctl list devices | grep -F "$device" | head -1)"
 xcrun simctl bootstatus "$device" -b
-echo "Simulatore acceso: installo l'app"
 xcrun simctl install "$device" app-nativa/attivo.app
 xcrun simctl install "$device" app-nativa/negato.app
-echo "App installata: la uso"
 
 # sui Mac di GitHub piu' lenti lo strumento impiega oltre i 2 minuti previsti a partire
 export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=420000

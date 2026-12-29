@@ -1,10 +1,8 @@
 appId: it.terzotempo.app
 ---
 # L'app si apre sul benvenuto e le schermate di accesso rispondono al tocco.
-# «permissions: {}»: di suo lo strumento concede tutti i permessi prima di aprire, e su iOS 27 quel comando non torna.
 # Attese lunghe apposta: sui Mac di GitHub piu' lenti un tocco puo' arrivare all'app anche dopo mezzo minuto.
-- launchApp:
-    permissions: {}
+- launchApp
 - extendedWaitUntil:
     visible: Crea il tuo account
     timeout: 90000
@@ -22,8 +20,7 @@ appId: it.terzotempo.app
 - inputText: mario@example.com
 - takeScreenshot: schermate/2-iscrizione
 - killApp
-- launchApp:
-    permissions: {}
+- launchApp
 - extendedWaitUntil:
     visible: Ho già un account
     timeout: 60000
@@ -41,7 +38,6 @@ appId: it.terzotempo.app
 # La stessa app a cui iOS nega il portachiavi deve aprirsi lo stesso, riaprirsi e rispondere. Il resto del percorso e' identico.
 - killApp
 - launchApp:
-    permissions: {}
     appId: it.terzotempo.app.negato
 - extendedWaitUntil:
     visible: Crea il tuo account
@@ -49,7 +45,6 @@ appId: it.terzotempo.app
 - takeScreenshot: schermate/5-senza-portachiavi
 - killApp: it.terzotempo.app.negato
 - launchApp:
-    permissions: {}
     appId: it.terzotempo.app.negato
 - extendedWaitUntil:
     visible: Ho già un account

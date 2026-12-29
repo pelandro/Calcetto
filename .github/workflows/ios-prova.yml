@@ -114,7 +114,8 @@ jobs:
     needs: [scelta, nativa, javascript]
     # la parte nativa e' saltata quando c'e' gia'; se invece e' stata annullata non c'e' niente da provare
     if: ${{ !cancelled() && needs.javascript.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.nativa.result) }}
-    runs-on: xcode-27
+    # L'app e' compilata con Xcode 27, ma si usa su iOS 26: con il simulatore di iOS 27 il Mac di GitHub si blocca.
+    runs-on: macos-26
     timeout-minutes: 45
     # solo qui un commit nuovo ferma la prova di quello vecchio
     concurrency:
@@ -153,3 +154,44 @@ jobs:
       - run: touch .superata
       - uses: actions/cache/save@v5
         with: { path: .superata, key: 'superata-iphone-${{ needs.scelta.outputs.impronta }}' }
+
+  # PROVVISORIO, da togliere: l'app fatta con l'SDK 27 si apre su iOS 27?
+  apertura:
+    name: Apertura su iOS 27
+    needs: [scelta, nativa, javascript]
+    if: ${{ !cancelled() && needs.javascript.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.nativa.result) }}
+    runs-on: xcode-27
+    timeout-minutes: 35
+    steps:
+      - uses: actions/cache/restore@v5
+        with: { path: app-nativa, key: '${{ needs.scelta.outputs.nativa }}', fail-on-cache-miss: true }
+      - uses: actions/download-artifact@v8
+        with:
+          name: codice-ios
+          path: codice
+      - name: Apri l'app
+        timeout-minutes: 20
+        run: |
+          set -ex
+          cp -R codice/. app-nativa/attivo.app/
+          codesign --force --sign - --preserve-metadata=identifier,entitlements app-nativa/attivo.app
+          id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' app-nativa/attivo.app/Info.plist)
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          print([d for r, ds in devices.items() if r.endswith("iOS-27-0") for d in ds if d["name"].startswith("iPhone")][0]["udid"])')
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" app-nativa/attivo.app
+          xcrun simctl launch "$device" "$id"
+          sleep 90
+          mkdir -p schermate
+          xcrun simctl io "$device" screenshot schermate/ios27.png
+          xcrun simctl spawn "$device" launchctl list | grep -F "UIKitApplication:$id["
+          echo "::notice::L'app e' aperta su iOS 27"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: apertura-ios27
+          path: schermate
+          if-no-files-found: ignore
+          retention-days: 7
