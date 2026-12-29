@@ -34,7 +34,8 @@ jobs:
 
   pubblica:
     needs: controllo
-    runs-on: macos-26
+    # Le build si fanno con Xcode 27 e l'SDK iOS 27
+    runs-on: xcode-27
     timeout-minutes: 90
     env:
       APP_ID: ${{ vars.APP_ID || 'it.terzotempo.app' }}
@@ -45,6 +46,11 @@ jobs:
       FASTLANE_OPT_OUT_USAGE: '1'
       FASTLANE_SKIP_UPDATE_CHECK: '1'
     steps:
+      - name: Serve l'SDK iOS 27
+        run: |
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          [ "${sdk%%.*}" -ge 27 ] || { echo "::error::Trovato l'SDK iOS $sdk: serve la 27 (Xcode 27)"; exit 1; }
+          echo "::notice::$(xcodebuild -version | head -1), SDK iOS $sdk"
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:

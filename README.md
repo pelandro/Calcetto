@@ -6,7 +6,7 @@ Expo (React Native, TypeScript) per l'app, Supabase (Postgres, accessi, aggiorna
 
 ## Provarla sul computer
 
-Servono Node 22+, Docker e, per aprirla su un telefono o simulatore, Xcode oppure Android Studio.
+Servono Node 22+, Docker e, per aprirla su un telefono o simulatore, Xcode 27 (SDK iOS 27) oppure Android Studio.
 
 ```bash
 npm install

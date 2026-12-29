@@ -4,6 +4,8 @@
 #   negato.app  senza firma: iOS nega il portachiavi, e l'app deve aprirsi lo stesso
 # Il codice JavaScript lo aggiunge ios-simulatore.sh, cosi' questa parte si riusa finche' non cambiano librerie o configurazione.
 set -euo pipefail
+sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+[ "${sdk%%.*}" -ge 27 ] || { echo "::error::Trovato l'SDK iOS $sdk: serve la 27 (Xcode 27)"; exit 1; }
 npx expo prebuild --platform ios --no-install
 (cd ios && pod install)
 scheme=$(basename ios/*.xcworkspace .xcworkspace)
