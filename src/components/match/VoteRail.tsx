@@ -2,13 +2,14 @@ import { memo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
-import { useSharedValue } from 'react-native-reanimated';
+import Animated, { useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import type { Member } from '@/domain/types';
 import { VOTE_MAX, VOTE_MIN, VOTE_SCALE, VOTE_STEP, voteAt, voteWord } from '@/domain/votes';
 import { fmtFixed } from '@/lib/format';
 import { tick } from '@/lib/haptics';
 import { useTheme, voteColor } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
+import { usePop } from '@/ui/motion';
 import { Num } from '@/ui/Num';
 import { Text } from '@/ui/Text';
 
@@ -23,6 +24,9 @@ export const VoteRail = memo(function VoteRail({ member, detail, value, onChange
   const [width, setWidth] = useState(0);
   const last = useSharedValue(-1);
   const color = value === undefined ? c.faint : voteColor(value, c);
+  const still = useReducedMotion();
+  // il numero da' un colpetto a ogni scatto
+  const pop = usePop(value, 1.18);
 
   const set = (v: number) => {
     if (v === value) return;
@@ -64,7 +68,9 @@ export const VoteRail = memo(function VoteRail({ member, detail, value, onChange
           <Text v="label" numberOfLines={1}>{member.name}</Text>
           <Text v="small" tone="dim" numberOfLines={1}>{value === undefined ? detail : voteWord(value)}</Text>
         </View>
-        <Num bold size={40} color={color} style={{ minWidth: 66, textAlign: 'right' }}>{value === undefined ? '–' : value === 10 ? '10' : fmtFixed(value, 1)}</Num>
+        <Animated.View style={pop}>
+          <Num bold size={40} color={color} style={{ minWidth: 66, textAlign: 'right' }}>{value === undefined ? '–' : value === 10 ? '10' : fmtFixed(value, 1)}</Num>
+        </Animated.View>
       </View>
       <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
         <View testID={`rail-${member.name}`} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={styles.rail}>
@@ -73,7 +79,7 @@ export const VoteRail = memo(function VoteRail({ member, detail, value, onChange
             const whole = Number.isInteger(v);
             return (
               <View key={v} style={styles.stop}>
-                <View style={{ width: 7, borderRadius: 3.5, height: v === value ? 34 : whole ? 22 : 13, backgroundColor: on ? color : c.track }} />
+                <Animated.View style={{ width: 7, borderRadius: 3.5, height: v === value ? 34 : whole ? 22 : 13, backgroundColor: on ? color : c.track, transitionProperty: ['height', 'backgroundColor'], transitionDuration: still ? 0 : 130 }} />
               </View>
             );
           })}

@@ -66,6 +66,7 @@ export default function Home() {
   return (
     <Screen
       refresh
+      loading={data.loading}
       title=""
       header={
         <>

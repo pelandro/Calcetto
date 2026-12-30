@@ -26,6 +26,7 @@ export default function Matches() {
 
   return (
     <Screen
+      loading={loading}
       refresh
       title="Partite"
       actions={canManage && <Button testID="new-match" small icon="plus" title="Organizza" onPress={() => router.push('/match/new')} />}>

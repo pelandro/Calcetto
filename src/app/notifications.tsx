@@ -9,10 +9,11 @@ import { timeAgo } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { routeFor } from '@/lib/push';
 import { useSession } from '@/state/session';
-import { useTheme } from '@/theme';
+import { useTheme, type Colors } from '@/theme';
 import { Empty, Loading, Skeleton } from '@/ui/feedback';
-import { Icon, type IconName } from '@/ui/icons';
-import { Group, Row } from '@/ui/List';
+import type { IconName } from '@/ui/icons';
+import { IconBadge } from '@/ui/IconBadge';
+import { Group, Row, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 
@@ -21,6 +22,16 @@ const ICON: Record<string, IconName> = {
   rsvp_reminder: 'bell', match_reminder: 'bell', voting_open: 'star', voting_reminder: 'star', results_published: 'crown', season_closed: 'trophy',
   result_reminder: 'ball', role_changed: 'users',
 };
+
+/** Il colore dice il genere di avviso prima di leggerlo: oro per le pagelle, granata per le partite, rosso se salta. */
+function toneOf(kind: string, c: Colors): [string, string] {
+  if (kind === 'voting_open' || kind === 'voting_reminder') return [c.accent, c.onAccent];
+  if (kind === 'results_published' || kind === 'season_closed') return [c.highlight, c.onHighlight];
+  if (kind === 'match_created' || kind === 'teams_published') return [c.primary, c.onPrimary];
+  if (kind === 'match_cancelled') return [c.dangerFill, '#FFFFFF'];
+  if (kind === 'waitlist_promoted') return [c.good, c.onGood];
+  return [c.raised, c.accentInk];
+}
 
 export default function Notifications() {
   const { c } = useTheme();
@@ -45,7 +56,7 @@ export default function Notifications() {
   const row = (n: AppNotification) => (
     <Row
       key={n.id}
-      left={<View style={{ width: 24, alignItems: 'center' }}><Icon name={ICON[n.kind] ?? 'bell'} size={21} color={fresh.has(n.id) ? c.accentInk : c.faint} /></View>}
+      left={<IconBadge name={ICON[n.kind] ?? 'bell'} fill={toneOf(n.kind, c)[0]} ink={toneOf(n.kind, c)[1]} dot={fresh.has(n.id)} />}
       title={n.title}
       subtitle={`${n.body}\n${timeAgo(n.created_at, now)}${leagues && leagues.length > 1 ? `, ${leagues.find((l) => l.id === n.league_id)?.name ?? ''}` : ''}`}
       subtitleLines={4}
@@ -55,14 +66,18 @@ export default function Notifications() {
   );
 
   return (
-    <Screen refresh>
+    <Screen refresh loading={!data}>
       {!data ? (
         <Loading of={inbox}><Skeleton height={300} /></Loading>
       ) : !data.length ? (
         <Empty icon="bell" title="Nessuna notifica" body="Convocazioni, posti liberati e pagelle compariranno qui." />
       ) : (
-        <View style={{ gap: 12 }}>
-          {grouped(data).map((list) => <Thread key={list[0].id} list={list} row={row} />)}
+        <View style={{ gap: 22 }}>
+          {byAge(grouped(data), now).map(([title, threads]) => (
+            <Section key={title} title={title} gap={10}>
+              <Group>{threads.map((list) => <Thread key={list[0].id} list={list} row={row} />)}</Group>
+            </Section>
+          ))}
         </View>
       )}
     </Screen>
@@ -76,23 +91,35 @@ function grouped(all: AppNotification[]) {
   return [...groups.values()];
 }
 
+/** Oggi, negli ultimi sette giorni, prima: conta l'avviso piu' recente di ogni gruppo. */
+function byAge(threads: AppNotification[][], now: number) {
+  const today = new Date(now).setHours(0, 0, 0, 0);
+  const age = (list: AppNotification[]) => {
+    const at = new Date(list[0].created_at).getTime();
+    return at >= today ? 'Oggi' : at >= today - 6 * 86_400_000 ? 'Questa settimana' : 'Prima';
+  };
+  return (['Oggi', 'Questa settimana', 'Prima'] as const)
+    .map((title) => [title, threads.filter((t) => age(t) === title)] as const)
+    .filter(([, list]) => list.length > 0);
+}
+
 /** L'ultimo avviso in vista, i precedenti a richiesta. */
 function Thread({ list, row }: { list: AppNotification[]; row: (n: AppNotification) => ReactNode }) {
   const [open, setOpen] = useState(false);
   const [first, ...older] = list;
   const more = older.length === 1 ? 'un altro avviso' : `altri ${older.length} avvisi`;
   return (
-    <Group>
+    <View>
       <View>
         {row(first)}
         {older.length > 0 && (
           // una riga piccola sotto il testo, non un'altra voce dell'elenco
-          <Pressable testID="older-notices" accessibilityRole="button" accessibilityLabel={open ? 'Nascondi i precedenti' : `Mostra ${more} su questa partita`} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={({ pressed }) => [{ marginTop: -8, minHeight: 36, paddingLeft: 55, justifyContent: 'center', alignSelf: 'flex-start', paddingRight: 18 }, pressed && { opacity: 0.6 }]}>
+          <Pressable testID="older-notices" accessibilityRole="button" accessibilityLabel={open ? 'Nascondi i precedenti' : `Mostra ${more} su questa partita`} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={({ pressed }) => [{ marginTop: -8, minHeight: 36, paddingLeft: 69, justifyContent: 'center', alignSelf: 'flex-start', paddingRight: 18 }, pressed && { opacity: 0.6 }]}>
             <Text v="tiny" tone="dim">{open ? 'Nascondi' : `+ ${more}`}</Text>
           </Pressable>
         )}
       </View>
       {open && older.map(row)}
-    </Group>
+    </View>
   );
 }

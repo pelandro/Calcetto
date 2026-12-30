@@ -16,7 +16,7 @@ import { Screen } from '@/ui/Screen';
 export default function NewMatch() {
   const { loading, essential } = useLeagueData();
   // il modulo si riempie una volta sola, quando si conosce l'ultima partita
-  if (loading) return <Screen><Loading of={essential}><Skeleton height={420} /></Loading></Screen>;
+  if (loading) return <Screen loading><Loading of={essential}><Skeleton height={420} /></Loading></Screen>;
   return <Form />;
 }
 

@@ -42,7 +42,7 @@ export default function Vote() {
     onError: (e) => toast(e.message, 'error'),
   });
 
-  if (!data || loading || draft.value === undefined) return <Screen><Loading of={[query, ...essential]}><Skeleton height={90} /><Skeleton height={90} /><Skeleton height={90} /></Loading></Screen>;
+  if (!data || loading || draft.value === undefined) return <Screen loading><Loading of={[query, ...essential]}><Skeleton height={90} /><Skeleton height={90} /><Skeleton height={90} /></Loading></Screen>;
   if (sending && !online) return <Screen><Empty icon="offline" title="Voti pronti" body="Li ho salvati sul telefono: partono da soli appena torni online." action="Torna alla partita" onAction={() => router.back()} /></Screen>;
   if (!previous && !data.voting.some((v) => v.i_must_vote)) {
     const closed = data.match.status !== 'voting';

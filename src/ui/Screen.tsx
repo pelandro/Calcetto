@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { RefreshControl, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
@@ -17,15 +18,21 @@ interface Props {
   header?: ReactNode;
   footer?: ReactNode;
   refresh?: boolean;
+  /** Si sta mostrando il segnaposto: quando arriva il contenuto, entra in dissolvenza invece di comparire di colpo. */
+  loading?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
 }
 
-export function Screen({ children, title, actions, header, footer, refresh, contentStyle }: Props) {
+export function Screen({ children, title, actions, header, footer, refresh, loading, contentStyle }: Props) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const [pulling, setPulling] = useState(false);
   const isTab = title !== undefined;
+  // solo se si e' davvero aspettato: con i dati gia' in memoria la schermata si apre e basta
+  const [waited, setWaited] = useState(!!loading);
+  if (loading && !waited) setWaited(true);
+  const gap = StyleSheet.flatten([styles.content, contentStyle])?.gap;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -65,7 +72,7 @@ export function Screen({ children, title, actions, header, footer, refresh, cont
             )}
           </View>
         )}
-        {children}
+        {waited && !loading ? <Animated.View entering={FadeIn.duration(280)} style={{ gap }}>{children}</Animated.View> : children}
       </KeyboardAwareScrollView>
       {/* senza barra di navigazione il contenuto scorrerebbe sotto l'ora e la batteria */}
       {isTab && <View pointerEvents="none" style={[styles.statusBar, { height: insets.top, backgroundColor: c.bg }]} />}

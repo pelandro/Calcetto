@@ -33,7 +33,7 @@ export default function SeasonScreen() {
   const winner = best && member(best.who[0]);
 
   return (
-    <Screen refresh>
+    <Screen refresh loading={!awards || !stats}>
       <Stack.Screen options={{ title: season ? `Stagione ${season.name}` : 'Stagione' }} />
       {!awards || !stats ? (
         <Loading of={[awardsOf, statsOf]}><Skeleton height={300} /></Loading>

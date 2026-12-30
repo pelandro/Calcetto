@@ -24,7 +24,7 @@ export default function Money() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { canManage } = useCurrentLeague();
   const query = useMatch(id);
-  if (!query.data) return <Screen><Loading of={query}><Skeleton height={400} /></Loading></Screen>;
+  if (!query.data) return <Screen loading><Loading of={query}><Skeleton height={400} /></Loading></Screen>;
   const d = query.data;
   return (
     <Screen refresh>

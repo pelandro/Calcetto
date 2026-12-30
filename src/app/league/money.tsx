@@ -24,7 +24,7 @@ export default function LeagueMoney() {
   const toast = useToast();
   const settle = useAction((id: string) => api.settle(id), { leagueId: league.id, onSuccess: () => toast('Conto saldato'), onError: (e) => toast(e.message, 'error') });
   const debts = query.data;
-  if (!debts) return <Screen><Loading of={query}><Skeleton height={300} /></Loading></Screen>;
+  if (!debts) return <Screen loading><Loading of={query}><Skeleton height={300} /></Loading></Screen>;
   if (!debts.length) {
     return <Screen refresh><Empty icon="wallet" title="Nessun conto in sospeso" body={canManage ? 'Quando una partita giocata ha una quota, qui trovi chi deve ancora pagarla.' : 'Tutti hanno pagato le quote delle partite giocate.'} /></Screen>;
   }

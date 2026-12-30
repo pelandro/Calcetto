@@ -29,7 +29,7 @@ export default function Teams() {
   const query = useMatch(id);
   const { data } = query;
   const { loading, essential } = useLeagueData();
-  if (!data || loading) return <Screen><Loading of={[query, ...essential]}><Skeleton height={420} /></Loading></Screen>;
+  if (!data || loading) return <Screen loading><Loading of={[query, ...essential]}><Skeleton height={420} /></Loading></Screen>;
   return <Editor d={data} />;
 }
 

@@ -48,7 +48,7 @@ export default function Log() {
   };
 
   return (
-    <Screen refresh>
+    <Screen refresh loading={!data}>
       <Text tone="dim">Ogni correzione resta scritta qui e la vedono tutti.</Text>
       {!data ? (
         <Loading of={log}><Skeleton height={300} /></Loading>

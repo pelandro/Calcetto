@@ -34,7 +34,7 @@ export default function Result() {
   const { data } = query;
   const { loading, essential } = useLeagueData();
   const saved = useDraft<Saved>(`tt.risultato.${id}`);
-  if (!data || loading || saved.value === undefined) return <Screen><Loading of={[query, ...essential]}><Skeleton height={420} /></Loading></Screen>;
+  if (!data || loading || saved.value === undefined) return <Screen loading><Loading of={[query, ...essential]}><Skeleton height={420} /></Loading></Screen>;
   return <Editor d={data} saved={saved} />;
 }
 

@@ -11,7 +11,7 @@ export default function Me() {
   const { member, essential } = useLeagueData();
   const m = member(me.id);
   return (
-    <Screen refresh title={m?.name ?? 'Profilo'} actions={<IconButton testID="settings" filled="surface" icon="settings" label="Impostazioni" onPress={() => router.push('/settings')} />}>
+    <Screen refresh loading={!m} title={m?.name ?? 'Profilo'} actions={<IconButton testID="settings" filled="surface" icon="settings" label="Impostazioni" onPress={() => router.push('/settings')} />}>
       {m ? <PlayerProfile member={m} own /> : <Loading of={essential}><Skeleton height={300} /></Loading>}
     </Screen>
   );

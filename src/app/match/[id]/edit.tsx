@@ -47,7 +47,7 @@ export default function EditMatch() {
     onError: (e) => toast(e.message, 'error'),
   });
 
-  if (!data) return <Screen><Loading of={query}><Skeleton height={400} /></Loading></Screen>;
+  if (!data) return <Screen loading><Loading of={query}><Skeleton height={400} /></Loading></Screen>;
   const m = data.match;
   const open = m.status === 'scheduled';
   const played = m.score_a !== null;

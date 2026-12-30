@@ -9,7 +9,7 @@ export default function Player() {
   const { member, loading, essential } = useLeagueData();
   const m = member(id);
   return (
-    <Screen refresh>
+    <Screen refresh loading={!m && loading}>
       {m ? <PlayerProfile member={m} key={id} /> : loading ? <Loading of={essential}><Skeleton height={300} /></Loading> : <Empty icon="users" title="Giocatore non trovato" body="Forse gioca in un'altra delle tue leghe." />}
     </Screen>
   );

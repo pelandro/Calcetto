@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, LayoutAnimationConfig, LinearTransition } from 'react-native-reanimated';
 import { PlayerCard } from '@/components/card/PlayerCard';
 import { ROLE_NAME, ROLES, roleOrder } from '@/domain/roles';
 import { overallOf } from '@/domain/xp';
@@ -50,13 +51,18 @@ export default function Players() {
       {loading ? (
         <Loading of={essential}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>{Array.from({ length: 9 }, (_, i) => <Skeleton key={i} height={w * 1.42} width={w} />)}</View></Loading>
       ) : (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-          {list.map((m) => (
-            <Pressable key={m.id} testID={`player-${m.name}`} accessibilityRole="button" onPress={() => router.push(`/player/${m.id}`)} style={({ pressed }) => pressed && { opacity: 0.75, transform: [{ scale: 0.97 }] }}>
-              <PlayerCard compact player={playerOf(m)} stats={career.get(m.id)} card={cardOf(m.id)} width={w} />
-            </Pressable>
-          ))}
-        </View>
+        // cambiando ordine o ruolo le carte si spostano invece di essere sostituite
+        <LayoutAnimationConfig skipEntering>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+            {list.map((m) => (
+              <Animated.View key={m.id} layout={LinearTransition.duration(300)} entering={FadeIn.duration(220)}>
+                <Pressable testID={`player-${m.name}`} accessibilityRole="button" onPress={() => router.push(`/player/${m.id}`)} style={({ pressed }) => pressed && { opacity: 0.75, transform: [{ scale: 0.97 }] }}>
+                  <PlayerCard compact player={playerOf(m)} stats={career.get(m.id)} card={cardOf(m.id)} width={w} />
+                </Pressable>
+              </Animated.View>
+            ))}
+          </View>
+        </LayoutAnimationConfig>
       )}
       {!loading && <Text v="small" tone="dim">{list.length ? count(list.length, 'giocatore', 'giocatori') : 'Nessuno gioca in questo ruolo.'}</Text>}
     </Screen>

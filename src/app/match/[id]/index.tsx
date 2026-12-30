@@ -40,7 +40,7 @@ export default function MatchScreen() {
   const { canManage, canGovern } = useCurrentLeague();
   const query = useMatch(id);
   const { data } = query;
-  if (!data) return <Screen><Loading of={query}><Skeleton height={220} /><Skeleton height={300} /></Loading></Screen>;
+  if (!data) return <Screen loading><Loading of={query}><Skeleton height={220} /><Skeleton height={300} /></Loading></Screen>;
   const m = data.match;
   return (
     <Screen refresh>
