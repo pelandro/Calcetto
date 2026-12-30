@@ -89,3 +89,59 @@ appId: it.terzotempo.app
     duration: 700
 - assertVisible: Dominante|Perfetto
 - takeScreenshot: schermate/8-voto
+# Le schede dal basso piu' lunghe dello schermo si devono scorrere fino in fondo: qui quella di un ospite
+- openLink: ognissanti://league/member?id=${OSPITE}
+- extendedWaitUntil:
+    visible:
+      id: guest-name
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: open-merge
+- tapOn:
+    id: open-merge
+- waitForAnimationToEnd
+- takeScreenshot: schermate/10-ospite-aperta
+- scrollUntilVisible:
+    element:
+      id: remove-member|delete-guest
+- takeScreenshot: schermate/11-ospite-in-fondo
+# e con la tastiera aperta
+- scrollUntilVisible:
+    element:
+      id: guest-name
+    direction: UP
+- tapOn:
+    id: guest-name
+- waitForAnimationToEnd
+- takeScreenshot: schermate/12-ospite-tastiera
+- scrollUntilVisible:
+    element:
+      id: save-guest
+- takeScreenshot: schermate/13-ospite-tastiera-in-fondo
+- hideKeyboard
+# sulla carta del giocatore il dito che sale deve far scorrere la pagina, non solo muovere la carta
+- openLink: ognissanti://player/${IO}/card
+- extendedWaitUntil:
+    visible:
+      id: share-card
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: card-guide
+- tapOn:
+    id: card-guide
+- waitForAnimationToEnd
+- swipe:
+    start: 50%, 30%
+    end: 50%, 85%
+- swipe:
+    start: 50%, 30%
+    end: 50%, 85%
+- waitForAnimationToEnd
+- takeScreenshot: schermate/14-carta
+- swipe:
+    start: 50%, 45%
+    end: 50%, 10%
+- waitForAnimationToEnd
+- takeScreenshot: schermate/15-carta-scorsa

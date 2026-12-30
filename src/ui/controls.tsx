@@ -14,7 +14,7 @@ export interface Option<T extends string> { value: T; label: string; testID?: st
 export function Segmented<T extends string>({ options, value, onChange }: { options: Option<T>[]; value: T; onChange: (v: T) => void }) {
   const { c } = useTheme();
   // sugli schermi stretti ogni voce prende lo spazio della sua scritta
-  const narrow = useWindowDimensions().width < 360;
+  const narrow = useWindowDimensions().width < 380;
   // dove sta ogni voce; finche' non e' misurata, il fondo lo colora la voce scelta
   const [boxes, setBoxes] = useState<Record<string, { x: number; width: number }>>({});
   const at = boxes[value];

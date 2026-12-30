@@ -215,6 +215,18 @@ describe('ospiti gia\' iscritti', () => {
   };
   const statsOf = async (p: Player, leagueId: string) => (await ok<any[]>(p.api.rpc('get_league_stats', { p_league: leagueId }))).find((s) => s.member_id === p.memberId);
 
+  it('i voti che l\'ospite aveva dato restano leggibili dopo l\'unione', async () => {
+    const { admin, players, guest, id, franco } = await withGuest();
+    // un ospite non vota dall'app: le sue schede arrivano da una partita caricata a mano
+    await sql("update public.matches set vote_visibility = 'everyone' where id = $1", [id]);
+    await sql("insert into public.ballots (match_id, voter_id, request_id, visibility) values ($1, $2, gen_random_uuid(), 'everyone')", [id, guest]);
+    await sql('insert into public.votes (match_id, voter_id, target_id, score) values ($1, $2, $3, 7)', [id, guest, players[0].memberId]);
+    const given = async (voter: string) => (await ok<any[]>(players[1].api.rpc('get_match_votes', { p_match: id }))).filter((v) => v.voter_id === voter);
+    expect(await given(guest)).toHaveLength(1);
+    await ok(admin.api.rpc('merge_guest', { p_guest: guest, p_member: franco.memberId }));
+    expect(await given(franco.memberId)).toEqual([{ voter_id: franco.memberId, target_id: players[0].memberId, score: 7 }]);
+  });
+
   it('chi e\' entrato con il codice della lega puo\' ancora riscattare il suo profilo', async () => {
     const { admin, leagueId, guest, id, franco } = await withGuest();
     // una semplice risposta bastava a bloccare tutto

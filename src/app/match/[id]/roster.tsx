@@ -46,7 +46,7 @@ export default function Roster() {
             <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: narrow ? 6 : 10, paddingLeft: 18, paddingRight: 10, minHeight: 62 }}>
               {!narrow && <Avatar member={m} size={38} />}
               <View style={{ flex: 1 }}>
-                <Text v="strong" numberOfLines={1}>{m.name}</Text>
+                <Text v="strong" numberOfLines={2}>{m.name}</Text>
                 <Text v="small" tone="dim" numberOfLines={2}>{[m.is_guest && 'Ospite', r?.waitlisted ? 'in attesa' : r?.response ? THEIRS[r.response] : !m.is_guest && 'Nessuna risposta'].filter(Boolean).join(', ').replace(/^./, (x) => x.toUpperCase())}</Text>
               </View>
               {OPTIONS.map((o) => {

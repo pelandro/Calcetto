@@ -19,8 +19,10 @@ export function LiveCard({ flip, ...props }: ComponentProps<typeof PlayerCard> &
     if (flip && !still) enter.value = withDelay(250, withTiming(0, { duration: 850, easing: Easing.out(Easing.cubic) }));
   }, [enter, flip, still]);
 
+  // parte solo di lato: un dito che va in su o in giu' deve far scorrere la pagina, anche se comincia sulla carta
   const pan = Gesture.Pan()
-    .minDistance(4)
+    .activeOffsetX([-8, 8])
+    .failOffsetY([-10, 10])
     .enabled(!still)
     .onUpdate((e) => {
       ry.value = Math.max(-1, Math.min(1, (e.x - width / 2) / (width / 2)));
