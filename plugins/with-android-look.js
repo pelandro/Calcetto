@@ -47,8 +47,8 @@ const withTabIcons = (config) => withDangerousMod(config, ['android', (cfg) => {
 const MAROON = '#7E1518';
 /** Di giorno tutto granata. Di notte il testo dei tasti e' oro, che sul fondo scuro si legge; cerchi e intestazioni restano granata. */
 const COLORS = {
-  light: { colorAccent: MAROON, colorPrimary: MAROON, pickerFill: MAROON, activityBackground: '#F4F1EC' },
-  night: { colorAccent: '#E9B666', colorPrimary: '#A5272D', pickerFill: '#A5272D', activityBackground: '#100D0C' },
+  light: { colorAccent: MAROON, colorPrimary: MAROON, pickerFill: MAROON, pickerFace: '#EEE9E2', activityBackground: '#F4F1EC' },
+  night: { colorAccent: '#E9B666', colorPrimary: '#A5272D', pickerFill: '#A5272D', pickerFace: '#2E2A28', activityBackground: '#100D0C' },
 };
 
 const paint = (colors, values) => Object.entries(values).reduce((all, [name, value]) => AndroidConfig.Colors.assignColorValue(all, { name, value }), colors);
@@ -72,7 +72,7 @@ const STYLES = [
   ['ClubDatePickerDialog', 'Theme.AppCompat.DayNight.Dialog.Alert', { colorAccent: '@color/colorAccent', colorControlActivated: '@color/pickerFill', 'android:datePickerStyle': '@style/ClubDatePicker', ...fit }],
   ['ClubDatePicker', 'android:Widget.Material.DatePicker', { 'android:headerBackground': '@color/pickerFill', 'android:headerMonthTextAppearance': '@style/ClubPickerHeader' }],
   ['ClubTimePickerDialog', 'Theme.AppCompat.DayNight.Dialog.Alert', { colorAccent: '@color/colorAccent', colorControlActivated: '@color/pickerFill', 'android:timePickerStyle': '@style/ClubTimePicker', ...fit }],
-  ['ClubTimePicker', 'android:Widget.Material.TimePicker', { 'android:headerBackground': '@color/pickerFill', 'android:numbersSelectorColor': '@color/pickerFill', 'android:headerTimeTextAppearance': '@style/ClubPickerHeader' }],
+  ['ClubTimePicker', 'android:Widget.Material.TimePicker', { 'android:headerBackground': '@color/pickerFill', 'android:numbersSelectorColor': '@color/pickerFill', 'android:numbersBackgroundColor': '@color/pickerFace', 'android:headerTimeTextAppearance': '@style/ClubPickerHeader' }],
 ];
 
 const withStyles = (config) => withAndroidStyles(config, (cfg) => {
