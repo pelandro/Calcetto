@@ -32,7 +32,9 @@ export default function TabsLayout() {
       labelStyle={{ default: { color: c.dim, fontFamily: font.medium }, selected: { color: c.text, fontFamily: font.semibold } }}
       badgeBackgroundColor={c.warm}
       badgeTextColor={c.bg}
-      minimizeBehavior="onScrollDown">
+      minimizeBehavior="onScrollDown"
+      // Android di suo scrive solo il nome della scheda aperta: si vogliono tutti e cinque, come su iPhone
+      labelVisibilityMode="labeled">
       {TABS.map((t) => (
         <NativeTabs.Trigger key={t.name} name={t.name} contentStyle={{ backgroundColor: c.bg }}>
           {/* su Android i disegni sono in plugins/with-android-look.js */}

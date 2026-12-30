@@ -1,6 +1,6 @@
 appId: it.terzotempo.app
 ---
-# Dentro l'app, con il database di prova: l'ultimo passo lascia aperta la scheda dei voti (vedi scripts/android-uso.sh).
+# Dentro l'app, con il database di prova (lo avvia scripts/android-uso.sh).
 - launchApp
 - extendedWaitUntil:
     visible:
@@ -77,3 +77,11 @@ appId: it.terzotempo.app
       id: send-votes
     timeout: 30000
 - waitForAnimationToEnd
+# il voto si da' trascinando il dito: dal centro della prima barra verso destra deve salire fino a 9 o 10
+- swipe:
+    from:
+      id: rail-.*
+    direction: RIGHT
+    duration: 700
+- assertVisible: Dominante|Perfetto
+- takeScreenshot: schermate/8-voto
