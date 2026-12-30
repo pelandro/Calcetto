@@ -24,7 +24,8 @@ const MAIL = 'http://127.0.0.1:54324';
 const DIST = 'dist/e2e';
 const SHOTS = process.env.SHOTS;
 const PASSWORD = 'calcetto-123';
-const run = randomUUID().slice(0, 6);
+// la lettera davanti: finisce negli indirizzi email, e sei cifre di fila sembrerebbero il codice da leggere nel messaggio
+const run = `e${randomUUID().slice(0, 5)}`;
 const db = new pg.Pool({ connectionString: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres', max: 2 });
 const row = async (q, a) => (await db.query(q, a)).rows[0];
 
