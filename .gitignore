@@ -50,6 +50,9 @@ copia.sql
 fastlane/report.xml
 fastlane/README.md
 
+# prove in locale del sito degli inviti
+.wrangler/
+
 # prove su GitHub e nel simulatore iPhone
 .superata
 /app-nativa/

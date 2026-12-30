@@ -708,6 +708,9 @@ isOneToOne: false
               "closes_at": string,"league_id": string,"match_id": string,"missing": number
             }[]
                            },
+"ping":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "preview_invite":
 { Args: { "p_code": string }; Returns: {
               "already_member": boolean,"guest_name": string,"league_name": string,"members": number

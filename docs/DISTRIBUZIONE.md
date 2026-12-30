@@ -126,6 +126,16 @@ WhatsApp non rende cliccabili gli indirizzi `ognissanti://`, quindi senza un sit
 
 Su un altro servizio serve una regola che risponda con `index.html` a tutti gli indirizzi `/join/...`.
 
+### Contro la pausa di Supabase
+
+Supabase mette in pausa i progetti gratuiti che per una settimana ricevono poche richieste, per esempio d'estate: l'app smette di funzionare finché non lo riattivi dal pannello (**Resume project**, entro un anno; i dati restano). Il sito degli inviti lo evita facendo una domanda al database sei volte al giorno, senza leggere dati. Serve una volta sola:
+
+1. In Supabase, pulsante **Connect** in alto: copia il **Project URL** e la **Publishable key** (la trovi anche in **Project Settings, API Keys**). Non la chiave `secret`.
+2. Su Cloudflare: **Workers & Pages, ognissanti, Settings, Variables and Secrets, Add**. Due voci di tipo **Secret**: `SUPABASE_URL` e `SUPABASE_KEY`. Poi **Deploy**.
+3. Apri `https://ognissanti.TUO-ACCOUNT.workers.dev/controllo`: deve rispondere «Tutto a posto». Se vedi la pagina degli inviti, la modifica non è ancora pubblicata. Se dice «Il database risponde 404», avvia **Configura Supabase**; se dice 401, ricontrolla la chiave.
+
+Il controllo parte da solo e non si spegne se il repository resta fermo, a differenza dei lavori programmati di GitHub. Se il progetto rischia comunque la pausa, Supabase avvisa per email circa una settimana prima: basta aprire il pannello.
+
 ## 7. Store
 
 Per la pubblicazione aperta servono schermate, descrizione e un'informativa sulla privacy online. Dati da dichiarare: email, nome, foto, contenuti dell'app, identificativo per le notifiche, dati sugli errori. Nessun tracciamento e nessuna pubblicità. L'eliminazione dell'account è in Profilo, Aspetto, account e privacy.

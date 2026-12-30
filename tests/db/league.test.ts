@@ -85,6 +85,8 @@ describe('account e leghe', () => {
     // anonimo: nessun accesso
     expect(await refused(newClient().from('leagues').select())).toBe('42501');
     expect(await refused(newClient().rpc('get_league_stats', { p_league: one.leagueId }))).toBe('42501');
+    // l'unica eccezione: il controllo anti-pausa, che non legge niente
+    expect(await ok(newClient().rpc('ping'))).toBe(true);
   });
 
   it('un membro semplice non puo\' amministrare ne\' scrivere direttamente nelle tabelle', async () => {
