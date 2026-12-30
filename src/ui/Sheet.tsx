@@ -17,7 +17,8 @@ export function Sheet({ title, children }: { title: string; children: ReactNode 
   const keyboard = useKeyboardState((k) => (Platform.OS === 'android' && k.isVisible ? k.height : 0));
   return (
     <ScrollView
-      style={{ flexGrow: 0, maxHeight: height - insets.top - 24 - keyboard, backgroundColor: c.bg }}
+      // almeno 40 in cima anche offline, quando il margine della fotocamera e' gia' preso dall'avviso
+      style={{ flexGrow: 0, maxHeight: height - Math.max(insets.top, 40) - 24 - keyboard, backgroundColor: c.bg }}
       contentContainerStyle={{ padding: 20, paddingTop: 28, paddingBottom: insets.bottom + 20, gap: 18 }}
       alwaysBounceVertical={false}
       // con la tastiera aperta i tasti rispondono al primo tocco; su iOS il fondo del pannello resta raggiungibile
