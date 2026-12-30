@@ -30,7 +30,13 @@ ${paths.map((d) => `  <path android:pathData="${d}" android:strokeColor="#FF0000
 
 const withTabIcons = (config) => withDangerousMod(config, ['android', (cfg) => {
   const res = path.join(cfg.modRequest.platformProjectRoot, 'app/src/main/res');
-  for (const dir of ['drawable', 'raw']) fs.mkdirSync(path.join(res, dir), { recursive: true });
+  for (const dir of ['color', 'drawable', 'raw']) fs.mkdirSync(path.join(res, dir), { recursive: true });
+  // in cima a data e ora la parte scelta e' bianca piena, l'altra un po' piu' tenue
+  fs.writeFileSync(path.join(res, 'color', 'picker_header_text.xml'), `<selector xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:state_activated="true" android:color="#FFFFFFFF" />
+  <item android:color="#CCFFFFFF" />
+</selector>
+`);
   for (const [name, paths] of Object.entries(ICONS)) fs.writeFileSync(path.join(res, 'drawable', `${name}.xml`), vector(paths));
   // sono cercate per nome: chi toglie le risorse non usate non le vedrebbe e le butterebbe.
   // Il file non puo' chiamarsi keep.xml: quello lo scrive gia' Expo per le immagini dell'app.
@@ -55,12 +61,18 @@ const withColors = (config) => withAndroidColorsNight(withAndroidColors(config, 
   return cfg;
 });
 
-/** Le finestre di data e ora hanno un tema loro, figlio di quello dell'app. */
+/**
+ * Le finestre di data e ora hanno un tema loro, figlio di quello dell'app. La finestra e' larga quanto il suo
+ * contenuto (di suo resterebbe una striscia bianca accanto all'intestazione) e il testo sul granata e' bianco:
+ * il colore si prende da "header...TextAppearance", l'unica strada pubblica.
+ */
+const fit = { 'android:windowMinWidthMajor': '0dp', 'android:windowMinWidthMinor': '0dp' };
 const STYLES = [
-  ['ClubDatePickerDialog', 'Theme.AppCompat.DayNight.Dialog.Alert', { colorAccent: '@color/colorAccent', colorControlActivated: '@color/pickerFill', 'android:datePickerStyle': '@style/ClubDatePicker' }],
-  ['ClubDatePicker', 'android:Widget.Material.DatePicker', { 'android:headerBackground': '@color/pickerFill' }],
-  ['ClubTimePickerDialog', 'Theme.AppCompat.DayNight.Dialog.Alert', { colorAccent: '@color/colorAccent', colorControlActivated: '@color/pickerFill', 'android:timePickerStyle': '@style/ClubTimePicker' }],
-  ['ClubTimePicker', 'android:Widget.Material.TimePicker', { 'android:headerBackground': '@color/pickerFill', 'android:numbersSelectorColor': '@color/pickerFill' }],
+  ['ClubPickerHeader', 'android:TextAppearance.Material', { 'android:textColor': '@color/picker_header_text' }],
+  ['ClubDatePickerDialog', 'Theme.AppCompat.DayNight.Dialog.Alert', { colorAccent: '@color/colorAccent', colorControlActivated: '@color/pickerFill', 'android:datePickerStyle': '@style/ClubDatePicker', ...fit }],
+  ['ClubDatePicker', 'android:Widget.Material.DatePicker', { 'android:headerBackground': '@color/pickerFill', 'android:headerMonthTextAppearance': '@style/ClubPickerHeader' }],
+  ['ClubTimePickerDialog', 'Theme.AppCompat.DayNight.Dialog.Alert', { colorAccent: '@color/colorAccent', colorControlActivated: '@color/pickerFill', 'android:timePickerStyle': '@style/ClubTimePicker', ...fit }],
+  ['ClubTimePicker', 'android:Widget.Material.TimePicker', { 'android:headerBackground': '@color/pickerFill', 'android:numbersSelectorColor': '@color/pickerFill', 'android:headerTimeTextAppearance': '@style/ClubPickerHeader' }],
 ];
 
 const withStyles = (config) => withAndroidStyles(config, (cfg) => {

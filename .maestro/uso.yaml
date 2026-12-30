@@ -71,6 +71,10 @@ appId: it.terzotempo.app
 - waitForAnimationToEnd
 - takeScreenshot: schermate/7-data
 - back
+- tapOn: "Ora:.*"
+- waitForAnimationToEnd
+- takeScreenshot: schermate/7-ora
+- back
 - openLink: ognissanti://match/${VOTO}/vote
 - extendedWaitUntil:
     visible:
