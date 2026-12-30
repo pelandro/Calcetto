@@ -9,7 +9,7 @@ import { Gauge } from '@/components/charts/Gauge';
 import { RatingChart } from '@/components/charts/RatingChart';
 import { historyQuery, partnershipsQuery } from '@/data/queries';
 import { AWARD_NAME, awardsOf, isProvisional, MILESTONE_LABEL, milestonesReached, nextMilestone, PROVISIONAL_BELOW } from '@/domain/cards';
-import { roleHighlights } from '@/domain/explain';
+import { roleAverages, roleHighlights } from '@/domain/explain';
 import { canEditMember, ROLE_LABEL } from '@/domain/permissions';
 import { ageOn, FOOT_LABEL } from '@/domain/person';
 import { ROLE_NAME } from '@/domain/roles';
@@ -37,7 +37,7 @@ const joinRoles = (m: Member) => [ROLE_NAME[m.primary_role], m.secondary_role &&
 
 const facts = (m: Member) => {
   const age = ageOn(m.birth_date);
-  return [age !== null && `${age} anni`, m.foot && (m.foot === 'both' ? 'usa entrambi i piedi' : `piede ${FOOT_LABEL[m.foot].toLowerCase()}`)].filter(Boolean).join(', ').replace(/^./, (x) => x.toUpperCase());
+  return [m.shirt_number != null && `maglia ${m.shirt_number}`, age !== null && `${age} anni`, m.foot && (m.foot === 'both' ? 'usa entrambi i piedi' : `piede ${FOOT_LABEL[m.foot].toLowerCase()}`)].filter(Boolean).join(', ').replace(/^./, (x) => x.toUpperCase());
 };
 
 /** Tutto su un giocatore: la carta, i numeri che contano per il suo ruolo, l'andamento, la bacheca. */
@@ -190,6 +190,8 @@ function OverallNow({ stats, last, style }: { stats: Stats; last: HistoryEntry |
 }
 
 function Numbers({ role, s }: { role: Member['primary_role']; s: Stats }) {
+  const byRole = roleAverages(s);
+  const highlights = roleHighlights(role, s);
   return (
     <View style={{ gap: 14 }}>
       <Section card>
@@ -204,10 +206,19 @@ function Numbers({ role, s }: { role: Member['primary_role']; s: Stats }) {
         ]}
       />
       </Section>
-      <Group>
-        {roleHighlights(role, s).map((h) => <Row key={h.label} title={h.label} value={h.value} />)}
-        {s.own_goals > 0 && <Row title="Autogol" value={String(s.own_goals)} />}
-      </Group>
+      {byRole.length > 0 && (
+        <Section title="Media voto per ruolo">
+          <Group>
+            {byRole.map((r) => <Row key={r.role} testID={`role-average-${r.role}`} title={ROLE_NAME[r.role]} subtitle={count(r.played, 'partita', 'partite')} value={r.avg !== null ? fmtVote(r.avg) : 's.v.'} />)}
+          </Group>
+        </Section>
+      )}
+      {(highlights.length > 0 || s.own_goals > 0) && (
+        <Group>
+          {highlights.map((h) => <Row key={h.label} title={h.label} value={h.value} />)}
+          {s.own_goals > 0 && <Row title="Autogol" value={String(s.own_goals)} />}
+        </Group>
+      )}
     </View>
   );
 }

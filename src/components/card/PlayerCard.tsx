@@ -22,6 +22,8 @@ export interface CardPlayer {
   /** Un'immagine qualsiasi, scelta da chi gioca. */
   avatarUrl: string | undefined;
   style?: CardStyle;
+  /** Numero di maglia. */
+  number?: number | null;
 }
 
 interface Props {
@@ -50,6 +52,7 @@ export const PlayerCard = memo(function PlayerCard({ player, stats, card, width,
   // il disegno della maglia si vede da se': si scrive solo il motivo di una carta speciale
   const why = !compact && !isLevel(card.kind) ? card.reason : '';
   const tag = tagOf(player.name, player.tag);
+  const number = player.number ?? null;
   const text = (size: number, color = kit.ink) => ({ fontFamily: font.semibold, fontSize: size * k, lineHeight: size * k * 1.25, color, includeFontPadding: false }) as const;
   /** Una cifra senza l'aria che il carattere lascia sopra e sotto: occupa quanto si vede. */
   const digits = (size: number, color = kit.ink, bold = false) =>
@@ -63,7 +66,7 @@ export const PlayerCard = memo(function PlayerCard({ player, stats, card, width,
   ] as [string, string | number | null][]).filter(([, v]) => v !== null);
 
   const label = [
-    player.name, ROLE_NAME[player.role],
+    player.name, ROLE_NAME[player.role], number === null ? '' : `maglia ${number}`,
     `Overall ${shownOverall(value)}${isProvisional(stats) ? ' provvisorio' : ''}`,
     `carta ${cardName(card.kind, player.style)}`, isLevel(card.kind) ? '' : card.reason,
     ...main.map(([a, b]) => `${a} ${b}`), ...details.map(([a, b]) => `${a} ${b}`),
@@ -73,9 +76,11 @@ export const PlayerCard = memo(function PlayerCard({ player, stats, card, width,
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width, height: CARD_H * k }}>
       <Fabric kit={kit} width={width} photo={player.avatarUrl} compact={compact} />
 
+      {/* senza immagine si vede la maglia da dietro: il nome e, sotto, il numero */}
       {!player.avatarUrl && (
-        <View style={[styles.center, { left: (PENNANT.x + PENNANT.w) * k, right: 0, top: 0, height: (compact ? 300 : 256) * k }]}>
-          <Text allowFontScaling={false} numberOfLines={1} style={digits(fit(tag, 172, 92, 0.68), kit.ink, true)}>{tag}</Text>
+        <View style={[styles.center, { left: (PENNANT.x + PENNANT.w) * k, right: 0, top: 0, height: (compact ? 300 : 256) * k, gap: 18 * k }]}>
+          <Text allowFontScaling={false} numberOfLines={1} style={digits(number === null ? fit(tag, 172, 92, 0.68) : fit(tag, 172, 48, 0.68), kit.ink, true)}>{tag}</Text>
+          {number !== null && <Text allowFontScaling={false} style={digits(compact ? 170 : 140, kit.ink, true)}>{number}</Text>}
         </View>
       )}
 
@@ -84,6 +89,12 @@ export const PlayerCard = memo(function PlayerCard({ player, stats, card, width,
         <Text allowFontScaling={false} style={text(compact ? 31 : 25, kit.badgeInk)}>{player.role}</Text>
         {!compact && !!player.avatarUrl && <Text allowFontScaling={false} style={[text(16, kit.badgeInk), { marginTop: -8 * k, opacity: 0.72 }]}>{tag}</Text>}
       </View>
+
+      {number !== null && !!player.avatarUrl && (
+        <View style={[styles.center, { right: 14 * k, top: 14 * k, minWidth: 62 * k, height: 62 * k, borderRadius: 31 * k, paddingHorizontal: 8 * k, backgroundColor: kit.badge }]}>
+          <Text allowFontScaling={false} style={digits(compact ? 46 : 40, kit.badgeInk, true)}>{number}</Text>
+        </View>
+      )}
 
       <View style={[styles.panel, { left: 20 * k, right: 20 * k, top: (compact ? 332 : 286) * k, bottom: (compact ? 20 : 17) * k }]}>
         <View>

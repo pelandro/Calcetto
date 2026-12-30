@@ -336,9 +336,9 @@ function Played({ d, canManage }: { d: MatchDetail; canManage: boolean }) {
         </Section>
       )}
 
-      {((m.score_a ?? 0) > 0 || d.goals.length > 0) && (
+      {((m.score_a ?? 0) > 0 || d.goals.length > 0 || d.roster.some((r) => r.played && r.extra_assists)) && (
         <Section card title="Gol">
-          <GoalList goals={d.goals} match={m} />
+          <GoalList goals={d.goals} roster={d.roster} match={m} />
         </Section>
       )}
       <Section card title={m.internal ? 'Squadre' : 'Formazione'} right={m.internal ? undefined : <Num size={23}>{lineup.formation}</Num>}>

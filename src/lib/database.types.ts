@@ -199,14 +199,14 @@ isOneToOne: true
                   ]
                 },"league_members": {
                   Row: {
-                    "ended_at": string | null,"guest_name": string | null,"guest_role": Database["public"]['Enums']["player_role"] | null,"id": string,"joined_at": string,"league_id": string,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["member_status"],"user_id": string | null
+                    "ended_at": string | null,"guest_name": string | null,"guest_role": Database["public"]['Enums']["player_role"] | null,"id": string,"joined_at": string,"league_id": string,"role": Database["public"]['Enums']["member_role"],"shirt_number": number | null,"status": Database["public"]['Enums']["member_status"],"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "ended_at"?: string | null,"guest_name"?: string | null,"guest_role"?: Database["public"]['Enums']["player_role"] | null,"id"?: string,"joined_at"?: string,"league_id": string,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["member_status"],"user_id"?: string | null
+                    "ended_at"?: string | null,"guest_name"?: string | null,"guest_role"?: Database["public"]['Enums']["player_role"] | null,"id"?: string,"joined_at"?: string,"league_id": string,"role"?: Database["public"]['Enums']["member_role"],"shirt_number"?: number | null,"status"?: Database["public"]['Enums']["member_status"],"user_id"?: string | null
                   }
                   Update: {
-                    "ended_at"?: string | null,"guest_name"?: string | null,"guest_role"?: Database["public"]['Enums']["player_role"] | null,"id"?: string,"joined_at"?: string,"league_id"?: string,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["member_status"],"user_id"?: string | null
+                    "ended_at"?: string | null,"guest_name"?: string | null,"guest_role"?: Database["public"]['Enums']["player_role"] | null,"id"?: string,"joined_at"?: string,"league_id"?: string,"role"?: Database["public"]['Enums']["member_role"],"shirt_number"?: number | null,"status"?: Database["public"]['Enums']["member_status"],"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -239,14 +239,14 @@ isOneToOne: false
                   ]
                 },"match_participants": {
                   Row: {
-                    "brought_by": string | null,"going_since": string | null,"league_id": string,"match_id": string,"member_id": string,"paid_at": string | null,"played": boolean,"played_role": Database["public"]['Enums']["player_role"] | null,"responded_at": string | null,"response": Database["public"]['Enums']["rsvp"] | null,"spot": number | null,"team": Database["public"]['Enums']["team_side"] | null
+                    "brought_by": string | null,"extra_assists": number,"going_since": string | null,"league_id": string,"match_id": string,"member_id": string,"paid_at": string | null,"played": boolean,"played_role": Database["public"]['Enums']["player_role"] | null,"responded_at": string | null,"response": Database["public"]['Enums']["rsvp"] | null,"spot": number | null,"team": Database["public"]['Enums']["team_side"] | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "brought_by"?: string | null,"going_since"?: string | null,"league_id": string,"match_id": string,"member_id": string,"paid_at"?: string | null,"played"?: boolean,"played_role"?: Database["public"]['Enums']["player_role"] | null,"responded_at"?: string | null,"response"?: Database["public"]['Enums']["rsvp"] | null,"spot"?: number | null,"team"?: Database["public"]['Enums']["team_side"] | null
+                    "brought_by"?: string | null,"extra_assists"?: number,"going_since"?: string | null,"league_id": string,"match_id": string,"member_id": string,"paid_at"?: string | null,"played"?: boolean,"played_role"?: Database["public"]['Enums']["player_role"] | null,"responded_at"?: string | null,"response"?: Database["public"]['Enums']["rsvp"] | null,"spot"?: number | null,"team"?: Database["public"]['Enums']["team_side"] | null
                   }
                   Update: {
-                    "brought_by"?: string | null,"going_since"?: string | null,"league_id"?: string,"match_id"?: string,"member_id"?: string,"paid_at"?: string | null,"played"?: boolean,"played_role"?: Database["public"]['Enums']["player_role"] | null,"responded_at"?: string | null,"response"?: Database["public"]['Enums']["rsvp"] | null,"spot"?: number | null,"team"?: Database["public"]['Enums']["team_side"] | null
+                    "brought_by"?: string | null,"extra_assists"?: number,"going_since"?: string | null,"league_id"?: string,"match_id"?: string,"member_id"?: string,"paid_at"?: string | null,"played"?: boolean,"played_role"?: Database["public"]['Enums']["player_role"] | null,"responded_at"?: string | null,"response"?: Database["public"]['Enums']["rsvp"] | null,"spot"?: number | null,"team"?: Database["public"]['Enums']["team_side"] | null
                   }
                   Relationships: [
                     {
@@ -546,7 +546,7 @@ isOneToOne: false
           Views: {
             "members_view": {
                   Row: {
-                    "avatar_path": string | null,"bio": string | null,"birth_date": string | null,"card_style": string,"foot": string | null,"full_name": string | null,"has_played": boolean | null,"id": string,"is_guest": boolean | null,"jersey_number": number | null,"joined_at": string,"league_id": string,"name": string,"primary_role": Database["public"]['Enums']["player_role"],"role": Database["public"]['Enums']["member_role"],"secondary_role": Database["public"]['Enums']["player_role"] | null,"status": Database["public"]['Enums']["member_status"],"tag": string | null,"user_id": string | null
+                    "avatar_path": string | null,"bio": string | null,"birth_date": string | null,"card_style": string,"foot": string | null,"full_name": string | null,"has_played": boolean | null,"id": string,"is_guest": boolean | null,"jersey_number": number | null,"joined_at": string,"league_id": string,"name": string,"primary_role": Database["public"]['Enums']["player_role"],"role": Database["public"]['Enums']["member_role"],"secondary_role": Database["public"]['Enums']["player_role"] | null,"shirt_number": number | null,"status": Database["public"]['Enums']["member_status"],"tag": string | null,"user_id": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -566,7 +566,7 @@ isOneToOne: false
                   ]
                 },"roster_view": {
                   Row: {
-                    "brought_by": string | null,"in_squad": boolean,"league_id": string,"match_id": string,"member_id": string,"paid_at": string | null,"played": boolean,"played_role": Database["public"]['Enums']["player_role"] | null,"responded_at": string | null,"response": Database["public"]['Enums']["rsvp"] | null,"slot": number | null,"spot": number | null,"team": Database["public"]['Enums']["team_side"] | null,"waitlisted": boolean
+                    "brought_by": string | null,"extra_assists": number,"in_squad": boolean,"league_id": string,"match_id": string,"member_id": string,"paid_at": string | null,"played": boolean,"played_role": Database["public"]['Enums']["player_role"] | null,"responded_at": string | null,"response": Database["public"]['Enums']["rsvp"] | null,"slot": number | null,"spot": number | null,"team": Database["public"]['Enums']["team_side"] | null,"waitlisted": boolean
                   }
                   ComputedFields: never
                   Relationships: [
@@ -760,6 +760,9 @@ isOneToOne: false
                            },
 "set_paid":
 { Args: { "p_match": string,"p_members": (string)[],"p_paid": boolean }; Returns: undefined
+                           },
+"set_shirt_number":
+{ Args: { "p_member": string,"p_number": number }; Returns: undefined
                            },
 "settle_debts":
 { Args: { "p_member": string }; Returns: undefined

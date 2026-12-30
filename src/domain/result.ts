@@ -13,6 +13,15 @@ export interface ResultDraft {
   goals: DraftGoal[];
   /** Gol di cui nessuno ricorda il marcatore, per squadra. */
   unknown: Record<Side, number>;
+  /** Assist per quei gol, uno per voce. Manca nelle bozze salvate da una versione precedente. */
+  solo?: SoloAssist[];
+}
+
+/** L'assist di un gol senza marcatore: un loro gol, per chi dei nostri gioca con loro, o uno di cui nessuno si ricorda. */
+export interface SoloAssist {
+  member_id: string;
+  /** Il gol l'ha aggiunto lui, perche' non ce n'era uno libero: togliendo l'assist se ne va anche il gol. */
+  added: boolean;
 }
 
 export const other = (s: Side): Side => (s === 'A' ? 'B' : 'A');
@@ -36,9 +45,51 @@ export const setAssist = (d: ResultDraft, index: number, assist: string | null):
 
 export const removeGoal = (d: ResultDraft, index: number): ResultDraft => ({ ...d, goals: d.goals.filter((_, i) => i !== index) });
 
+export const soloOf = (d: ResultDraft, member: string) => (d.solo ?? []).filter((s) => s.member_id === member).length;
+
+/** Gli assist senza marcatore di una squadra: i suoi gol senza nome non possono essere di meno. */
+export const soloIn = (d: ResultDraft, side: Side) => {
+  const sides = sidesOf(d.lineup);
+  return (d.solo ?? []).filter((s) => sides[s.member_id] === side).length;
+};
+
+export function addSolo(d: ResultDraft, member: string): ResultDraft {
+  const side = sidesOf(d.lineup)[member];
+  if (!side) return d;
+  const added = soloIn(d, side) >= d.unknown[side];
+  return { ...d, solo: [...(d.solo ?? []), { member_id: member, added }], unknown: added ? { ...d.unknown, [side]: d.unknown[side] + 1 } : d.unknown };
+}
+
+export function removeSolo(d: ResultDraft, index: number): ResultDraft {
+  const sides = sidesOf(d.lineup);
+  const gone = d.solo?.[index];
+  if (!gone) return d;
+  const side = sides[gone.member_id];
+  const solo = d.solo!.filter((_, i) => i !== index);
+  // se in quella squadra un gol era stato aggiunto da un assist, se ne va con quello tolto
+  const flagged = gone.added ? -1 : solo.findIndex((s) => s.added && sides[s.member_id] === side);
+  if (!side || (!gone.added && flagged < 0)) return { ...d, solo };
+  return {
+    ...d,
+    solo: solo.map((s, i) => (i === flagged ? { ...s, added: false } : s)),
+    unknown: { ...d.unknown, [side]: Math.max(0, d.unknown[side] - 1) },
+  };
+}
+
+/** Il conto corretto a mano vale cosi' com'e': togliere un assist non lo cambia piu'. */
+export function setUnknown(d: ResultDraft, side: Side, n: number): ResultDraft {
+  const sides = sidesOf(d.lineup);
+  return {
+    ...d,
+    unknown: { ...d.unknown, [side]: Math.max(soloIn(d, side), n) },
+    solo: d.solo?.map((s) => (sides[s.member_id] === side ? { ...s, added: false } : s)),
+  };
+}
+
 /**
  * Cambia chi ha giocato e dove. I gol gia' inseriti restano coerenti: seguono il marcatore
  * nella nuova squadra, e perdono l'assist se i due non giocano piu' insieme.
+ * Gli assist senza marcatore seguono chi li ha fatti.
  */
 export function withLineup(d: ResultDraft, lineup: Lineup): ResultDraft {
   const sides = sidesOf(lineup);
@@ -49,7 +100,13 @@ export function withLineup(d: ResultDraft, lineup: Lineup): ResultDraft {
     const assist_id = g.assist_id && sides[g.assist_id] === team ? g.assist_id : null;
     return [{ ...g, team, assist_id }];
   });
-  return { ...d, lineup, goals };
+  const before = sidesOf(d.lineup);
+  const moved = (d.solo ?? []).filter((s) => before[s.member_id] !== sides[s.member_id]);
+  let old = d;
+  for (const m of moved) old = removeSolo(old, old.solo!.findIndex((s) => s.member_id === m.member_id));
+  let next: ResultDraft = { ...d, lineup, goals, unknown: old.unknown, solo: old.solo };
+  for (const m of moved) next = addSolo(next, m.member_id);
+  return next;
 }
 
 /** Degli avversari non serve sapere niente: bastano i nostri. Fra di noi servono tutte e due le squadre. */
@@ -57,7 +114,7 @@ export const resultProblem = (d: ResultDraft): string | null =>
   d.lineup.rival ? (oursOf(d.lineup).length && d.lineup.others.length ? null : 'Servono giocatori in tutte e due le squadre.')
     : oursOf(d.lineup).length ? null : 'Metti almeno uno dei nostri.';
 
-type Recorded = { match: Pick<Match, 'status' | 'score_a' | 'score_b'>; goals: Pick<Goal, 'team' | 'scorer_id' | 'assist_id' | 'own_goal'>[]; roster: Pick<RosterEntry, 'member_id' | 'team' | 'played' | 'in_squad'>[] };
+type Recorded = { match: Pick<Match, 'status' | 'score_a' | 'score_b'>; goals: Pick<Goal, 'team' | 'scorer_id' | 'assist_id' | 'own_goal'>[]; roster: Pick<RosterEntry, 'member_id' | 'team' | 'played' | 'in_squad' | 'extra_assists'>[] };
 
 /**
  * Impronta del risultato da cui e' partita una bozza. Cambia solo se qualcuno registra o corregge il risultato:
@@ -68,7 +125,7 @@ export function resultStamp({ match: m, goals, roster }: Recorded): string {
   return JSON.stringify([
     m.score_a, m.score_b,
     goals.map((g) => [g.team, g.scorer_id, g.assist_id, g.own_goal]),
-    roster.filter((r) => r.played).map((r) => `${r.member_id}${r.team}`).sort(),
+    roster.filter((r) => r.played).map((r) => `${r.member_id}${r.team}${r.extra_assists || ''}`).sort(),
   ]);
 }
 

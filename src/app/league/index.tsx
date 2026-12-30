@@ -56,13 +56,13 @@ export default function LeagueSettings() {
 
       <Section title="Giocatori" right={<Text v="small" tone="dim">{count(people.length, 'iscritto', 'iscritti')}</Text>}>
         <Group>
-          {people.map((m) => <Row key={m.id} testID={`member-${m.name}`} left={<Avatar member={m} size={38} />} title={m.id === me.id ? `${m.name} (tu)` : m.name} value={m.role === 'member' ? undefined : ROLE_LABEL[m.role]} onPress={() => open(m)} />)}
+          {people.map((m) => <Row key={m.id} testID={`member-${m.name}`} left={<Avatar member={m} size={38} />} title={m.id === me.id ? `${m.name} (tu)` : m.name} subtitle={m.shirt_number != null ? `Maglia ${m.shirt_number}` : undefined} value={m.role === 'member' ? undefined : ROLE_LABEL[m.role]} onPress={() => open(m)} />)}
         </Group>
         {canGovern && <Text v="small" tone="dim">Tocca un nome per {isAdmin ? 'cambiare il ruolo o ' : ''}togliere qualcuno dalla lega.</Text>}
       </Section>
 
       <Section title="Ospiti">
-        {guests.length > 0 && <Group>{guests.map((m) => <Row key={m.id} testID={`guest-${m.name}`} left={<Avatar member={m} size={38} />} title={m.name} subtitle="Senza account" onPress={() => open(m)} />)}</Group>}
+        {guests.length > 0 && <Group>{guests.map((m) => <Row key={m.id} testID={`guest-${m.name}`} left={<Avatar member={m} size={38} />} title={m.name} subtitle={m.shirt_number != null ? `Senza account, maglia ${m.shirt_number}` : 'Senza account'} onPress={() => open(m)} />)}</Group>}
         {canManage ? (
           <Button testID="add-guest" kind="secondary" icon="userPlus" title="Aggiungi un ospite" onPress={() => router.push('/league/member')} />
         ) : (

@@ -22,7 +22,7 @@ Avvia **Actions, Configura Supabase, Run workflow**. Si può ripetere quando si 
 
 **iPhone.** In App Store Connect, Utenti e accessi, Integrazioni, crea una chiave API con ruolo **Admin** e aggiungi `ASC_KEY_ID`, `ASC_ISSUER_ID` e `ASC_KEY_P8` (tutto il contenuto del file `.p8`). Poi avvia **TestFlight**. La prima volta registra l'identificativo e si ferma chiedendo di creare l'app in App Store Connect: creala e rilancia. Con l'opzione **solo prova** il flusso compila, firma e fa controllare l'app ad Apple senza caricarla, poi elimina il certificato.
 
-**Android.** Avvia **Android**: non serve nessun segreto in più. A fine corsa, in fondo alla pagina dell'esecuzione, c'è `OgnissantiFC-android` con il file APK da mandare agli amici; chi lo apre deve permettere l'installazione da quella fonte. La chiave che firma l'app si crea da sola la prima volta e resta nel Vault cifrato del database (`android_signing_key`): non eliminarla, o gli aggiornamenti non si installeranno più sopra la versione vecchia.
+**Android.** Avvia **Android**: non serve nessun segreto in più. A fine corsa, in fondo alla pagina dell'esecuzione, c'è `OgnissantiFC-android` con il file APK da mandare agli amici; chi lo apre deve permettere l'installazione da quella fonte. È fatto per i telefoni a 64 bit, cioè quasi tutti: a chi vede «app non installata» su un telefono molto vecchio manda quello di `OgnissantiFC-android-telefoni-vecchi`. Il flusso prova l'app in un telefono simulato: il file da distribuire si apre e mostra l'accesso, e una seconda copia, collegata a un database di prova, viene usata dentro. La chiave che firma l'app si crea da sola la prima volta e resta nel Vault cifrato del database (`android_signing_key`): non eliminarla, o gli aggiornamenti non si installeranno più sopra la versione vecchia.
 
 **Copia di sicurezza.** Aggiungi il segreto `BACKUP_PASSWORD`: una frase lunga almeno 20 caratteri, casuale e conservata anche fuori da GitHub, perché **senza quella la copia non si apre più**. Da quel momento **Copia di sicurezza** gira ogni lunedì, e quando vuoi a mano. Il file resta 60 giorni in fondo alla pagina dell'esecuzione: è cifrato perché in un repository pubblico può scaricarlo chiunque. Senza il segreto il flusso non fa niente. GitHub sospende i flussi programmati dopo 60 giorni senza modifiche al repository: arriva un'email, si riattiva con un clic.
 
@@ -34,7 +34,7 @@ Avvia **Actions, Configura Supabase, Run workflow**. Si può ripetere quando si 
 
 Dopo un ripristino qualcuno potrebbe dover rifare l'accesso, e le votazioni nel frattempo scadute si chiudono da sole. Le foto non sono nella copia: restano quelle che ci sono online. Se il progetto Supabase è andato perso, creane uno nuovo, aggiorna i Secrets, avvia **Configura Supabase**, poi il ripristino e infine **TestFlight** e **Android**, perché l'app deve conoscere il nuovo indirizzo; le foto e la chiave che firma l'app Android non si recuperano.
 
-**Notifiche.** Crea un progetto gratuito su expo.dev e metti il suo identificativo in **Variables** con nome `EAS_PROJECT_ID`.
+**Notifiche.** Si attivano una volta sola, con account tuoi: i passi sono in [Notifiche](NOTIFICHE.md).
 
 Il flusso **Prova iOS** apre l'app in un simulatore, senza chiavi: parte da solo quando serve (vedi [Verifiche](VERIFICHE.md)).
 
@@ -101,6 +101,8 @@ La build iOS avviene sui Mac di Expo, non ne serve uno tuo.
 
 - **iOS**: `eas-cli build` propone di creare la chiave push. Accetta.
 - **Android**: crea un progetto Firebase con lo stesso identificativo dell'app, metti `google-services.json` nella cartella principale e carica la chiave dell'account di servizio con `npx eas-cli credentials`. La chiave dell'account di servizio è segreta e non va nel repository.
+
+Se invece compili da GitHub, segui [Notifiche](NOTIFICHE.md).
 
 Le notifiche funzionano solo su telefoni veri e con una nuova build.
 

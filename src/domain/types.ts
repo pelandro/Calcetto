@@ -66,6 +66,7 @@ export interface Member {
   /** Mancano nei dati salvati da una versione vecchia dell'app. */
   has_played?: boolean;
   card_style?: CardStyle;
+  shirt_number?: number | null;
 }
 
 export interface Season {
@@ -130,6 +131,8 @@ export interface RosterEntry {
   paid_at: string | null;
   /** Chi ha portato quest'amico. Vuoto per tutti gli altri. */
   brought_by?: string | null;
+  /** Assist per gol senza marcatore. Manca nei dati salvati da una versione precedente. */
+  extra_assists?: number;
 }
 
 /** Le date in cui uno puo', finche' il sondaggio e' aperto. */

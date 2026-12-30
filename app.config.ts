@@ -7,6 +7,8 @@ const APP_ID = process.env.APP_ID ?? 'it.terzotempo.app';
 const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID ?? '';
 const inviteHost = process.env.EXPO_PUBLIC_INVITE_HOST;
 const googleServices = './google-services.json';
+/** Su Android le notifiche passano da Firebase: senza il suo file il telefono non si puo' registrare. */
+const androidPush = existsSync(googleServices);
 
 const config: ExpoConfig = {
   name: 'Ognissanti FC',
@@ -17,6 +19,7 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'automatic',
   icon: './assets/icon.png',
   backgroundColor: '#F4F1EC',
+  primaryColor: '#7E1518',
   ios: {
     bundleIdentifier: APP_ID,
     supportsTablet: true,
@@ -37,7 +40,7 @@ const config: ExpoConfig = {
       backgroundColor: '#7E1518',
     },
     // necessario solo per le notifiche push su Android (vedi docs/DISTRIBUZIONE.md)
-    googleServicesFile: existsSync(googleServices) ? googleServices : undefined,
+    googleServicesFile: androidPush ? googleServices : undefined,
     intentFilters: inviteHost
       ? [{ action: 'VIEW', autoVerify: true, data: [{ scheme: 'https', host: inviteHost, pathPrefix: '/join' }], category: ['BROWSABLE', 'DEFAULT'] }]
       : undefined,
@@ -55,7 +58,6 @@ const config: ExpoConfig = {
     'expo-sharing',
     ['expo-secure-store', { faceIDPermission: false }],
     'expo-web-browser',
-    'expo-localization',
     'expo-apple-authentication',
     '@react-native-community/datetimepicker',
     ['expo-image-picker', {
@@ -69,9 +71,10 @@ const config: ExpoConfig = {
       remindersPermission: 'Ognissanti FC non usa i promemoria.',
     }],
     ['expo-notifications', { icon: './assets/notification.png', color: '#7E1518', defaultChannel: 'default' }],
+    './plugins/with-android-look',
   ],
   experiments: { typedRoutes: true },
-  extra: { eas: EAS_PROJECT_ID ? { projectId: EAS_PROJECT_ID } : undefined },
+  extra: { eas: EAS_PROJECT_ID ? { projectId: EAS_PROJECT_ID } : undefined, androidPush },
 };
 
 export default config;

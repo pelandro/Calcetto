@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, G, Path } from 'react-native-svg';
 import { Foliage } from '@/components/club/Foliage';
@@ -82,11 +82,13 @@ export function ShirtScore({ match, width }: { match: Played; width: number }) {
 
 /** Il risultato su una riga, per gli elenchi. */
 export function Score({ match }: { match: Played }) {
+  const narrow = useWindowDimensions().width < 360;
   return (
-    <View accessible accessibilityLabel={spoken(match)} style={styles.row}>
-      <View style={styles.side}><TeamDot side="A" /><Text v="small" tone="dim" numberOfLines={1} style={{ flexShrink: 1 }}>{match.team_a_name}</Text></View>
-      <Num bold size={32}>{match.score_a ?? 0}–{match.score_b ?? 0}</Num>
-      <View style={[styles.side, { justifyContent: 'flex-end' }]}><Text v="small" tone="dim" numberOfLines={1} style={{ flexShrink: 1 }}>{match.team_b_name}</Text><TeamDot side="B" /></View>
+    <View accessible accessibilityLabel={spoken(match)} style={[styles.row, narrow && { gap: 8 }]}>
+      {/* la nostra parte prende quanto serve («Noi»), il resto e' degli avversari, il cui nome e' lungo: se non basta va a capo */}
+      <View style={[styles.side, styles.ours]}><TeamDot side="A" /><Text v="small" tone="dim" numberOfLines={2} style={{ flexShrink: 1 }}>{match.team_a_name}</Text></View>
+      <Num bold size={narrow ? 28 : 32}>{match.score_a ?? 0}–{match.score_b ?? 0}</Num>
+      <View style={[styles.side, styles.theirs]}><Text v="small" tone="dim" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flexShrink: 1, textAlign: 'right' }}>{match.team_b_name}</Text><TeamDot side="B" /></View>
     </View>
   );
 }
@@ -94,5 +96,7 @@ export function Score({ match }: { match: Played }) {
 const styles = StyleSheet.create({
   on: { position: 'absolute', left: 0, right: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  side: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  side: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  ours: { flexShrink: 1, maxWidth: '40%' },
+  theirs: { flex: 1, justifyContent: 'flex-end' },
 });

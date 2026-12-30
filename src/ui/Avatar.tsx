@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import type { Member } from '@/domain/types';
 import { useLeagueData } from '@/state/league-data';
 import { club, faceColors, font, useTheme } from '@/theme';
+import { NUM_LINE } from './Num';
 import { Text } from './Text';
 
 /** Due lettere distinguono Marco da Matteo: le iniziali di nome e cognome, o le prime due del soprannome. */
@@ -17,7 +18,7 @@ export function initialsOf(name: string) {
 type Shirt = 'field' | 'keeper';
 const SHIRT = { field: [club.white, club.maroon], keeper: [club.black, club.goldLight] } as const;
 
-export function AvatarView({ name, seed, url, cacheKey, size, ring, shirt }: { name: string; seed?: string; url?: string; cacheKey?: string | null; size: number; ring?: string; shirt?: Shirt }) {
+export function AvatarView({ name, seed, url, cacheKey, size, ring, shirt, number }: { name: string; seed?: string; url?: string; cacheKey?: string | null; size: number; ring?: string; shirt?: Shirt; number?: number | null }) {
   const { c, isDark } = useTheme();
   const [fill, ink] = shirt ? SHIRT[shirt] : seed ? faceColors(seed, isDark) : [c.raised, c.text];
   return (
@@ -28,7 +29,11 @@ export function AvatarView({ name, seed, url, cacheKey, size, ring, shirt }: { n
       {url ? (
         <Image source={{ uri: url, cacheKey: cacheKey ?? undefined }} contentFit="cover" contentPosition="top" transition={120} style={StyleSheet.absoluteFill} />
       ) : (
-        <Text allowFontScaling={false} style={{ fontFamily: font.display, fontSize: size * 0.38, lineHeight: size * 0.52, color: ink }}>{initialsOf(name)}</Text>
+        number != null ? (
+          <Text allowFontScaling={false} style={{ fontFamily: font.numberBold, fontSize: size * 0.56, lineHeight: size * 0.56 * NUM_LINE, color: ink, includeFontPadding: false }}>{number}</Text>
+        ) : (
+          <Text allowFontScaling={false} style={{ fontFamily: font.display, fontSize: size * 0.38, lineHeight: size * 0.52, color: ink }}>{initialsOf(name)}</Text>
+        )
       )}
     </View>
   );
@@ -36,7 +41,8 @@ export function AvatarView({ name, seed, url, cacheKey, size, ring, shirt }: { n
 
 export function Avatar({ member, size = 40, ring, shirt }: { member: Member | undefined; size?: number; ring?: string; shirt?: Shirt }) {
   const { avatarUrl } = useLeagueData();
-  return <AvatarView name={member?.name ?? '?'} seed={member?.id} url={avatarUrl(member)} cacheKey={member?.avatar_path} size={size} ring={ring} shirt={shirt} />;
+  // in campo, chi non ha una foto porta il suo numero
+  return <AvatarView name={member?.name ?? '?'} seed={member?.id} url={avatarUrl(member)} cacheKey={member?.avatar_path} size={size} ring={ring} shirt={shirt} number={shirt ? member?.shirt_number : undefined} />;
 }
 
 /** Facce sovrapposte, con il conto di chi non ci sta. */

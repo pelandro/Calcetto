@@ -46,7 +46,7 @@ for (const [full_name, nickname, primary_role, secondary_role, level, scoring, e
   if (!players.length) await db.query('delete from public.leagues where id in (select league_id from public.league_members m join auth.users u on u.id = m.user_id where u.email = $1)', [email]).then(() => db.query('delete from auth.users where email = $1', [email]));
   const { user } = await ok(api.auth.signUp({ email, password: PASSWORD, options: { data: { full_name } } }));
   await ok(api.from('profiles').update({ nickname, primary_role, secondary_role, ...extra }).eq('id', user.id));
-  players.push({ api, userId: user.id, name: nickname, role: primary_role, level, scoring });
+  players.push({ api, userId: user.id, name: nickname, role: primary_role, alt: secondary_role, level, scoring });
 }
 const admin = players[0];
 const league = await ok(admin.api.rpc('create_league', { p_name: 'Giovedì alle 9', p_season_name: '2025/26' }));
@@ -56,6 +56,8 @@ const members = await ok(admin.api.from('members_view').select().eq('league_id',
 for (const p of players) p.id = members.find((m) => m.user_id === p.userId).id;
 await ok(admin.api.rpc('set_member_role', { p_member: players[3].id, p_role: 'organizer' }));
 await ok(admin.api.rpc('set_member_role', { p_member: players[1].id, p_role: 'vice' }));
+// il numero di maglia: qualcuno non l'ha ancora scelto
+for (const [i, n] of [8, 1, 4, 10, 9, 3, 5, 6].entries()) await ok(players[i].api.rpc('set_shirt_number', { p_member: players[i].id, p_number: n }));
 const guest = await ok(admin.api.rpc('save_guest', { p_league: league, p_member: null, p_name: 'Zio Franco', p_role: 'POR' }));
 const everyone = [...players, { id: guest, name: 'Zio Franco', role: 'POR', level: 6.1, scoring: 0.1, guest: true }];
 
@@ -91,9 +93,14 @@ async function play(id, playedAt, { abstain = [], away = false } = {}) {
   }
   goals.sort((a, b) => a.k - b.k);
   const { version } = await ok(admin.api.from('matches').select('version').eq('id', id).single());
+  // contro gli avversari capita un assist senza un marcatore fra i nostri: un autogol loro, per esempio
+  const gift = away ? goals.findIndex((g) => !g.assist_id) : -1;
+  if (gift >= 0) goals.splice(gift, 1);
+  const helper = gift >= 0 ? teams.A.find((p) => p !== admin) : undefined;
   await ok(admin.api.rpc('save_result', {
     p_match: id, p_version: version, p_request: randomUUID(), p_score_a: n.A, p_score_b: n.B,
-    p_lineup: ['A', 'B'].flatMap((t) => teams[t].map((p) => ({ member_id: p.id, team: t, role: p.role }))),
+    // ogni tanto qualcuno gioca nel suo secondo ruolo
+    p_lineup: ['A', 'B'].flatMap((t) => teams[t].map((p) => ({ member_id: p.id, team: t, role: p.alt && rnd() < 0.3 ? p.alt : p.role, extra_assists: p === helper ? 1 : 0 }))),
     p_goals: goals.map(({ k: _k, ...g }) => g),
   }));
   const day = Object.fromEntries(ten.map((p) => [p.id, p.level + gauss() * 0.9 + goals.filter((g) => g.scorer_id === p.id).length * 0.12]));

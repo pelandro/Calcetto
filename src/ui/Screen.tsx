@@ -67,6 +67,8 @@ export function Screen({ children, title, actions, header, footer, refresh, cont
         )}
         {children}
       </KeyboardAwareScrollView>
+      {/* senza barra di navigazione il contenuto scorrerebbe sotto l'ora e la batteria */}
+      {isTab && <View pointerEvents="none" style={[styles.statusBar, { height: insets.top, backgroundColor: c.bg }]} />}
       {footer}
     </View>
   );
@@ -75,4 +77,5 @@ export function Screen({ children, title, actions, header, footer, refresh, cont
 const styles = StyleSheet.create({
   content: { paddingHorizontal: space.xl, paddingTop: 12, gap: 24, width: '100%', maxWidth: 640, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', minHeight: 48, marginBottom: -8 },
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0 },
 });

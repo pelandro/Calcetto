@@ -1,4 +1,4 @@
-import { createClient, processLock, type Session } from '@supabase/supabase-js';
+import { createClient, type Session } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 import type { Database } from './database.types';
 import { env } from './env';
@@ -31,7 +31,6 @@ export const supabase = createClient<Database>(url, key, {
     autoRefreshToken: true,
     detectSessionInUrl: false,
     flowType: 'pkce',
-    ...(Platform.OS === 'web' ? {} : { lock: processLock }),
   },
 });
 

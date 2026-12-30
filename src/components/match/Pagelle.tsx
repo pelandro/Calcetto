@@ -22,6 +22,8 @@ export function Pagelle({ match, ratings, roster }: { match: Match; ratings: Rat
   const { me, league } = useCurrentLeague();
   const narrow = useWindowDimensions().width < 360;
   const sideOf = new Map(roster.map((r) => [r.member_id, r.team]));
+  // il pallino serve a distinguere le squadre: contro gli avversari siamo tutti dalla stessa parte
+  const bothSides = new Set(ratings.map((r) => sideOf.get(r.member_id))).size > 1;
   // la lega puo' spegnere il Porcobaleno: il voto piu' basso non si segnala
   const worst = league.porcobaleno === false ? new Set<string>() : worstOf(ratings);
   const rows = [...ratings].sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999) || name(a.member_id).localeCompare(name(b.member_id), 'it'));
@@ -31,7 +33,7 @@ export function Pagelle({ match, ratings, roster }: { match: Match; ratings: Rat
   return (
     <Group>
       {rows.map((r) => {
-        const side = sideOf.get(r.member_id);
+        const side = bothSides ? sideOf.get(r.member_id) : undefined;
         const low = worst.has(r.member_id);
         return (
           <Pressable

@@ -17,9 +17,11 @@ if (native) {
 /** 'unavailable': simulatore, web, o app compilata senza un progetto per le push. In quel caso non si chiede il permesso a vuoto. */
 export type PushState = 'granted' | 'denied' | 'undetermined' | 'unavailable';
 const projectId: string | undefined = Constants.expoConfig?.extra?.eas?.projectId;
+// senza Firebase il telefono Android non ha un indirizzo a cui spedire: dire «notifiche attive» sarebbe falso
+const configured = !!projectId && (Platform.OS !== 'android' || Constants.expoConfig?.extra?.androidPush === true);
 
 export async function pushState(): Promise<PushState> {
-  if (!native || !Device.isDevice || !projectId) return 'unavailable';
+  if (!native || !Device.isDevice || !configured) return 'unavailable';
   const p = await Notifications.getPermissionsAsync();
   return p.granted ? 'granted' : p.canAskAgain ? 'undetermined' : 'denied';
 }
@@ -54,9 +56,10 @@ export async function syncPushToken() {
   }
 }
 
-/** Numero sull'icona: quante pagelle aspettano ancora i tuoi voti. Le push lo aggiornano ad app chiusa. */
+/** Numero sull'icona: quante pagelle aspettano ancora i tuoi voti. Le push lo aggiornano ad app chiusa.
+ *  Solo su iPhone: su Android il pallino lo mette il telefono, e portare il numero a zero cancellerebbe le notifiche dalla tendina. */
 export async function setBadge(n: number) {
-  if (native) await Notifications.setBadgeCountAsync(n).catch(() => {}); // senza permesso l'icona resta com'e'
+  if (Platform.OS === 'ios') await Notifications.setBadgeCountAsync(n).catch(() => {}); // senza permesso l'icona resta com'e'
 }
 
 export async function unregisterPush() {

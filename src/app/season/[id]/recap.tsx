@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -34,6 +34,7 @@ export default function Recap() {
   const { seasons, matches, member, name, essential, loading } = useLeagueData();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
+  const focused = useIsFocused();
   const [at, setAt] = useState(0);
 
   // dalla notifica arriva «last»: l'ultima messa in archivio
@@ -81,7 +82,8 @@ export default function Recap() {
   return (
     <GestureDetector gesture={swipe}>
     <View style={{ flex: 1 }}>
-      <StatusBar style={tone === 'white' ? 'dark' : 'light'} />
+      {/* solo finche' e' davanti: altrimenti l'ora resta bianca anche sulla schermata che si apre sopra */}
+      {focused && <StatusBar style={tone === 'white' ? 'dark' : 'light'} />}
       <ClubBackdrop tone={tone} width={width} height={height} />
       <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
         <View accessible accessibilityLabel={`Schermata ${i + 1} di ${slides.length}`} style={{ flexDirection: 'row', gap: 5 }}>

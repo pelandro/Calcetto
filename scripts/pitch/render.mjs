@@ -1,4 +1,4 @@
-// Pallone sul sintetico: immagine originale, disegnata da uno shader (scene.html), senza foto di terzi.
+// Pallone sul sintetico granata: immagine originale, disegnata da uno shader (scene.html), senza foto di terzi.
 // Uso: PLAYWRIGHT=$(npm root -g)/playwright node scripts/pitch/render.mjs
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -7,5 +7,6 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const page = await browser.newPage();
 await page.goto(new URL('./scene.html?w=1200&h=1500', import.meta.url).href);
 const data = await page.evaluate(() => window.render(20));
-writeFileSync(new URL('../../assets/pitch.jpg', import.meta.url), Buffer.from(data.split(',')[1], 'base64'));
+// la stessa immagine sta nel benvenuto dell'app e nel sito degli inviti
+for (const to of ['../../assets/pitch.jpg', '../../invite-site/pitch.jpg']) writeFileSync(new URL(to, import.meta.url), Buffer.from(data.split(',')[1], 'base64'));
 await browser.close();

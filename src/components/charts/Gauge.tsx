@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useTheme } from '@/theme';
 
-/** Arco che si riempie da 0 a 1: gli XP verso il prossimo punto. Blu come nel grafico: il lime sul bianco non si distingue. */
+/** Arco che si riempie da 0 a 1: gli XP verso il prossimo punto. Dello stesso colore del grafico. */
 export function Gauge({ share, size = 148, children }: { share: number; size?: number; children: ReactNode }) {
   const { c } = useTheme();
   const stroke = 13;

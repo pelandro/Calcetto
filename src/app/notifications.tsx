@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { api } from '@/data/actions';
 import { inboxQuery } from '@/data/queries';
 import type { AppNotification } from '@/domain/types';
@@ -14,6 +14,7 @@ import { Empty, Loading, Skeleton } from '@/ui/feedback';
 import { Icon, type IconName } from '@/ui/icons';
 import { Group, Row } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
+import { Text } from '@/ui/Text';
 
 const ICON: Record<string, IconName> = {
   match_created: 'calendarPlus', match_updated: 'clock', match_cancelled: 'close', waitlist_promoted: 'check', player_dropped: 'users', teams_published: 'swap',
@@ -79,13 +80,19 @@ function grouped(all: AppNotification[]) {
 function Thread({ list, row }: { list: AppNotification[]; row: (n: AppNotification) => ReactNode }) {
   const [open, setOpen] = useState(false);
   const [first, ...older] = list;
+  const more = older.length === 1 ? 'un altro avviso' : `altri ${older.length} avvisi`;
   return (
     <Group>
-      {row(first)}
+      <View>
+        {row(first)}
+        {older.length > 0 && (
+          // una riga piccola sotto il testo, non un'altra voce dell'elenco
+          <Pressable testID="older-notices" accessibilityRole="button" accessibilityLabel={open ? 'Nascondi i precedenti' : `Mostra ${more} su questa partita`} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={({ pressed }) => [{ marginTop: -8, minHeight: 36, paddingLeft: 55, justifyContent: 'center', alignSelf: 'flex-start', paddingRight: 18 }, pressed && { opacity: 0.6 }]}>
+            <Text v="tiny" tone="dim">{open ? 'Nascondi' : `+ ${more}`}</Text>
+          </Pressable>
+        )}
+      </View>
       {open && older.map(row)}
-      {older.length > 0 && (
-        <Row testID="older-notices" title={open ? 'Nascondi i precedenti' : older.length === 1 ? 'Un altro avviso su questa partita' : `Altri ${older.length} avvisi su questa partita`} selected={open} chevron={false} onPress={() => setOpen(!open)} />
-      )}
     </Group>
   );
 }

@@ -28,3 +28,9 @@ export function parseBirth(text: string, now = new Date()): string | null | unde
 /** Sigla di chi non ne ha scelta una: le prime tre lettere del nome, come sul tabellone. */
 export const tagOf = (name: string, tag?: string | null) =>
   tag || name.normalize('NFD').replace(/[^a-zA-Z0-9]/g, '').slice(0, 3).toUpperCase();
+
+export const parseShirt = (text: string) => (text === '' ? null : Number(text));
+
+/** Chi fra le persone date ha gia' quel numero di maglia. */
+export const shirtHolder = <M extends { id: string; shirt_number?: number | null }>(people: M[], n: number | null, except?: string) =>
+  n === null ? undefined : people.find((m) => m.id !== except && m.shirt_number === n);

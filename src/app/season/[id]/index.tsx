@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { PlayerCard } from '@/components/card/PlayerCard';
 import { awardsQuery, statsQuery } from '@/data/queries';
 import { AWARD_NAME, awardList } from '@/domain/cards';
@@ -74,13 +74,15 @@ export default function SeasonScreen() {
 
 function AwardRow({ kind, who, value }: ReturnType<typeof awardList>[number]) {
   const { member, name } = useLeagueData();
+  // sui telefoni stretti il valore a destra schiaccerebbe il nome: va sotto, col premio
+  const narrow = useWindowDimensions().width < 360;
   return (
     <Row
       left={<Avatar member={member(who[0])} size={40} />}
       title={joinNames(who.map(name))}
       titleLines={3}
-      subtitle={AWARD_NAME[kind]}
-      value={value}
+      subtitle={narrow ? `${AWARD_NAME[kind]}. ${value}` : AWARD_NAME[kind]}
+      value={narrow ? undefined : value}
       chevron={false}
       onPress={() => router.push(`/player/${who[0]}`)}
     />

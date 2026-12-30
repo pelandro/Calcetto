@@ -46,7 +46,7 @@ export function Pitch({ lineup, maybe = 0, small, selected, onSpot }: {
   selected?: number;
   onSpot?: (spot: number) => void;
 }) {
-  const { member, name } = useLeagueData();
+  const { member, name, avatarUrl } = useLeagueData();
   const [w, setW] = useState(0);
   const places = placesOf(lineup.formation);
   const widest = Math.max(...places.map((p) => places.filter((q) => q.y === p.y).length));
@@ -91,6 +91,10 @@ export function Pitch({ lineup, maybe = 0, small, selected, onSpot }: {
                     {id ? <Avatar member={member(id)} size={size - (on ? 8 : 4)} shirt={p.role === 'POR' ? 'keeper' : 'field'} /> : (
                       <Text allowFontScaling={false} style={{ fontFamily: font.semibold, fontSize: size * (unsure.has(i) ? 0.44 : 0.27), lineHeight: size * 0.6, color: unsure.has(i) || on ? club.goldLight : '#FFFFFF' }}>{unsure.has(i) ? '?' : small ? '' : p.role}</Text>
                     )}
+                    {/* con la foto il numero sta in un bollino, come sulla carta */}
+                    {!small && !!id && member(id)?.shirt_number != null && !!avatarUrl(member(id)) && (
+                      <View style={styles.badge}><Text allowFontScaling={false} style={styles.badgeText}>{member(id)!.shirt_number}</Text></View>
+                    )}
                   </View>
                   {!small && <Text v="tiny" numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.name, on && styles.chosen]}>{id ? name(id) : ' '}</Text>}
                 </Pressable>
@@ -110,4 +114,6 @@ const styles = StyleSheet.create({
   free: { borderStyle: 'dashed', borderColor: 'rgba(255, 255, 255, 0.8)' },
   name: { color: '#FFFFFF', fontFamily: font.semibold, maxWidth: '100%' },
   chosen: { color: club.black, backgroundColor: club.goldLight, borderRadius: 6, paddingHorizontal: 5, overflow: 'hidden' },
+  badge: { position: 'absolute', right: -7, bottom: -3, minWidth: 19, height: 19, borderRadius: 10, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: club.goldLight },
+  badgeText: { fontFamily: font.numberBold, fontSize: 14, lineHeight: 17, color: club.black, includeFontPadding: false },
 });
