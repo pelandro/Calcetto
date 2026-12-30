@@ -148,9 +148,6 @@ function Navigation() {
         </Stack.Protected>
         <Stack.Screen name="join/[code]" options={{ headerShown: false }} />
         <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="prova-pannello" options={sheet} />
-        <Stack.Screen name="prova-pannello-vecchio" options={sheet} />
-        <Stack.Screen name="prova-carta" options={{ title: 'Carta' }} />
       </Stack>
       </SafeAreaInsetsContext.Provider>
     </View>

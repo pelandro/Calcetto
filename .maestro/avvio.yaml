@@ -1,87 +1,62 @@
 appId: it.terzotempo.app
 ---
-# TEMPORANEO: solo la prova dello scorrimento. Si rimette com'era subito dopo.
+# L'app si apre sul benvenuto e le schermate di accesso rispondono al tocco.
+# Attese lunghe apposta: sui Mac di GitHub piu' lenti un tocco puo' arrivare all'app anche dopo mezzo minuto.
 - launchApp
 - extendedWaitUntil:
     visible: Crea il tuo account
     timeout: 90000
-- openLink: ognissanti://prova-pannello-vecchio
+- takeScreenshot: schermate/1-benvenuto
 - tapOn:
-    text: Apri|Open
-    optional: true
+    id: to-sign-up
 - extendedWaitUntil:
-    visible: Pannello vecchio
-    timeout: 90000
-- takeScreenshot: schermate/a-vecchio
-- swipe:
-    start: 50%, 80%
-    end: 50%, 30%
-- waitForAnimationToEnd
-- takeScreenshot: schermate/b-vecchio-dopo-il-dito
+    visible: Nome e cognome
+    timeout: 60000
+- tapOn:
+    id: name
+- inputText: Mario Rossi
+- tapOn:
+    id: email
+- inputText: mario@example.com
+- takeScreenshot: schermate/2-iscrizione
 - killApp
 - launchApp
 - extendedWaitUntil:
-    visible: Crea il tuo account
-    timeout: 90000
-- openLink: ognissanti://prova-pannello
-- tapOn:
-    text: Apri|Open
-    optional: true
-- extendedWaitUntil:
-    visible: Pannello nuovo
-    timeout: 90000
-- takeScreenshot: schermate/c-nuovo
-- scrollUntilVisible:
-    element:
-      id: prova-tasto
-    timeout: 60000
-- takeScreenshot: schermate/d-nuovo-in-fondo
-- scrollUntilVisible:
-    element:
-      id: prova-campo
-    direction: UP
+    visible: Ho già un account
     timeout: 60000
 - tapOn:
-    id: prova-campo
-- waitForAnimationToEnd
-- takeScreenshot: schermate/e-tastiera
-- scrollUntilVisible:
-    element:
-      id: prova-tasto
+    id: to-sign-in
+- extendedWaitUntil:
+    visible: Password dimenticata.*
     timeout: 60000
-- takeScreenshot: schermate/f-tastiera-in-fondo
-- tapOn:
-    id: prova-tasto
-- waitForAnimationToEnd
-- takeScreenshot: schermate/g-toccato
-- killApp
-- launchApp
+- takeScreenshot: schermate/3-accesso
+- tapOn: Password dimenticata.*
 - extendedWaitUntil:
-    visible: Crea il tuo account
-    timeout: 90000
-- openLink: ognissanti://prova-pannello?righe=2
-- tapOn:
-    text: Apri|Open
-    optional: true
-- extendedWaitUntil:
-    visible: Pannello nuovo
-    timeout: 90000
-- takeScreenshot: schermate/h-corto
-- killApp
-- launchApp
-- extendedWaitUntil:
-    visible: Crea il tuo account
-    timeout: 90000
-- openLink: ognissanti://prova-carta
-- tapOn:
-    text: Apri|Open
-    optional: true
-- extendedWaitUntil:
-    visible: Sotto 1
-    timeout: 90000
-- takeScreenshot: schermate/i-carta
-- swipe:
-    start: 50%, 40%
-    end: 50%, 8%
-- waitForAnimationToEnd
-- takeScreenshot: schermate/l-carta-dopo-il-dito
+    visible: Manda il codice
+    timeout: 60000
+- takeScreenshot: schermate/4-recupero
+# La stessa app a cui iOS nega il portachiavi deve aprirsi lo stesso, riaprirsi e rispondere. Il resto del percorso e' identico.
+# Su Android questa versione non esiste.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - killApp
+      - launchApp:
+          appId: it.terzotempo.app.negato
+      - extendedWaitUntil:
+          visible: Crea il tuo account
+          timeout: 90000
+      - takeScreenshot: schermate/5-senza-portachiavi
+      - killApp: it.terzotempo.app.negato
+      - launchApp:
+          appId: it.terzotempo.app.negato
+      - extendedWaitUntil:
+          visible: Ho già un account
+          timeout: 60000
+      - tapOn:
+          id: to-sign-in
+      - extendedWaitUntil:
+          visible: Password dimenticata.*
+          timeout: 60000
+      - takeScreenshot: schermate/6-accesso-senza-portachiavi
