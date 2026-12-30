@@ -62,6 +62,7 @@ jobs:
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
         run: node scripts/supabase-public-key.mjs
       - run: npm ci --no-audit --no-fund
+      - run: scripts/ios-attesa.sh
       - run: npx expo prebuild --platform ios --no-install
       - uses: ./.github/actions/librerie-compilate
         with: { nome: telefono }

@@ -6,6 +6,7 @@
 set -euo pipefail
 sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
 [ "${sdk%%.*}" -ge 27 ] || { echo "::error::Trovato l'SDK iOS $sdk: serve la 27 (Xcode 27)"; exit 1; }
+scripts/ios-attesa.sh
 npx expo prebuild --platform ios --no-install
 (cd ios && pod install)
 scheme=$(basename ios/*.xcworkspace .xcworkspace)
