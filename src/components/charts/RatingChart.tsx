@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import type { HistoryEntry } from '@/domain/types';
 import { shownOverall } from '@/domain/xp';
 import { fmtShort, fmtVote } from '@/lib/format';
 import { useTheme } from '@/theme';
+import { useOnScreen } from '@/ui/motion';
 import { Text } from '@/ui/Text';
 
 const H = 168;
@@ -21,6 +23,12 @@ export function RatingChart({ history, onOpen }: { history: HistoryEntry[]; onOp
   const [picked, setPicked] = useState<number | null>(null);
   const index = Math.min(picked ?? data.length - 1, data.length - 1);
   const selected = data[index];
+  // la linea si disegna da sinistra a destra la prima volta che la si vede
+  const plot = useRef<ComponentRef<typeof View>>(null);
+  const seen = useOnScreen(plot);
+  const drawn = useSharedValue(0);
+  useEffect(() => { if (seen) drawn.value = withTiming(1, { duration: 900, easing: Easing.out(Easing.quad) }); }, [seen, drawn]);
+  const reveal = useAnimatedStyle(() => ({ width: drawn.value * w }));
   if (data.length < 2) return null;
 
   const values = data.flatMap((h) => [h.rating!, h.overall_after! / 10]);
@@ -49,6 +57,9 @@ export function RatingChart({ history, onOpen }: { history: HistoryEntry[]; onOp
         </View>
       </Pressable>
       <View
+        ref={plot}
+        // senza, su Android la vista puo' essere appiattita e non si fa misurare
+        collapsable={false}
         onLayout={(e) => setW(e.nativeEvent.layout.width)}
         onStartShouldSetResponder={() => true}
         onMoveShouldSetResponder={() => true}
@@ -57,6 +68,7 @@ export function RatingChart({ history, onOpen }: { history: HistoryEntry[]; onOp
         onResponderMove={(e) => pick(e.nativeEvent.locationX)}
         style={{ height: H }}>
         {w > 0 && (
+          <Animated.View style={[{ height: H, overflow: 'hidden', pointerEvents: 'none' }, reveal]}>
           <Svg width={w} height={H} style={{ pointerEvents: 'none' }}>
             {ticks.map((t) => (
               <Line key={t} x1={PAD.left} x2={w - PAD.right} y1={y(t)} y2={y(t)} stroke={c.track} strokeWidth={1.5} strokeDasharray="0.1 9" strokeLinecap="round" />
@@ -74,6 +86,7 @@ export function RatingChart({ history, onOpen }: { history: HistoryEntry[]; onOp
             ))}
             <Rect width={w} height={H} fill="transparent" />
           </Svg>
+          </Animated.View>
         )}
         {ticks.map((t) => (
           <Text key={t} v="tiny" tone="faint" allowFontScaling={false} style={{ position: 'absolute', left: 0, top: y(t) - 8, pointerEvents: 'none' }}>{t}</Text>

@@ -23,7 +23,7 @@ export default function Dates() {
   const { canManage } = useCurrentLeague();
   const query = useMatch(id);
   const { data } = query;
-  if (!data) return <Screen><Loading of={query}><Skeleton height={320} /></Loading></Screen>;
+  if (!data) return <Screen loading><Loading of={query}><Skeleton height={320} /></Loading></Screen>;
   if (isPolling(data.match)) return <Vote d={data} canManage={canManage} />;
   if (data.match.status === 'scheduled' && canManage) return <Propose d={data} />;
   return <Screen><Empty icon="calendarPlus" title="La data è decisa" body={`Si gioca ${fmtDay(data.match.starts_at).toLowerCase()} alle ${fmtTime(data.match.starts_at)}.`} action="Vai alla partita" onAction={() => router.back()} /></Screen>;

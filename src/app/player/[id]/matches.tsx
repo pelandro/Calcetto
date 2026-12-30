@@ -16,7 +16,7 @@ export default function PlayerMatches() {
   const { seasons } = useLeagueData();
   const query = useQuery(historyQuery(league.id, id));
   const { data } = query;
-  if (!data) return <Screen><Loading of={query}><Skeleton height={400} /></Loading></Screen>;
+  if (!data) return <Screen loading><Loading of={query}><Skeleton height={400} /></Loading></Screen>;
   const sorted = [...data].sort((a, b) => b.starts_at.localeCompare(a.starts_at));
   return (
     <Screen>

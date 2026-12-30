@@ -34,7 +34,7 @@ export default function Roster() {
   const toast = useToast();
   // stessa coda delle risposte personali: si possono segnare dieci amici di fila, anche senza rete
   const set = useMutation<unknown, AppError, RsvpVars>({ mutationKey: RSVP, onError: (e) => toast(e.message, 'error') });
-  if (!data) return <Screen><Loading of={query}><Skeleton height={400} /></Loading></Screen>;
+  if (!data) return <Screen loading><Loading of={query}><Skeleton height={400} /></Loading></Screen>;
   const answer = new Map(data.roster.map((r) => [r.member_id, r]));
   return (
     <Screen refresh>

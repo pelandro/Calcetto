@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FullWindowOverlay } from 'react-native-screens';
 import { success, warning } from '@/lib/haptics';
 import { radius, useTheme } from '@/theme';
+import { Foliage } from '@/components/club/Foliage';
 import { Button } from './Button';
 import { Icon, type IconName } from './icons';
 import { Text } from './Text';
@@ -76,6 +77,8 @@ export function Empty({ icon, title, body, action, onAction }: { icon: IconName;
   const { c } = useTheme();
   return (
     <View style={[styles.empty, { backgroundColor: c.surface }]}>
+      {/* le foglie dello stemma, tenui, in un angolo: un vuoto che resta della squadra */}
+      <Foliage width={130} style={styles.leaves} />
       <View style={[styles.emptyIcon, { backgroundColor: c.raised }]}><Icon name={icon} size={22} color={c.text} /></View>
       <View style={{ gap: 4 }}>
         <Text v="label">{title}</Text>
@@ -117,6 +120,7 @@ const styles = StyleSheet.create({
   toastWrap: { position: 'absolute', left: 16, right: 16, alignItems: 'center', zIndex: 50 },
   toast: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 24, maxWidth: 480 },
   offline: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingBottom: 8 },
-  empty: { borderRadius: radius.surface, padding: 20, gap: 14 },
+  empty: { borderRadius: radius.surface, padding: 20, gap: 14, overflow: 'hidden' },
+  leaves: { position: 'absolute', right: -18, top: 0, opacity: 0.28, transform: [{ rotate: '180deg' }], pointerEvents: 'none' },
   emptyIcon: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
 });

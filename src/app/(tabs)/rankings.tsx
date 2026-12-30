@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, LayoutAnimationConfig, LinearTransition } from 'react-native-reanimated';
 import { PlayerCard } from '@/components/card/PlayerCard';
 import { statsQuery } from '@/data/queries';
 import { rank, RANKINGS, type RankedRow, type RankingKey } from '@/domain/rankings';
@@ -32,6 +33,9 @@ export default function Rankings() {
   // a pari merito il primo posto e' di tutti
   const leaders = official.filter((r) => r.position === 1);
   const short = rows.filter((r) => r.position === null);
+  // con un primo solo e almeno tre in classifica c'e' il podio; chi resta sta nell'elenco
+  const podium = leaders.length === 1 && official.length >= 3;
+  const rest = official.slice(podium ? 3 : leaders.length);
   const archived = seasons.filter((s) => s.status === 'archived');
 
   return (
@@ -54,17 +58,19 @@ export default function Rankings() {
       ) : rows.length === 0 ? (
         <Empty icon="trophy" title="Ancora nessuno in classifica" body="Si riempie da sola dopo la prima partita con le pagelle." />
       ) : (
-        <>
-          {leaders.length === 1 && <Leader row={leaders[0]} label={def.label} value={def.format(leaders[0].value)} detail={def.detail(leaders[0].stats)} />}
+        // cambiando classifica ognuno scivola al posto nuovo; all'apertura tutto e' gia' fermo
+        <LayoutAnimationConfig skipEntering>
+          {podium && <Podium rows={official.slice(0, 3)} def={def} />}
+          {!podium && leaders.length === 1 && <Leader row={leaders[0]} label={def.label} value={def.format(leaders[0].value)} detail={def.detail(leaders[0].stats)} />}
           {leaders.length > 1 && <Tied rows={leaders} label={def.label} value={def.format(leaders[0].value)} />}
-          {official.length > leaders.length && <Group>{official.slice(leaders.length).map((r) => <Line key={r.stats.member_id} row={r} value={def.format(r.value)} detail={def.detail(r.stats)} />)}</Group>}
+          {rest.length > 0 && <Group>{rest.map((r) => <Line key={r.stats.member_id} row={r} value={def.format(r.value)} detail={def.detail(r.stats)} />)}</Group>}
           {short.length > 0 && (
             <Section title="Fuori classifica" gap={10}>
               <Text v="small" tone="dim">Servono almeno {league.ranking_min_matches} partite votate{scope === 'career' ? '' : ' in questa stagione'}.</Text>
               <Group>{short.map((r) => <Line key={r.stats.member_id} row={r} value={def.format(r.value)} detail={def.detail(r.stats)} />)}</Group>
             </Section>
           )}
-        </>
+        </LayoutAnimationConfig>
       )}
     </Screen>
   );
@@ -85,6 +91,50 @@ function Leader({ row, label, value, detail }: { row: RankedRow; label: string; 
         <Text v="small" tone="dim">{detail}</Text>
       </View>
     </Pressable>
+  );
+}
+
+/** I primi tre con la loro carta: al centro e piu' in alto il primo, ai lati il secondo e il terzo. */
+function Podium({ rows, def }: { rows: RankedRow[]; def: (typeof RANKINGS)[number] }) {
+  const { c } = useTheme();
+  const { width } = useWindowDimensions();
+  const { member, playerOf, cardOf, career, name } = useLeagueData();
+  const { me } = useCurrentLeague();
+  // spazio dentro la superficie, meno le due fessure: il primo vale un quarto in piu' degli altri
+  const inner = Math.min(width, 640) - 40 - 28 - 16;
+  const side = Math.floor(inner / 3.25);
+  const places = [
+    { row: rows[1], w: side, step: 62, size: 27 },
+    { row: rows[0], w: Math.floor(inner - side * 2), step: 88, size: 38 },
+    { row: rows[2], w: side, step: 46, size: 27 },
+  ];
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 14, paddingBottom: 0, borderRadius: radius.surface, backgroundColor: c.surface }}>
+      {places.map(({ row, w, step, size }) => {
+        const id = row.stats.member_id;
+        const m = member(id);
+        if (!m) return null;
+        const first = row.position === 1;
+        const value = def.format(row.value);
+        return (
+          <Animated.View key={id} layout={LinearTransition.duration(320)} entering={FadeIn.duration(220)} style={{ width: w }}>
+            <Pressable
+              testID={`rank-${row.position}`}
+              accessibilityRole="button"
+              accessibilityLabel={`${row.position}°, ${name(id)}, ${def.label} ${value}. ${def.detail(row.stats)}`}
+              onPress={() => router.push(`/player/${id}`)}
+              style={({ pressed }) => [{ alignItems: 'center', gap: 6 }, pressed && { opacity: 0.75 }]}>
+              <PlayerCard compact player={playerOf(m)} stats={career.get(id)} card={cardOf(id)} width={w} />
+              <View style={{ alignSelf: 'stretch', minHeight: step, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, gap: 2, borderTopLeftRadius: 16, borderTopRightRadius: 16, backgroundColor: first ? c.highlight : c.raised }}>
+                <Num bold size={size} color={first ? c.onHighlight : c.text}>{value}</Num>
+                <Text v="tiny" tone={first ? 'onHighlight' : 'dim'}>{row.position}° posto</Text>
+                {id === me.id && <You />}
+              </View>
+            </Pressable>
+          </Animated.View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -120,6 +170,7 @@ function Line({ row, value, detail }: { row: RankedRow; value: string; detail: s
   const id = row.stats.member_id;
   const mine = id === me.id;
   return (
+    <Animated.View layout={LinearTransition.duration(280)} entering={FadeIn.duration(220)}>
     <Pressable
       testID={`rank-${row.position ?? 'out'}`}
       accessibilityRole="button"
@@ -138,6 +189,7 @@ function Line({ row, value, detail }: { row: RankedRow; value: string; detail: s
       </View>
       <Num size={29}>{value}</Num>
     </Pressable>
+    </Animated.View>
   );
 }
 

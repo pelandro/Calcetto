@@ -1,13 +1,19 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
+import { CLUB_TONES } from '@/components/club/ClubBackdrop';
+import { ClubBanner } from '@/components/club/ClubBanner';
+import { awardList } from '@/domain/cards';
 import { api, useAction } from '@/data/actions';
-import { count, fmtFull, fmtShort } from '@/lib/format';
+import { count, fmtFull, fmtShort, joinNames } from '@/lib/format';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
+import { useTheme } from '@/theme';
 import { Button } from '@/ui/Button';
 import { confirm } from '@/ui/dialog';
 import { Field } from '@/ui/Field';
 import { useToast } from '@/ui/feedback';
+import { IconBadge } from '@/ui/IconBadge';
 import { Group, Row, Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
@@ -20,10 +26,13 @@ const following = (name: string) => {
 
 export default function Seasons() {
   const { league, canGovern } = useCurrentLeague();
-  const { seasons, season, matches } = useLeagueData();
+  const { c } = useTheme();
+  const { seasons, season, matches, archive, name: nameOf } = useLeagueData();
   const toast = useToast();
-  const [name, setName] = useState(season?.name ?? '');
-  const [next, setNext] = useState(following(season?.name ?? ''));
+  const [typedName, setName] = useState<string | null>(null);
+  const [typedNext, setNext] = useState<string | null>(null);
+  const name = typedName ?? season?.name ?? '';
+  const next = typedNext ?? following(season?.name ?? '');
   const opts = (message: string) => ({ leagueId: league.id, onSuccess: () => toast(message), onError: (e: Error) => toast(e.message, 'error') });
   const rename = useAction(() => api.renameSeason(season!.id, name), opts('Stagione rinominata'));
   const close = useAction(() => api.closeSeason(season!.id, next), {
@@ -32,23 +41,33 @@ export default function Seasons() {
   });
   const played = (id: string) => count(matches.filter((m) => m.season_id === id && m.score_a !== null && m.status !== 'cancelled').length, 'partita', 'partite');
   const archived = seasons.filter((s) => s.status === 'archived');
+  const bestOf = (id: string) => {
+    const awards = archive.find((a) => a.season.id === id)?.awards;
+    const best = awards && awardList(awards).find((a) => a.kind === 'best_player');
+    return best ? `, miglior giocatore ${joinNames(best.who.map(nameOf))}` : '';
+  };
 
   return (
     <Screen refresh>
       {season && (
-        <Section title={season.name}>
-          <Text tone="dim">In corso dal {fmtFull(season.started_at)}, {played(season.id)}.</Text>
+        <View style={{ gap: 12 }}>
+          <ClubBanner tone="maroon">
+            <View>
+              <Text v="title" style={{ color: CLUB_TONES.maroon.loud }}>{season.name}</Text>
+              <Text style={{ color: CLUB_TONES.maroon.ink }}>In corso dal {fmtFull(season.started_at)}, {played(season.id)}.</Text>
+            </View>
+          </ClubBanner>
           {canGovern && (
             <>
               <Field label="Nome" testID="season-name" value={name} onChangeText={setName} maxLength={30} />
               {name.trim() !== season.name && <Button kind="secondary" title="Rinomina" busy={rename.busy} disabled={!name.trim()} onPress={() => rename.run()} />}
             </>
           )}
-        </Section>
+        </View>
       )}
       <Section title="Archivio">
         {archived.length ? (
-          <Group>{archived.map((s) => <Row key={s.id} testID={`season-${s.name}`} title={s.name} subtitle={`${fmtShort(s.started_at)} - ${fmtFull(s.ended_at!)}, ${played(s.id)}`} onPress={() => router.push(`/season/${s.id}`)} />)}</Group>
+          <Group>{archived.map((s) => <Row key={s.id} testID={`season-${s.name}`} title={s.name} left={<IconBadge name="trophy" fill={c.highlight} ink={c.onHighlight} />} subtitle={`${fmtShort(s.started_at)} - ${fmtFull(s.ended_at!)}, ${played(s.id)}${bestOf(s.id)}`} subtitleLines={3} onPress={() => router.push(`/season/${s.id}`)} />)}</Group>
         ) : (
           <Text tone="dim">Le stagioni concluse finiscono qui, con classifiche e premi.</Text>
         )}

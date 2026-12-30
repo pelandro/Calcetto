@@ -37,7 +37,7 @@ export default function Voting() {
   const reopen = useAction(() => api.reopenVoting(id, Number(hours)), opts('Votazione aggiornata'));
   const voidBallot = useAction((voter: string) => api.voidBallot(id, voter, reason), opts('Scheda annullata'));
 
-  if (!data) return <Screen><Loading of={query}><Skeleton height={300} /></Loading></Screen>;
+  if (!data) return <Screen loading><Loading of={query}><Skeleton height={300} /></Loading></Screen>;
   const m = data.match;
   const open = m.status === 'voting';
   const voters = data.voting.filter((v) => v.can_vote);

@@ -9,12 +9,20 @@ import type { Match, RecordKind } from '@/domain/types';
 import { fmtAvg, fmtFull, joinNames } from '@/lib/format';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
+import { PlayerCard } from '@/components/card/PlayerCard';
+import { CLUB_TONES } from '@/components/club/ClubBackdrop';
+import { ClubBanner } from '@/components/club/ClubBanner';
+import { useTheme } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { Empty, Loading, Skeleton } from '@/ui/feedback';
+import { IconBadge } from '@/ui/IconBadge';
+import type { IconName } from '@/ui/icons';
 import { Group, Row, Section } from '@/ui/List';
 import { Num } from '@/ui/Num';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
+
+const RECORD_ICON: Record<RecordKind, IconName> = { win: 'trophy', win_streak: 'flame', goals: 'ball', rating: 'star', played_streak: 'users', goal_streak: 'flame' };
 
 const RECORD: Record<RecordKind, { title: string; value: (v: number, m: Match | undefined) => string }> = {
   win: { title: 'Vittoria più larga', value: (v, m) => (m ? `${m.score_a}–${m.score_b}` : `+${v}`) },
@@ -28,17 +36,37 @@ const RECORD: Record<RecordKind, { title: string; value: (v: number, m: Match | 
 /** La bacheca della squadra: i record di sempre, le coppie che vincono, le stagioni passate. */
 export default function Hall() {
   const { league } = useCurrentLeague();
-  const { name, member, matches, archive } = useLeagueData();
+  const { c } = useTheme();
+  const { name, member, matches, archive, playerOf, cardOf, career } = useLeagueData();
   const bests = useQuery(recordsQuery(league.id));
   const together = useQuery(partnershipsQuery(league.id, null));
-  if (!bests.data || !together.data) return <Screen><Loading of={[bests, together]}><Skeleton height={360} /><Skeleton height={180} /></Loading></Screen>;
+  if (!bests.data || !together.data) return <Screen loading><Loading of={[bests, together]}><Skeleton height={360} /><Skeleton height={180} /></Loading></Screen>;
   const records = recordsOf(bests.data);
   const pairs = bestPairs(together.data, 3);
   const rivals = rivalRecords(matches);
   if (!records.length && !archive.length && !rivals.length) return <Screen refresh><Empty icon="medal" title="Ancora nessun record" body="Si comincia dalla prima partita con il risultato." /></Screen>;
 
+  const played = matches.filter((m) => m.status !== 'cancelled' && m.score_a !== null);
+  const outside = played.filter((m) => !m.internal);
+  const totals = [
+    { label: 'Partite', value: played.length },
+    { label: 'Vittorie', value: outside.filter((m) => m.score_a! > (m.score_b ?? 0)).length },
+    { label: 'Gol fatti', value: outside.reduce((n, m) => n + m.score_a!, 0) },
+  ];
+
   return (
     <Screen refresh>
+      <ClubBanner tone="maroon">
+        <Text v="heading" style={{ color: CLUB_TONES.maroon.ink }}>{league.name}</Text>
+        <View style={{ flexDirection: 'row', gap: 26 }}>
+          {totals.map((t) => (
+            <View key={t.label} accessible accessibilityLabel={`${t.label}: ${t.value}`}>
+              <Num bold size={44} color={CLUB_TONES.maroon.loud}>{t.value}</Num>
+              <Text v="small" style={{ color: CLUB_TONES.maroon.dim }}>{t.label}</Text>
+            </View>
+          ))}
+        </View>
+      </ClubBanner>
       {records.length > 0 && (
         <Section title="Record">
           <Group>
@@ -50,6 +78,7 @@ export default function Hall() {
                 <Row
                   key={r.kind}
                   testID={`record-${r.kind}`}
+                  left={<IconBadge name={RECORD_ICON[r.kind]} ink={c.accentInk} />}
                   title={title}
                   subtitle={[r.who.length ? joinNames(r.who.map(name)) : r.kind === 'win' && m && `Contro ${m.team_b_name}`, r.who.length < 2 && when].filter(Boolean).join(', ')}
                   right={<Num size={32}>{value(r.value, m)}</Num>}
@@ -101,7 +130,8 @@ export default function Hall() {
           <Group>
             {archive.map(({ season, awards }) => {
               const best = awardList(awards).find((a) => a.kind === 'best_player');
-              return <Row key={season.id} left={best && <Avatar member={member(best.who[0])} size={40} />} title={season.name} subtitle={best ? `${joinNames(best.who.map(name))}, miglior giocatore` : 'Senza premi'} onPress={() => router.push(`/season/${season.id}`)} />;
+              const winner = best && member(best.who[0]);
+              return <Row key={season.id} left={winner ? <PlayerCard compact player={playerOf(winner)} stats={career.get(winner.id)} card={cardOf(winner.id)} width={62} /> : <IconBadge name="trophy" />} title={season.name} subtitle={best ? `${joinNames(best.who.map(name))}, miglior giocatore` : 'Senza premi'} onPress={() => router.push(`/season/${season.id}`)} />;
             })}
           </Group>
         </Section>

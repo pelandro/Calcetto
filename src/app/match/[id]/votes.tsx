@@ -41,7 +41,7 @@ export default function Votes() {
       </Screen>
     );
   }
-  if (!m || !query.data) return <Screen><Loading of={[detail, query]}><Skeleton height={44} /><Skeleton height={180} /><Skeleton height={180} /></Loading></Screen>;
+  if (!m || !query.data) return <Screen loading><Loading of={[detail, query]}><Skeleton height={44} /><Skeleton height={180} /><Skeleton height={180} /></Loading></Screen>;
 
   const groups = groupVotes(query.data, by, name);
   const received = detail.data!.ratings.reduce((n, r) => n + r.votes_count, 0);
