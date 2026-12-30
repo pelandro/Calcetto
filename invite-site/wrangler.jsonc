@@ -1,10 +1,18 @@
-// Pubblicazione su Cloudflare (Workers con soli file statici). Il nome deve essere uguale a quello del progetto su Cloudflare.
+// Pubblicazione su Cloudflare (Workers: file statici piu' il controllo anti-pausa). Il nome deve essere uguale a quello del progetto su Cloudflare.
 {
   "name": "ognissanti",
   "compatibility_date": "2026-12-01",
+  "main": "worker.js",
   "assets": {
     "directory": "./",
+    "binding": "ASSETS",
     // /join/CODICE non e' un file: si risponde con index.html, che legge il codice dall'indirizzo
-    "not_found_handling": "single-page-application"
-  }
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/controllo"]
+  },
+  // sei volte al giorno
+  "triggers": { "crons": ["17 */4 * * *"] },
+  // le variabili messe a mano nel pannello restano a ogni pubblicazione
+  "keep_vars": true,
+  "observability": { "enabled": true }
 }

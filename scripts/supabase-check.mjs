@@ -14,6 +14,9 @@ const run = async () => {
     if (![401, 403].includes(res.status)) problems.push(`${t} (${res.status})`);
   }
   if (problems.length) throw new Error(`Risposta inattesa a un estraneo: ${problems.join(', ')}`);
+  // la domanda che il sito degli inviti fa per non far mettere in pausa il progetto
+  const ping = await fetch(`${url}/rest/v1/rpc/ping`, { method: 'POST', headers: { apikey: key } });
+  if (!ping.ok) throw new Error(`Il controllo anti-pausa non risponde (${ping.status})`);
   console.log('::notice::Database online: registrazione via codice attiva, nessuna tabella leggibile da estranei');
 };
 
