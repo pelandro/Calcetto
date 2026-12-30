@@ -16,9 +16,15 @@ pronto() {
 installa() {
   pronto
   adb install "$1"
-  adb shell settings put system system_locales it-IT || true
-  # le finestre «non risponde» delle app del telefono simulato coprirebbero la nostra
+  # Una finestra «non risponde» di un'app del telefono simulato coprirebbe la nostra. Si spegne quella che di solito
+  # si blocca all'avvio (spegnendola si chiude anche la sua finestra) e si nascondono le prossime: l'impostazione
+  # si rilegge solo quando cambia la configurazione, da qui il giro sulla grandezza dei caratteri.
+  adb shell pm disable-user --user 0 com.google.android.googlesdksetup || true
   adb shell settings put global hide_error_dialogs 1
+  adb shell settings put system font_scale 1.01
+  sleep 3
+  adb shell settings put system font_scale 1.0
+  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null || true
   pronto
   adb logcat -c
 }
