@@ -44,7 +44,8 @@ function Guest({ m }: { m: Member | undefined }) {
   const [name, setName] = useState(m?.name ?? '');
   const [role, setRole] = useState<Role | null>(m?.primary_role ?? 'JOL');
   const savedShirt = m?.shirt_number?.toString() ?? '';
-  const [shirt, setShirt] = useState(savedShirt);
+  const [typedShirt, setShirt] = useState<string | null>(null);
+  const shirt = typedShirt ?? savedShirt;
   const holder = useShirtHolder(shirt, m?.id);
   const save = useAction(async () => {
     const guest = (await api.saveGuest(league.id, m?.id ?? null, name, role!)) as string;
@@ -151,7 +152,9 @@ function Permissions({ m }: { m: Member }) {
 /** Il numero di un compagno: lui lo cambia dal suo profilo, admin e vice anche da qui. */
 function Shirt({ m }: { m: Member }) {
   const saved = m.shirt_number?.toString() ?? '';
-  const [shirt, setShirt] = useState(saved);
+  // finche' non lo si tocca vale quello salvato: se lo cambia l'interessato a scheda aperta, si vede il nuovo
+  const [typed, setShirt] = useState<string | null>(null);
+  const shirt = typed ?? saved;
   const holder = useShirtHolder(shirt, m.id);
   const save = useMemberAction(() => api.setShirtNumber(m.id, parseShirt(shirt)), 'Numero salvato');
   return (

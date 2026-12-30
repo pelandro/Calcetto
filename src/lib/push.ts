@@ -56,9 +56,10 @@ export async function syncPushToken() {
   }
 }
 
-/** Numero sull'icona: quante pagelle aspettano ancora i tuoi voti. Le push lo aggiornano ad app chiusa. */
+/** Numero sull'icona: quante pagelle aspettano ancora i tuoi voti. Le push lo aggiornano ad app chiusa.
+ *  Solo su iPhone: su Android il pallino lo mette il telefono, e portare il numero a zero cancellerebbe le notifiche dalla tendina. */
 export async function setBadge(n: number) {
-  if (native) await Notifications.setBadgeCountAsync(n).catch(() => {}); // senza permesso l'icona resta com'e'
+  if (Platform.OS === 'ios') await Notifications.setBadgeCountAsync(n).catch(() => {}); // senza permesso l'icona resta com'e'
 }
 
 export async function unregisterPush() {
