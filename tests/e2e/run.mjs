@@ -730,6 +730,16 @@ await step('Numero di maglia: uno per ciascuno, e chi prova a prendere quello di
   await beppe.see('Il 7 è già di Anna');
   await beppe.shot('numero-preso');
   must(await beppe.t('save-profile').isDisabled(), 'si può salvare un numero già preso');
+
+  // anche un ospite ha il suo, scelto insieme al nome
+  await anna.go('/league/member');
+  await anna.type('guest-name', 'Nino');
+  await anna.type('shirt-number', '7');
+  must(await anna.t('save-guest').isDisabled(), 'un ospite può prendere un numero già preso');
+  await anna.type('shirt-number', '99');
+  await anna.tap('save-guest');
+  await until(async () => (await row("select shirt_number from members_view where league_id = $1 and name = 'Nino'", [leagueId]))?.shirt_number === 99, 'l\'ospite non ha il suo numero');
+  await db.query("delete from league_members where league_id = $1 and guest_name = 'Nino'", [leagueId]);
 });
 
 await step('Un assist senza marcatore conta, e il gol resta di nessuno', async () => {

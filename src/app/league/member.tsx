@@ -46,10 +46,20 @@ function Guest({ m }: { m: Member | undefined }) {
   const savedShirt = m?.shirt_number?.toString() ?? '';
   const [shirt, setShirt] = useState(savedShirt);
   const holder = useShirtHolder(shirt, m?.id);
-  const save = useMemberAction(async () => {
+  const save = useAction(async () => {
     const guest = (await api.saveGuest(league.id, m?.id ?? null, name, role!)) as string;
-    if (shirt !== savedShirt) await api.setShirtNumber(guest, parseShirt(shirt));
-  }, m ? 'Ospite aggiornato' : 'Ospite aggiunto');
+    // l'ospite a questo punto c'e': se il numero viene rifiutato si chiude lo stesso, o riprovando se ne creerebbe un doppione
+    if (shirt === savedShirt) return null;
+    return api.setShirtNumber(guest, parseShirt(shirt)).then(() => null, (e: Error) => e.message);
+  }, {
+    leagueId: league.id,
+    onSuccess: (refused) => {
+      const done = m ? 'Ospite aggiornato' : 'Ospite aggiunto';
+      toast(refused ? `${done}, ma senza il numero. ${refused}` : done, refused ? 'error' : undefined);
+      router.back();
+    },
+    onError: (e) => toast(e.message, 'error'),
+  });
   const claim = useAction(() => api.guestClaim(m!.id), { onSuccess: (code) => void shareInvite(league, code, m!.name), onError: (e) => toast(e.message, 'error') });
   if (m && m.status !== 'active') return <Restore m={m} />;
   const fresh = !!m && neverPlayed(m);
