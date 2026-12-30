@@ -47,7 +47,7 @@ export default function Roster() {
               {!narrow && <Avatar member={m} size={38} />}
               <View style={{ flex: 1 }}>
                 <Text v="strong" numberOfLines={1}>{m.name}</Text>
-                <Text v="small" tone="dim" numberOfLines={1}>{[m.is_guest && 'Ospite', r?.waitlisted ? 'in attesa' : r?.response ? THEIRS[r.response] : !m.is_guest && 'Nessuna risposta'].filter(Boolean).join(', ').replace(/^./, (x) => x.toUpperCase())}</Text>
+                <Text v="small" tone="dim" numberOfLines={2}>{[m.is_guest && 'Ospite', r?.waitlisted ? 'in attesa' : r?.response ? THEIRS[r.response] : !m.is_guest && 'Nessuna risposta'].filter(Boolean).join(', ').replace(/^./, (x) => x.toUpperCase())}</Text>
               </View>
               {OPTIONS.map((o) => {
                 const on = r?.response === o.value;

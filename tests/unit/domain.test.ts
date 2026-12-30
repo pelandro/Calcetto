@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { activeCard, worstOf, awardList, cardName, milestoneJustReached, nextMilestone, nextLevel, levelFor, type CardContext } from '@/domain/cards';
 import { kitFor } from '@/components/card/kits';
 import { keysFor } from '@/data/keys';
-import { headToHead, outcome } from '@/domain/explain';
+import { headToHead, outcome, roleAverages, roleHighlights } from '@/domain/explain';
 import { fmtXp, overallOf, progressOf, shownOverall, toOverall, xpLines } from '@/domain/xp';
 import { rebase, sameFields } from '@/domain/form';
 import { callMessage, debtsMessage, scorersOf, voteMessage } from '@/domain/messages';
 import { canEditMember, canSeeVotes, permissionsOf, visibilityOf } from '@/domain/permissions';
 import { rank, RANKING_GROUPS, RANKINGS } from '@/domain/rankings';
 import { autoLineup, currentLineup, enter, formationsFor, move, perSide, placed, placesOf, playedRoles, reconcile, reshape, savedLineup, sidesOf, spotsOf, suggestFormation, type Lineup } from '@/domain/lineup';
-import { ageOn, birthText, parseBirth, tagOf, typeBirth } from '@/domain/person';
-import { addGoal, leftOut, removeGoal, resultProblem, resultStamp, scoreOf, setAssist, takenOff, withLineup, type ResultDraft } from '@/domain/result';
+import { ageOn, birthText, parseBirth, parseShirt, shirtHolder, tagOf, typeBirth } from '@/domain/person';
+import { addGoal, addSolo, leftOut, removeGoal, removeSolo, resultProblem, resultStamp, scoreOf, setAssist, setUnknown, soloIn, soloOf, takenOff, withLineup, type ResultDraft } from '@/domain/result';
 import { bestPairs, bondsOf, recordsOf, seasonOf, streaksOf } from '@/domain/team';
 import { balancedSplit, randomSplit, strength, type Candidate } from '@/domain/teams';
 import type { Goal, HistoryEntry, Match, Partnership, Role, RosterEntry, Side, Stats, TeamBest } from '@/domain/types';
@@ -169,6 +169,30 @@ describe('colori', () => {
   });
 });
 
+describe('media voto per ruolo', () => {
+  const role = (played: number, avg_rating: number | null) => ({ played, wins: 0, clean_sheets: 0, conceded: 0, rated: avg_rating === null ? 0 : played, avg_rating });
+  it('compare solo con almeno due ruoli, dal piu\' giocato, e non si ripete fra le voci del ruolo', () => {
+    const one = stats({ roles: { DIF: role(4, 7) } });
+    expect(roleAverages(one)).toEqual([]);
+    expect(roleHighlights('DIF', one).some((h) => h.label.startsWith('Media voto'))).toBe(true);
+    const two = stats({ roles: { DIF: role(2, 6.5), ATT: role(5, 7.5), POR: role(1, null) } });
+    expect(roleAverages(two).map((r) => [r.role, r.played, r.avg])).toEqual([['ATT', 5, 7.5], ['DIF', 2, 6.5], ['POR', 1, null]]);
+    expect(roleHighlights('DIF', two).some((h) => h.label.startsWith('Media voto'))).toBe(false);
+    expect(roleHighlights('ATT', two)).toEqual([]);
+  });
+});
+
+describe('numero di maglia', () => {
+  const people = [{ id: 'a', shirt_number: 10 }, { id: 'b', shirt_number: null }, { id: 'c', shirt_number: 0 }];
+  it('si vede chi ce l\'ha gia\', zero compreso, se stessi esclusi', () => {
+    expect([parseShirt(''), parseShirt('0'), parseShirt('07')]).toEqual([null, 0, 7]);
+    expect(shirtHolder(people, 10)?.id).toBe('a');
+    expect(shirtHolder(people, 0)?.id).toBe('c');
+    expect(shirtHolder(people, 10, 'a')).toBeUndefined();
+    expect(shirtHolder(people, null)).toBeUndefined();
+  });
+});
+
 describe('inserimento risultato', () => {
   const empty: ResultDraft = { lineup: { formation: '1-1', field: ['a', 'b', null], bench: [], others: ['c'] }, goals: [], unknown: { A: 0, B: 0 } };
   const put = (d: ResultDraft, id: string, to: 'others' | 'out' | 'bench') => withLineup(d, move(d.lineup, id, to));
@@ -187,6 +211,31 @@ describe('inserimento risultato', () => {
     // degli avversari non serve sapere niente, dei nostri almeno uno
     expect(resultProblem(put(empty, 'c', 'out'))).toBeNull();
     expect(resultProblem(put(put(empty, 'a', 'others'), 'b', 'out'))).not.toBeNull();
+  });
+  it('assist senza marcatore: il gol si aggiunge solo se manca, e se ne va con l\'assist', () => {
+    // 'c' gioca con gli avversari: il loro gol non ha un nome, l'assist si'
+    let d = addSolo(empty, 'c');
+    expect([scoreOf(d), soloOf(d, 'c'), soloIn(d, 'B')]).toEqual([{ A: 0, B: 1 }, 1, 1]);
+    expect(scoreOf(removeSolo(d, 0))).toEqual({ A: 0, B: 0 });
+    // con un gol senza nome gia' contato non se ne aggiunge un altro
+    d = addSolo(setUnknown(empty, 'B', 2), 'c');
+    expect(scoreOf(d)).toEqual({ A: 0, B: 2 });
+    expect(scoreOf(removeSolo(d, 0))).toEqual({ A: 0, B: 2 });
+    // il conto non scende sotto gli assist; corretto a mano, resta com'e'
+    d = setUnknown(addSolo(addSolo(empty, 'a'), 'b'), 'A', 0);
+    expect(scoreOf(d).A).toBe(2);
+    expect(scoreOf(removeSolo(d, 0)).A).toBe(2);
+    // due assist aggiunti e uno tolto: se ne va un gol solo
+    expect(scoreOf(removeSolo(addSolo(addSolo(empty, 'a'), 'b'), 0)).A).toBe(1);
+  });
+  it('gli assist senza marcatore seguono chi cambia squadra, e se ne vanno con chi esce', () => {
+    const d = addSolo(empty, 'a');
+    const over = put(d, 'a', 'others');
+    expect([soloIn(over, 'B'), scoreOf(over)]).toEqual([1, { A: 0, B: 1 }]);
+    const out = put(d, 'a', 'out');
+    expect([out.solo, scoreOf(out)]).toEqual([[], { A: 0, B: 0 }]);
+    // le bozze salvate prima non hanno il campo
+    expect(scoreOf(put(empty, 'a', 'others'))).toEqual({ A: 0, B: 0 });
   });
   it('la bozza scade solo se cambia il risultato registrato', () => {
     const p = (member_id: string, team: Side | null, played: boolean) => ({ member_id, team, played, in_squad: true });

@@ -49,7 +49,7 @@ export function areas(files, read, exists) {
     codice: pick((f) => !inert(f) && !/^supabase\//.test(f)),
     database: pick((f) => database(f) || byTests.has(f)),
     giro: pick((f) => !inert(f) && !/^tests\/(db|unit)\//.test(f) && !/^(eslint|vitest)\.config\./.test(f) && !/^scripts\/(?!db-start\.mjs$)/.test(f)),
-    iphone: pick((f) => native(f) || opened.has(f) || /^\.maestro\//.test(f) || /^scripts\/ios-/.test(f) || f === '.github/workflows/ios-prova.yml'),
+    iphone: pick((f) => native(f) || opened.has(f) || f === '.maestro/avvio.yaml' || /^scripts\/ios-/.test(f) || f === '.github/workflows/ios-prova.yml'),
     nativa: files.filter(native),
   };
 }

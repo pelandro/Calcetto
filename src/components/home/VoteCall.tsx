@@ -36,7 +36,7 @@ export function VoteCall({ matchId, missing, closesAt }: { matchId: string; miss
         {mates.length > 0 && <AvatarStack members={mates} max={5} size={34} ground={c.accent} />}
         <Text v="smallStrong" tone="onAccent" style={{ flex: 1 }}>{missing === 1 ? 'aspetta il tuo voto' : 'aspettano il tuo voto'}</Text>
       </View>
-      <View style={[styles.action, { backgroundColor: c.onAccent }]}><Text v="strong" style={{ color: c.accent }}>Fai le pagelle</Text></View>
+      <View style={[styles.action, { backgroundColor: c.primary }]}><Text v="strong" tone="onPrimary">Fai le pagelle</Text></View>
     </Pressable>
   );
 }

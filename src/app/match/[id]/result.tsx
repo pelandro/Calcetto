@@ -8,7 +8,7 @@ import { api, newId, useAction } from '@/data/actions';
 import { useMatch } from '@/data/hooks';
 import type { MatchDetail } from '@/data/queries';
 import { currentLineup, oursOf, placed, playedRoles, savedLineup, sidesOf, spotsOf, withThem, type SkillsOf } from '@/domain/lineup';
-import { addGoal, leftOut, removeGoal, resultProblem, resultStamp, scoreOf, setAssist, takenOff, withLineup, type ResultDraft } from '@/domain/result';
+import { addGoal, addSolo, leftOut, removeGoal, removeSolo, resultProblem, resultStamp, scoreOf, setAssist, setUnknown, soloIn, soloOf, takenOff, withLineup, type ResultDraft } from '@/domain/result';
 import type { Side } from '@/domain/types';
 import { success, thud, tick } from '@/lib/haptics';
 import { useLeagueData } from '@/state/league-data';
@@ -48,6 +48,7 @@ function fromMatch(d: MatchDetail, skills: SkillsOf): ResultDraft {
     lineup: teams.length ? savedLineup(d.match, teams, skills) : currentLineup(d.match, people, skills).lineup,
     goals: d.goals.map(({ team, scorer_id, assist_id, own_goal }) => ({ team, scorer_id, assist_id, own_goal })),
     unknown: { A: Math.max(0, (d.match.score_a ?? 0) - by('A')), B: Math.max(0, (d.match.score_b ?? 0) - by('B')) },
+    solo: people.flatMap((r) => Array.from({ length: r.extra_assists ?? 0 }, () => ({ member_id: r.member_id, added: false }))),
   };
 }
 
@@ -94,7 +95,7 @@ function Editor({ d, saved }: { d: MatchDetail; saved: ReturnType<typeof useDraf
     () => {
       const roles = playedRoles(draft.lineup, skills);
       const spots = spotsOf(draft.lineup);
-      return api.saveResult(m.id, m.version, request.current, score, { a: draft.lineup.formation, b: draft.lineup.rival?.formation }, inside.map((id) => ({ member_id: id, team: sides[id], role: roles[id], spot: spots[id] ?? null })), draft.goals);
+      return api.saveResult(m.id, m.version, request.current, score, { a: draft.lineup.formation, b: draft.lineup.rival?.formation }, inside.map((id) => ({ member_id: id, team: sides[id], role: roles[id], spot: spots[id] ?? null, extra_assists: soloOf(draft, id) })), draft.goals);
     },
     {
       leagueId: league.id,
@@ -179,33 +180,39 @@ function Editor({ d, saved }: { d: MatchDetail; saved: ReturnType<typeof useDraf
 function Goals({ draft, set, names, score, setAsking }: { setAsking: (i: number | null) => void; draft: ResultDraft; set: (d: ResultDraft) => void; names: Record<Side, string>; score: Record<Side, number> }) {
   const { c } = useTheme();
   const { member, name } = useLeagueData();
-  const [own, setOwn] = useState(false);
+  // cosa vuol dire il prossimo tocco: un gol, un autogol o un assist senza marcatore
+  const [mode, setMode] = useState<'goal' | 'own' | 'assist'>('goal');
+  const own = mode === 'own';
+  const solo = draft.solo ?? [];
+  const sides = sidesOf(draft.lineup);
   const sorted = (ids: string[]) => [...ids].sort((a, b) => name(a).localeCompare(name(b), 'it'));
 
-  const scored = (id: string) => {
+  const tapped = (id: string) => {
     thud();
-    const next = addGoal(draft, id, own);
+    const next = mode === 'assist' ? addSolo(draft, id) : addGoal(draft, id, own);
     set(next);
-    setAsking(own ? null : next.goals.length - 1);
-    setOwn(false);
+    setAsking(mode === 'goal' ? next.goals.length - 1 : null);
+    setMode('goal');
   };
-  const unknown = (s: Side, n: number) => set({ ...draft, unknown: { ...draft.unknown, [s]: n } });
+  const toggle = (m: 'own' | 'assist') => { setMode(mode === m ? 'goal' : m); setAsking(null); };
 
   const scorers = (ids: string[]) => (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4, rowGap: 8 }}>
       {sorted(ids).map((id) => {
         const n = draft.goals.filter((g) => g.scorer_id === id && !g.own_goal).length;
+        const helped = soloOf(draft, id);
         return (
           <View key={id} style={{ width: '50%', paddingHorizontal: 4 }}>
             <Pressable
               testID={`goal-${name(id)}`}
               accessibilityRole="button"
-              accessibilityLabel={`${own ? 'Autogol' : 'Gol'} di ${name(id)}`}
-              onPress={() => scored(id)}
-              style={({ pressed }) => [styles.player, { backgroundColor: pressed ? c.raised : c.surface }, own && { borderColor: c.warm }]}>
+              accessibilityLabel={`${own ? 'Autogol' : mode === 'assist' ? 'Assist' : 'Gol'} di ${name(id)}`}
+              onPress={() => tapped(id)}
+              style={({ pressed }) => [styles.player, { backgroundColor: pressed ? c.raised : c.surface }, own && { borderColor: c.warm }, mode === 'assist' && { borderColor: c.accentInk }]}>
               <Avatar member={member(id)} size={32} />
-              <Text v="smallStrong" numberOfLines={1} style={{ flex: 1 }}>{name(id)}</Text>
+              <Text v="smallStrong" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flex: 1 }}>{name(id)}</Text>
               {n > 0 && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}><Icon name="ball" size={15} color={c.accentInk} />{n > 1 && <Text v="smallStrong" tone="accentInk">{n}</Text>}</View>}
+              {helped > 0 && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}><Icon name="boot" size={15} color={c.dim} />{helped > 1 && <Text v="smallStrong" tone="dim">{helped}</Text>}</View>}
             </Pressable>
           </View>
         );
@@ -218,7 +225,7 @@ function Goals({ draft, set, names, score, setAsking }: { setAsking: (i: number 
         <Text v="strong">{title}</Text>
         <Text v="small" tone="dim">{subtitle}</Text>
       </View>
-      <Stepper testID={`unknown-${s}`} label={title} value={draft.unknown[s]} min={0} max={99} onChange={(n) => unknown(s, n)} />
+      <Stepper testID={`unknown-${s}`} label={title} value={draft.unknown[s]} min={soloIn(draft, s)} max={99} onChange={(n) => set(setUnknown(draft, s, n))} />
     </View>
   );
   const { others, rival } = draft.lineup;
@@ -229,16 +236,19 @@ function Goals({ draft, set, names, score, setAsking }: { setAsking: (i: number 
         {(['A', 'B'] as const).map((s) => <TeamShirt key={s} testID={`score-${s}`} side={s} goals={score[s]} name={names[s]} width={138} />)}
       </View>
       <View style={{ gap: 10 }}>
-        <Text v="label">{own ? 'Chi ha fatto autogol?' : 'Chi ha segnato?'}</Text>
+        <Text v="label">{own ? 'Chi ha fatto autogol?' : mode === 'assist' ? 'Chi ha fatto l\'assist?' : 'Chi ha segnato?'}</Text>
         {rival && <Text v="small" tone="dim">{names.A}</Text>}
         {scorers(oursOf(draft.lineup))}
         {others.length > 0 && <><Text v="small" tone="dim">{rival ? names.B : withThem(names.B)}</Text>{scorers(others)}</>}
-        <Text v="small" tone="dim">{own ? 'Il gol va agli altri.' : 'Un tocco per ogni gol.'}</Text>
+        <Text v="small" tone="dim">{own ? 'Il gol va agli altri.' : mode !== 'assist' ? 'Un tocco per ogni gol.' : `Per un gol senza marcatore, ${rival ? 'quando nessuno ricorda chi ha segnato' : 'anche loro, per chi gioca con gli avversari'}. Se il gol manca, si aggiunge.`}</Text>
       </View>
-      <View style={{ alignItems: 'center' }}><Chip testID="own-goal" label="Autogol" on={own} onPress={() => { setOwn(!own); setAsking(null); }} /></View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
+        <Chip testID="own-goal" label="Autogol" on={own} onPress={() => toggle('own')} />
+        <Chip testID="solo-assist" label="Solo assist" on={mode === 'assist'} onPress={() => toggle('assist')} />
+      </View>
 
-      {draft.goals.length > 0 && (
-        <Section title="Gol inseriti">
+      {draft.goals.length + solo.length > 0 && (
+        <Section title={solo.length ? 'Gol e assist inseriti' : 'Gol inseriti'}>
           <Group>
             {draft.goals.map((g, i) => (
               <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingLeft: 18, paddingRight: 8 }}>
@@ -248,6 +258,16 @@ function Goals({ draft, set, names, score, setAsking }: { setAsking: (i: number 
                   <Text v="small" tone="dim" numberOfLines={1}>{g.own_goal ? 'Autogol' : g.assist_id ? `Assist di ${name(g.assist_id)}` : 'Senza assist'}</Text>
                 </Pressable>
                 <IconButton testID={`remove-goal-${i}`} icon="trash" label={`Togli il gol di ${name(g.scorer_id)}`} color={c.faint} onPress={() => { tick(); setAsking(null); set(removeGoal(draft, i)); }} />
+              </View>
+            ))}
+            {solo.map((a, i) => (
+              <View key={`assist-${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingLeft: 18, paddingRight: 8 }}>
+                <TeamDot side={sides[a.member_id] ?? 'A'} />
+                <View style={{ flex: 1 }}>
+                  <Text v="strong" numberOfLines={1}>Assist di {name(a.member_id)}</Text>
+                  <Text v="small" tone="dim" numberOfLines={1}>Gol senza marcatore</Text>
+                </View>
+                <IconButton testID={`remove-assist-${i}`} icon="trash" label={`Togli l'assist di ${name(a.member_id)}`} color={c.faint} onPress={() => { tick(); set(removeSolo(draft, i)); }} />
               </View>
             ))}
           </Group>

@@ -163,16 +163,16 @@ function RevealCall({ match }: { match: Match }) {
   const { data } = useMatch(match.id);
   const seen = useSeen(`reveal.${match.id}`);
   if (seen !== false || !data?.ratings.some((r) => r.member_id === me.id)) return null;
-  return <Todo testID="todo-reveal" gold icon="star" title="Pagelle uscite" body={`${fmtDay(match.starts_at)}: scopri il tuo voto`} onPress={() => router.push(`/match/${match.id}/reveal`)} />;
+  return <Todo testID="todo-reveal" news icon="star" title="Pagelle uscite" body={`${fmtDay(match.starts_at)}: scopri il tuo voto`} onPress={() => router.push(`/match/${match.id}/reveal`)} />;
 }
 
 /**
- * Cosa aspetta proprio te, in una riga. Il lime e' solo per quello che devi fare (come VoteCall);
- * l'oro per una cosa bella da scoprire, cosi' le due non si fanno concorrenza.
+ * Cosa aspetta proprio te, in una riga. L'oro pieno e' solo per quello che devi fare (come VoteCall);
+ * il granata per una cosa bella da scoprire, cosi' le due non si fanno concorrenza.
  */
-function Todo({ icon, title, body, onPress, testID, gold }: { icon: 'star' | 'ball'; title: string; body: string; onPress: () => void; testID: string; gold?: boolean }) {
+function Todo({ icon, title, body, onPress, testID, news }: { icon: 'star' | 'ball'; title: string; body: string; onPress: () => void; testID: string; news?: boolean }) {
   const { c } = useTheme();
-  const [fill, ink, tone] = gold ? [c.highlight, c.onHighlight, 'onHighlight' as const] : [c.accent, c.onAccent, 'onAccent' as const];
+  const [fill, tone, dot, mark] = news ? [c.primary, 'onPrimary' as const, c.highlight, c.onHighlight] : [c.accent, 'onAccent' as const, c.onAccent, c.accent];
   return (
     <Pressable
       testID={testID}
@@ -183,7 +183,7 @@ function Todo({ icon, title, body, onPress, testID, gold }: { icon: 'star' | 'ba
         <Text v="heading" tone={tone}>{title}</Text>
         <Text v="small" tone={tone}>{body}</Text>
       </View>
-      <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: ink, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={22} color={fill} /></View>
+      <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: dot, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={22} color={mark} /></View>
     </Pressable>
   );
 }

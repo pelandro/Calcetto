@@ -80,7 +80,7 @@ export function LeagueDataProvider({ children }: { children: ReactNode }) {
           ? milestoneJustReached(s, {
               played: 1,
               goals: last.goals.filter((g) => g.scorer_id === memberId && !g.own_goal).length,
-              assists: last.goals.filter((g) => g.assist_id === memberId).length,
+              assists: last.goals.filter((g) => g.assist_id === memberId).length + (last.roster.find((r) => r.member_id === memberId)?.extra_assists ?? 0),
               mvps: mvps.has(memberId) ? 1 : 0,
             })
           : null;
@@ -112,7 +112,7 @@ export function LeagueDataProvider({ children }: { children: ReactNode }) {
       startsSeason: (x) => !!current.data && (seasons.data?.length ?? 0) > 1 && !!careerMap.get(x)?.rated && !currentMap.get(x)?.rated,
       archive,
       cardOf,
-      playerOf: (m) => ({ name: m.name, role: m.primary_role, tag: m.tag, age: ageOn(m.birth_date), foot: m.foot, avatarUrl: avatarUrl(m), style: m.card_style }),
+      playerOf: (m) => ({ name: m.name, role: m.primary_role, tag: m.tag, age: ageOn(m.birth_date), foot: m.foot, avatarUrl: avatarUrl(m), style: m.card_style, number: m.shirt_number }),
       skills: (x) => ({ role: index.get(x)?.primary_role ?? 'JOL', second: index.get(x)?.secondary_role }),
     };
     // le query restituiscono riferimenti stabili finche' i dati non cambiano

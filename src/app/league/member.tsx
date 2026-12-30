@@ -2,8 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { RolePicker } from '@/components/RolePicker';
+import { ShirtField, useShirtHolder } from '@/components/ShirtField';
 import { api, useAction } from '@/data/actions';
 import { canEditMember, MEMBER_ROLES, ROLE_LABEL } from '@/domain/permissions';
+import { parseShirt } from '@/domain/person';
 import type { Member, MemberRole, Role } from '@/domain/types';
 import { shareInvite } from '@/state/invite';
 import { useLeagueData } from '@/state/league-data';
@@ -41,7 +43,13 @@ function Guest({ m }: { m: Member | undefined }) {
   const toast = useToast();
   const [name, setName] = useState(m?.name ?? '');
   const [role, setRole] = useState<Role | null>(m?.primary_role ?? 'JOL');
-  const save = useMemberAction(() => api.saveGuest(league.id, m?.id ?? null, name, role!), m ? 'Ospite aggiornato' : 'Ospite aggiunto');
+  const savedShirt = m?.shirt_number?.toString() ?? '';
+  const [shirt, setShirt] = useState(savedShirt);
+  const holder = useShirtHolder(shirt, m?.id);
+  const save = useMemberAction(async () => {
+    const guest = (await api.saveGuest(league.id, m?.id ?? null, name, role!)) as string;
+    if (shirt !== savedShirt) await api.setShirtNumber(guest, parseShirt(shirt));
+  }, m ? 'Ospite aggiornato' : 'Ospite aggiunto');
   const claim = useAction(() => api.guestClaim(m!.id), { onSuccess: (code) => void shareInvite(league, code, m!.name), onError: (e) => toast(e.message, 'error') });
   if (m && m.status !== 'active') return <Restore m={m} />;
   const fresh = !!m && neverPlayed(m);
@@ -50,7 +58,8 @@ function Guest({ m }: { m: Member | undefined }) {
       {!m && <Text tone="dim">Per chi gioca con voi ma non ha l&apos;app. Riceve voti e statistiche; se un giorno si iscrive, si riprende tutto lo storico.</Text>}
       <Field label="Nome" testID="guest-name" value={name} onChangeText={setName} maxLength={24} autoFocus={!m} />
       <Labeled label="Ruolo"><RolePicker value={role} onChange={setRole} /></Labeled>
-      <Button testID="save-guest" title={m ? 'Salva' : 'Aggiungi'} busy={save.busy} disabled={!name.trim() || !role} onPress={() => save.run()} />
+      <ShirtField value={shirt} onChange={setShirt} holder={holder} />
+      <Button testID="save-guest" title={m ? 'Salva' : 'Aggiungi'} busy={save.busy} disabled={!name.trim() || !role || !!holder} onPress={() => save.run()} />
       {m && canGovern && (
         <View style={{ gap: 6 }}>
           <Button testID="claim" kind="secondary" icon="share" title={`Manda il profilo a ${m.name}`} busy={claim.busy} onPress={() => claim.run()} />
@@ -102,6 +111,7 @@ function Permissions({ m }: { m: Member }) {
   if (m.status !== 'active') return <Restore m={m} />;
   return (
     <Sheet title={m.name}>
+      <Shirt m={m} />
       {isAdmin ? (
         <Labeled label="Ruolo nella lega">
           <Group style={{ backgroundColor: c.raised }}>
@@ -125,6 +135,20 @@ function Permissions({ m }: { m: Member }) {
       )}
       <Remove m={m} />
     </Sheet>
+  );
+}
+
+/** Il numero di un compagno: lui lo cambia dal suo profilo, admin e vice anche da qui. */
+function Shirt({ m }: { m: Member }) {
+  const saved = m.shirt_number?.toString() ?? '';
+  const [shirt, setShirt] = useState(saved);
+  const holder = useShirtHolder(shirt, m.id);
+  const save = useMemberAction(() => api.setShirtNumber(m.id, parseShirt(shirt)), 'Numero salvato');
+  return (
+    <View style={{ gap: 8 }}>
+      <ShirtField value={shirt} onChange={setShirt} holder={holder} />
+      {shirt !== saved && <Button testID="save-shirt" kind="secondary" title="Salva il numero" busy={save.busy} disabled={!!holder} onPress={() => save.run()} />}
+    </View>
   );
 }
 

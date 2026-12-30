@@ -41,7 +41,7 @@ export function MatchRow({ match, who }: { match: Match; who?: Attendance }) {
           <Score match={match} />
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text v="strong" tone={off ? 'dim' : 'text'} numberOfLines={1} style={[{ flex: 1 }, off && { textDecorationLine: 'line-through' }]}>
+            <Text v="strong" tone={off ? 'dim' : 'text'} numberOfLines={2} style={[{ flex: 1 }, off && { textDecorationLine: 'line-through' }]}>
               {polling ? 'Data da decidere' : `${fmtWeekday(match.starts_at)} alle ${fmtTime(match.starts_at)}`}
             </Text>
             {open && !polling && <AnswerPill mine={who.mine} />}

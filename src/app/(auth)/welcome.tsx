@@ -8,7 +8,7 @@ import { PlayerCard } from '@/components/card/PlayerCard';
 import { onPitch, PitchImage } from '@/components/PitchImage';
 import type { Stats } from '@/domain/types';
 import { pendingInvite } from '@/state/invite';
-import { useTheme } from '@/theme';
+import { club, useTheme } from '@/theme';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 
@@ -35,7 +35,7 @@ export default function Welcome() {
         <Text v="hero" maxFontSizeMultiplier={1.15} style={[{ color: onPitch.text, maxWidth: low ? 190 : 480 }, { fontSize: size, lineHeight: size * 1.12 }]}>La partita finisce negli spogliatoi</Text>
         <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flex: 1, justifyContent: 'center' }}>
           {!low && <Rise>
-            <PlayerCard compact width={cardW} card={{ kind: 'scacchi', reason: 'La tua carta' }} stats={EXAMPLE} player={{ name: 'Tu', role: 'CEN', tag: null, age: null, foot: null, avatarUrl: undefined }} />
+            <PlayerCard compact width={cardW} card={{ kind: 'scacchi', reason: 'La tua carta' }} stats={EXAMPLE} player={{ name: 'Tu', role: 'CEN', tag: null, age: null, foot: null, avatarUrl: undefined, number: 10 }} />
           </Rise>}
         </View>
       </View>
@@ -65,6 +65,6 @@ function Rise({ children }: { children: React.ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  pitch: { flex: 1, paddingHorizontal: 24, paddingBottom: 12, gap: 16, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, overflow: 'hidden', backgroundColor: '#123A9C' },
+  pitch: { flex: 1, paddingHorizontal: 24, paddingBottom: 12, gap: 16, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, overflow: 'hidden', backgroundColor: club.maroonDeep },
   panel: { paddingHorizontal: 24, paddingTop: 22, gap: 8, width: '100%', maxWidth: 528, alignSelf: 'center' },
 });

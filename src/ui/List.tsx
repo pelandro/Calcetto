@@ -58,7 +58,7 @@ interface RowProps {
   accessibilityLabel?: string;
 }
 
-export function Row({ title, subtitle, icon, left, right, value, onPress, danger, titleLines = 1, subtitleLines = 2, chevron = !!onPress && !right, selected, testID, accessibilityLabel }: RowProps) {
+export function Row({ title, subtitle, icon, left, right, value, onPress, danger, titleLines = 2, subtitleLines = 2, chevron = !!onPress && !right, selected, testID, accessibilityLabel }: RowProps) {
   const { c } = useTheme();
   const body = (
     <>

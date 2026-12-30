@@ -1,0 +1,79 @@
+appId: it.terzotempo.app
+---
+# Dentro l'app, con il database di prova: l'ultimo passo lascia aperta la scheda dei voti (vedi scripts/android-uso.sh).
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: to-sign-in
+    timeout: 90000
+- tapOn:
+    id: to-sign-in
+- extendedWaitUntil:
+    visible:
+      id: email
+    timeout: 60000
+- tapOn:
+    id: email
+- inputText: demo@test.local
+- tapOn:
+    id: password
+- inputText: calcetto-123
+- hideKeyboard
+- tapOn:
+    id: submit
+- extendedWaitUntil:
+    visible:
+      id: switch-league
+    timeout: 90000
+# al primo accesso Android puo' chiedere il permesso per le notifiche
+- tapOn:
+    text: Non consentire|Don.t allow
+    optional: true
+- takeScreenshot: schermate/1-home
+- tapOn: Partite
+- extendedWaitUntil:
+    visible:
+      id: new-match
+    timeout: 30000
+- takeScreenshot: schermate/2-partite
+- tapOn: Classifiche
+- extendedWaitUntil:
+    visible:
+      id: hall
+    timeout: 30000
+- takeScreenshot: schermate/3-classifiche
+- tapOn: Giocatori
+- extendedWaitUntil:
+    visible:
+      id: invite
+    timeout: 30000
+- takeScreenshot: schermate/4-giocatori
+- tapOn: Profilo
+- extendedWaitUntil:
+    visible:
+      id: settings
+    timeout: 30000
+- takeScreenshot: schermate/5-profilo
+- openLink: ognissanti://match/${PARTITA}
+- extendedWaitUntil:
+    visible:
+      id: rsvp-going
+    timeout: 30000
+- tapOn:
+    id: rsvp-going
+- waitForAnimationToEnd
+- takeScreenshot: schermate/6-convocazione
+- openLink: ognissanti://match/new
+- extendedWaitUntil:
+    visible: Giorno.*
+    timeout: 30000
+- tapOn: Giorno.*
+- waitForAnimationToEnd
+- takeScreenshot: schermate/7-data
+- back
+- openLink: ognissanti://match/${VOTO}/vote
+- extendedWaitUntil:
+    visible:
+      id: send-votes
+    timeout: 30000
+- waitForAnimationToEnd

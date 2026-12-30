@@ -1,7 +1,7 @@
 /**
  * Ognissanti FC, design system.
  * Superfici calde e ariose, angoli ampi. Il granata della squadra guida le azioni, l'oro i dati e cio' che e' scelto
- * sul fondo scuro; il verde dice «ci sono» e «bene». Il lime resta a una cosa sola: tocca a te.
+ * sul fondo scuro; il verde dice «ci sono» e «bene». L'oro chiaro e pieno (accent) resta a una cosa sola: tocca a te.
  * I numeri che contano hanno il carattere delle maglie, dappertutto; il resto e' Figtree.
  */
 const dark = {
@@ -23,8 +23,8 @@ const dark = {
   primary: '#A5272D',
   onPrimary: '#FFFFFF',
   /** tocca a te: pagelle da fare, risposta che manca. Nient'altro */
-  accent: '#D3F545',
-  onAccent: '#171C08',
+  accent: '#F4C66D',
+  onAccent: '#241603',
   /** il colore della squadra usato come testo o tratto sul fondo */
   accentInk: '#E9B666',
   /** oro pieno: cio' che ti riguarda o e' da notare */
@@ -55,8 +55,8 @@ const light: Colors = {
   faint: '#655C54',
   primary: '#7E1518',
   onPrimary: '#FFFFFF',
-  accent: '#CDF23A',
-  onAccent: '#171C08',
+  accent: '#F0BC55',
+  onAccent: '#241603',
   accentInk: '#7E1518',
   highlight: '#CF9440',
   onHighlight: '#241603',

@@ -17,9 +17,11 @@ if (native) {
 /** 'unavailable': simulatore, web, o app compilata senza un progetto per le push. In quel caso non si chiede il permesso a vuoto. */
 export type PushState = 'granted' | 'denied' | 'undetermined' | 'unavailable';
 const projectId: string | undefined = Constants.expoConfig?.extra?.eas?.projectId;
+// senza Firebase il telefono Android non ha un indirizzo a cui spedire: dire «notifiche attive» sarebbe falso
+const configured = !!projectId && (Platform.OS !== 'android' || Constants.expoConfig?.extra?.androidPush === true);
 
 export async function pushState(): Promise<PushState> {
-  if (!native || !Device.isDevice || !projectId) return 'unavailable';
+  if (!native || !Device.isDevice || !configured) return 'unavailable';
   const p = await Notifications.getPermissionsAsync();
   return p.granted ? 'granted' : p.canAskAgain ? 'undetermined' : 'denied';
 }

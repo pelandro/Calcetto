@@ -36,22 +36,27 @@ appId: it.terzotempo.app
     timeout: 60000
 - takeScreenshot: schermate/4-recupero
 # La stessa app a cui iOS nega il portachiavi deve aprirsi lo stesso, riaprirsi e rispondere. Il resto del percorso e' identico.
-- killApp
-- launchApp:
-    appId: it.terzotempo.app.negato
-- extendedWaitUntil:
-    visible: Crea il tuo account
-    timeout: 90000
-- takeScreenshot: schermate/5-senza-portachiavi
-- killApp: it.terzotempo.app.negato
-- launchApp:
-    appId: it.terzotempo.app.negato
-- extendedWaitUntil:
-    visible: Ho già un account
-    timeout: 60000
-- tapOn:
-    id: to-sign-in
-- extendedWaitUntil:
-    visible: Password dimenticata.*
-    timeout: 60000
-- takeScreenshot: schermate/6-accesso-senza-portachiavi
+# Su Android questa versione non esiste.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - killApp
+      - launchApp:
+          appId: it.terzotempo.app.negato
+      - extendedWaitUntil:
+          visible: Crea il tuo account
+          timeout: 90000
+      - takeScreenshot: schermate/5-senza-portachiavi
+      - killApp: it.terzotempo.app.negato
+      - launchApp:
+          appId: it.terzotempo.app.negato
+      - extendedWaitUntil:
+          visible: Ho già un account
+          timeout: 60000
+      - tapOn:
+          id: to-sign-in
+      - extendedWaitUntil:
+          visible: Password dimenticata.*
+          timeout: 60000
+      - takeScreenshot: schermate/6-accesso-senza-portachiavi

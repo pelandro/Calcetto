@@ -18,7 +18,7 @@ vec2 panel(vec3 n){float P=1.618034;float b1=-2.,b2=-2.;float t=0.;vec3 v;
  w=vec3(w.x,w.y,w.z);w=normalize(w);float d=-acos(clamp(dot(n,w),-1.,1.));if(d>b1){b2=b1;b1=d;t=0.;}else if(d>b2)b2=d;}
  return vec2(b1-b2,t);}
 float line(vec2 p){float x=p.x*.80+p.y*.60;return smoothstep(.40,.36,abs(x+1.75));}
-vec3 turfCol(vec2 id,vec2 p){float r=h1(id);vec3 a=mix(vec3(.014,.055,.27),vec3(.034,.125,.53),r);if(M>.5)a=mix(vec3(.02,.12,.035),vec3(.07,.30,.07),r);
+vec3 turfCol(vec2 id,vec2 p){float r=h1(id);vec3 a=mix(vec3(.050,.003,.006),vec3(.138,.011,.017),r);if(M>.5)a=mix(vec3(.02,.12,.035),vec3(.07,.30,.07),r);
  float w=line(p+(h2(id*1.3)-.5)*.05);return mix(a,vec3(.80,.84,.88)*(.7+.3*r),w);}
 void main(){vec3 acc=vec3(0);vec2 uv=(gl_FragCoord.xy+J-.5-.5*R)/R.x;
  vec3 ro=vec3(.2,3.6,6.4),ta=vec3(-.80,.72,0.);vec3 f=normalize(ta-ro),r=normalize(cross(f,vec3(0,1,0))),u=cross(r,f);
@@ -42,9 +42,9 @@ void main(){vec3 acc=vec3(0);vec2 uv=(gl_FragCoord.xy+J-.5-.5*R)/R.x;
   // rigonfio dei pannelli
   vec3 ex=normalize(cross(n,vec3(.3,1,.2))),ey=cross(n,ex);float h=.004;vec3 dn=vec3(0);float e1=smoothstep(0.,.13,panel(m*normalize(n+ex*h)).x),e2=smoothstep(0.,.13,panel(m*normalize(n+ey*h)).x),e0=smoothstep(0.,.13,e);dn=ex*(e1-e0)+ey*(e2-e0);
   float gr=vn(vec2(atan(b.z,b.x)*90.,b.y*90.));n=normalize(n-dn*2.6);
-  vec3 base=pn.y>.5?vec3(.62,.88,.045):vec3(.90,.91,.90);base*=.965+.05*gr;base=mix(vec3(.10,.11,.12),base,seam*.9+.1);
+  vec3 base=pn.y>.5?vec3(.80,.43,.055):vec3(.90,.90,.87);base*=.965+.05*gr;base=mix(vec3(.10,.11,.12),base,seam*.9+.1);
   float df=max(dot(n,L),0.);vec3 hv=normalize(L-rd);float s=pow(max(dot(n,hv),0.),48.)*.35+pow(max(dot(n,hv),0.),9.)*.09;
-  float up=n.y*.5+.5;vec3 bounce=M>.5?vec3(.10,.24,.08):vec3(.08,.17,.55);vec3 amb=mix(bounce*.75,vec3(.50,.55,.64),up);
+  float up=n.y*.5+.5;vec3 bounce=M>.5?vec3(.10,.24,.08):vec3(.42,.07,.07);vec3 amb=mix(bounce*.75,vec3(.50,.55,.64),up);
   float ao=smoothstep(-1.02,-.2,(p-BC).y);
   col=base*(df*1.02*vec3(1.,.97,.92)+amb*.62*(.35+.65*ao))+s;col+=pow(1.-max(dot(n,-rd),0.),4.)*.12*vec3(.7,.8,1.)*ao;
  }else col=gc;

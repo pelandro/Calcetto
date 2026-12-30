@@ -96,7 +96,7 @@ function Ballot({ d, draft, previous }: { d: MatchDetail; draft: ReturnType<type
   const detail = (id: string) => {
     const r = entry.get(id);
     const goals = d.goals.filter((g) => g.scorer_id === id && !g.own_goal).length;
-    const assists = d.goals.filter((g) => g.assist_id === id).length;
+    const assists = d.goals.filter((g) => g.assist_id === id).length + (r?.extra_assists ?? 0);
     const role = r?.played_role ?? 'JOL';
     // con gol e assist il ruolo si abbrevia: la riga deve starci intera
     return [goals || assists ? role : ROLE_NAME[role], goals ? `${goals} gol` : '', assists ? `${assists} assist` : ''].filter(Boolean).join(', ');

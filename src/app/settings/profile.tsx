@@ -7,7 +7,7 @@ import { Screen } from '@/ui/Screen';
 
 export default function EditProfile() {
   const { profile, league } = useSession();
-  const { career, cardOf } = useLeagueData();
+  const { career, cardOf, member } = useLeagueData();
   const toast = useToast();
   if (!profile) return null;
   const id = league?.me.id;
@@ -17,6 +17,7 @@ export default function EditProfile() {
         profile={profile}
         stats={id ? career.get(id) : undefined}
         card={id ? cardOf(id) : undefined}
+        member={member(id)}
         submitLabel="Salva"
         onSaved={() => { toast('Profilo aggiornato'); router.back(); }}
       />

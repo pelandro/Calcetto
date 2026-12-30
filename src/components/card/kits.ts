@@ -22,12 +22,11 @@ export interface Kit {
   leaves?: { step: 0 | 1 | 2 | 3; opacity: number };
 }
 
-const LIME = '#CDF23A';
-const INK = '#12151B';
-const white = { badge: '#FFFFFF', badgeInk: INK };
-const field = { base: '#1D43CF', alt: '#1637AE', ink: '#FFFFFF', trim: LIME, ...white };
-/** Il portiere si riconosce da lontano, come in campo. */
-const keeper = { base: '#F06A1E', alt: '#D9560D', ink: '#1B0E05', trim: '#FFFFFF', ...white };
+const white = { badge: '#FFFFFF', badgeInk: club.maroonDeep };
+/** Lo stile classico: la maglia a tinta unita, granata con il filo d'oro. */
+const field = { base: club.maroon, alt: '#671014', ink: '#FFFFFF', trim: club.gold, ...white };
+/** Il portiere e' in nero, come in campo. */
+const keeper = { base: '#1B1714', alt: '#2D2620', ink: '#FFFFFF', trim: club.gold, ...white };
 
 const PATTERN: Partial<Record<CardKind, Pattern>> = { fascia: 'band', cerchi: 'hoops', righe: 'stripes', scacchi: 'checks' };
 
@@ -35,12 +34,12 @@ const PATTERN: Partial<Record<CardKind, Pattern>> = { fascia: 'band', cerchi: 'h
 const PIG: Kit = { base: '#FFDDE6', alt: '#FFC9D7', ink: '#5A1230', trim: '#FFFFFF', badge: '#F57FA3', badgeInk: '#3A0A1E', pattern: 'pig', rainbow: true };
 
 const SPECIAL: Partial<Record<CardKind, Kit>> = {
-  prova: { base: '#4A525E', alt: '#404752', ink: '#FFFFFF', trim: '#C9CFD8', ...white, pattern: 'plain' },
-  mvp: { base: LIME, alt: '#BEE22A', ink: '#171C08', trim: '#171C08', ...white, pattern: 'plain' },
-  traguardo: { base: '#FFFFFF', alt: '#DCE4F7', ink: '#1637AE', trim: '#2350EB', badge: '#2350EB', badgeInk: '#FFFFFF', pattern: 'sash' },
+  prova: { base: '#5D5450', alt: '#534B47', ink: '#FFFFFF', trim: '#D6CDC7', ...white, pattern: 'plain' },
+  mvp: { base: '#EBBB66', alt: '#E2AD50', ink: '#2A0B07', trim: club.maroon, badge: club.maroon, badgeInk: '#FFFFFF', pattern: 'plain' },
+  traguardo: { base: '#FFFFFF', alt: '#F2DEDA', ink: club.maroonDeep, trim: club.gold, badge: club.maroon, badgeInk: '#FFFFFF', pattern: 'sash' },
   capolista: { base: '#F7A6C1', alt: '#F08FB0', ink: '#3A0A1E', trim: '#FFFFFF', ...white, pattern: 'plain' },
   porcobaleno: PIG,
-  stagione: { base: '#161A22', alt: '#2B3038', ink: '#F0CE7E', trim: '#F0CE7E', badge: '#F0CE7E', badgeInk: '#161A22', pattern: 'pins' },
+  stagione: { base: club.black, alt: '#3A2E1C', ink: club.goldLight, trim: club.goldLight, badge: club.goldLight, badgeInk: club.black, pattern: 'pins' },
 };
 
 // ---------------------------------------------------------------- stile Ognissanti: la maglia vera, bianca; nera in porta

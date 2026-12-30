@@ -20,11 +20,11 @@ export function Lineups({ match, lineup, maybe, children }: { match: Match; line
   const people = (ids: string[]) => (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
       {[...ids].sort((a, b) => roleOrder(roles[a]) - roleOrder(roles[b])).map((id) => (
-        <Pressable key={id} accessibilityRole="button" onPress={() => router.push(`/player/${id}`)} style={({ pressed }) => [{ width: '50%', flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 48, paddingRight: 8 }, pressed && { opacity: 0.6 }]}>
+        <Pressable key={id} accessibilityRole="button" onPress={() => router.push(`/player/${id}`)} style={({ pressed }) => [{ flexBasis: '50%', minWidth: 140, flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 48, paddingRight: 8 }, pressed && { opacity: 0.6 }]}>
           <Avatar member={member(id)} size={34} />
           <View style={{ flex: 1 }}>
             <Text v="smallStrong" numberOfLines={1}>{name(id)}</Text>
-            <Text v="tiny" tone="dim" numberOfLines={1}>{ROLE_NAME[roles[id]]}</Text>
+            <Text v="tiny" tone="dim" numberOfLines={2}>{ROLE_NAME[roles[id]]}{member(id)?.shirt_number != null ? `\nMaglia ${member(id)!.shirt_number}` : ''}</Text>
           </View>
         </Pressable>
       ))}

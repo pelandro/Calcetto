@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import type { Goal, Match, Side } from '@/domain/types';
+import type { Goal, Match, RosterEntry, Side } from '@/domain/types';
 import { useLeagueData } from '@/state/league-data';
 import { useTheme } from '@/theme';
 import { Icon, type IconName } from '@/ui/icons';
@@ -9,21 +9,23 @@ import { Text } from '@/ui/Text';
  * Marcatori e assist: i nostri in elenco, oppure le due squadre a fronte se dei nostri hanno segnato anche di la'. Niente cronologia: i gol si inseriscono a partita finita
  * e l'ordine in cui sono caduti non lo sa nessuno.
  */
-export function GoalList({ goals, match }: { goals: Goal[]; match: Match }) {
+export function GoalList({ goals, roster, match }: { goals: Goal[]; roster: RosterEntry[]; match: Match }) {
   // degli avversari non si chiede chi ha segnato: conta solo se manca l'autore di un gol nostro (fra di noi, di tutti)
   const unsigned = (s: Side) => Math.max(0, ((s === 'A' ? match.score_a : match.score_b) ?? 0) - goals.filter((g) => g.team === s).length);
   const missing = unsigned('A') + (match.internal ? unsigned('B') : 0);
+  // gli assist di un gol senza marcatore stanno accanto agli altri
+  const extra = (s: Side) => roster.filter((r) => r.played && r.team === s).flatMap((r) => Array.from({ length: r.extra_assists ?? 0 }, () => r.member_id));
   const side = (s: Side) => {
     const own = goals.filter((g) => g.team === s);
     return {
       scorers: tally(own.filter((g) => !g.own_goal).map((g) => g.scorer_id)),
-      assists: tally(own.flatMap((g) => g.assist_id ?? [])),
+      assists: tally([...own.flatMap((g) => g.assist_id ?? []), ...extra(s)]),
       ownGoals: tally(own.filter((g) => g.own_goal).map((g) => g.scorer_id)),
     };
   };
   const a = side('A');
   const b = side('B');
-  const alone = !match.internal && !goals.some((g) => g.team === 'B');
+  const alone = !match.internal && !goals.some((g) => g.team === 'B') && !extra('B').length;
   return (
     <View style={{ gap: alone ? 12 : 18 }}>
       <Pair icon="ball" label="gol" alone={alone} a={a.scorers} b={b.scorers} />

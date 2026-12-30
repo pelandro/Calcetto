@@ -42,6 +42,7 @@ export const api = {
   regenerateCode: (id: string) => unwrap(rpc('regenerate_invite_code', { p_league: id })),
   setMemberRole: (id: string, role: MemberRole) => unwrap(rpc('set_member_role', { p_member: id, p_role: role })),
   setMemberActive: (id: string, active: boolean) => unwrap(rpc('set_member_active', { p_member: id, p_active: active })),
+  setShirtNumber: (member: string, n: number | null) => unwrap(rpc('set_shirt_number', { p_member: member, p_number: n as number })),
   saveGuest: (league: string, member: string | null, name: string, role: Role) =>
     unwrap(rpc('save_guest', { p_league: league, p_member: member as string, p_name: name, p_role: role })),
   deleteGuest: (id: string) => unwrap(rpc('delete_guest', { p_member: id })),
@@ -64,7 +65,7 @@ export const api = {
       p_match: m.id, p_version: m.version, p_team_a: oursOf(l), p_team_b: l.others, p_name_a: m.team_a_name, p_name_b: m.team_b_name,
       p_roles: roles, p_notify: notify, p_formation: l.formation, p_spots: spotsOf(l), p_formation_b: l.rival?.formation,
     })),
-  saveResult: (id: string, version: number, request: string, score: Record<Side, number>, formation: { a: string; b?: string }, lineup: { member_id: string; team: Side; role: Role; spot: number | null }[], goals: DraftGoal[]) =>
+  saveResult: (id: string, version: number, request: string, score: Record<Side, number>, formation: { a: string; b?: string }, lineup: { member_id: string; team: Side; role: Role; spot: number | null; extra_assists: number }[], goals: DraftGoal[]) =>
     unwrap(rpc('save_result', {
       p_match: id, p_version: version, p_request: request, p_score_a: score.A, p_score_b: score.B, p_formation: formation.a, p_formation_b: formation.b,
       p_lineup: lineup, p_goals: goals as unknown as Record<string, string>[],

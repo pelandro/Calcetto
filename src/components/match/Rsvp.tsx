@@ -51,7 +51,7 @@ export function RsvpButtons({ matchId, value }: { matchId: string; value: Rsvp |
   );
 }
 
-/** La riga lime sopra le risposte, finche' non hai detto niente. */
+/** La riga d'oro sopra le risposte, finche' non hai detto niente. */
 export function YourTurn({ children }: { children: string }) {
   const { c } = useTheme();
   return (

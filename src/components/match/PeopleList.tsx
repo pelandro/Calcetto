@@ -26,7 +26,7 @@ export function PeopleList({ title, ids, dim, note, notes }: {
             {/* chi non gioca si smorza nella faccia e nel colore del nome, che resta leggibile */}
             <View style={dim && { opacity: 0.55 }}><Avatar member={member(id)} size={34} /></View>
             <View style={{ flex: 1 }}>
-              <Text numberOfLines={1} tone={dim ? 'dim' : 'text'}>{name(id)}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} tone={dim ? 'dim' : 'text'}>{name(id)}</Text>
               {(notes?.[id] || member(id)?.is_guest) && <Text v="tiny" tone="dim" numberOfLines={1}>{notes?.[id] ?? 'Ospite'}</Text>}
             </View>
           </Pressable>

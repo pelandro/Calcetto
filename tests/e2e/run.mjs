@@ -717,6 +717,43 @@ await step('Fra di noi: due squadre nostre, ognuna col suo campo, e gol da tutte
   await db.query('delete from matches where id = $1', [m.id]);
 });
 
+await step('Numero di maglia: uno per ciascuno, e chi prova a prendere quello di un altro lo legge subito', async () => {
+  const shirt = async (name) => (await row('select shirt_number from members_view where league_id = $1 and name = $2', [leagueId, name])).shirt_number;
+  // Beppe ha gia' la scheda aperta: il numero preso da Anna gli arriva senza ricaricare
+  await beppe.go('/settings/profile');
+  await beppe.t('shirt-number').waitFor();
+  await anna.go('/settings/profile');
+  await anna.type('shirt-number', '7');
+  await anna.tap('save-profile');
+  await until(async () => (await shirt('Anna')) === 7, 'il numero di Anna non è arrivato');
+  await beppe.type('shirt-number', '7');
+  await beppe.see('Il 7 è già di Anna');
+  await beppe.shot('numero-preso');
+  must(await beppe.t('save-profile').isDisabled(), 'si può salvare un numero già preso');
+});
+
+await step('Un assist senza marcatore conta, e il gol resta di nessuno', async () => {
+  await anna.go('/match/new');
+  await anna.type('when', field(new Date(Date.now() - 2 * 3600_000)));
+  await anna.type('venue', 'Oratorio');
+  await anna.tap('submit');
+  await anna.tap('record-result');
+  await anna.tap('add-Anna');
+  await anna.tap('add-Dino');
+  await anna.tap('to-goals');
+  await anna.tap('solo-assist');
+  await anna.tap('goal-Anna');
+  await anna.t('remove-assist-0').waitFor();
+  must((await anna.t('score-A').textContent()) === '1', 'il gol senza marcatore non è nel punteggio');
+  await anna.shot('solo-assist');
+  await anna.tap('save-result');
+  await anna.t('go-vote').waitFor();
+  const m = await row("select id, score_a from matches where league_id = $1 and venue = 'Oratorio'", [leagueId]);
+  const a = await row("select r.extra_assists from roster_view r join members_view v on v.id = r.member_id where r.match_id = $1 and v.name = 'Anna'", [m.id]);
+  must(m.score_a === 1 && a.extra_assists === 1 && (await row('select count(*)::int n from goals where match_id = $1', [m.id])).n === 0, `assist non registrato: ${JSON.stringify([m, a])}`);
+  await db.query('delete from matches where id = $1', [m.id]);
+});
+
 await step('Il link della convocazione apre proprio quella partita', async () => {
   await beppe.go(`/join/${code}?m=${matchId}`);
   await until(() => beppe.page.url().endsWith(`/match/${matchId}`), `aperta un'altra pagina: ${beppe.page.url()}`);

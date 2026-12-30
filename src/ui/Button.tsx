@@ -48,7 +48,7 @@ export function Button({ title, onPress, kind = 'primary', icon, busy, disabled,
       ) : (
         <>
           {icon && <Icon name={icon} size={small ? 17 : 20} color={ink} />}
-          <Text v={small ? 'smallStrong' : 'strong'} numberOfLines={1} style={{ color: ink, flexShrink: 1 }}>{title}</Text>
+          <Text v={small ? 'smallStrong' : 'strong'} numberOfLines={2} center style={{ color: ink, flexShrink: 1 }}>{title}</Text>
         </>
       )}
     </Pressable>
