@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { RsvpButtons } from '@/components/match/Rsvp';
 import { api, useAction } from '@/data/actions';
 import { useMatch } from '@/data/hooks';
 import { useLeagueData } from '@/state/league-data';
@@ -37,9 +38,14 @@ export default function Friend() {
   // chi e' gia' venuto come ospite si riaggiunge con un tocco
   const known = active.filter((p) => p.is_guest && !going.has(p.id));
   const brought = (data?.roster ?? []).filter((r) => r.brought_by && r.response === 'going' && (r.brought_by === me.id || canManage));
+  // chi porta qualcuno spesso si dimentica di dire se viene: la domanda resta finche' si e' qui
+  const mine = data?.roster.find((r) => r.member_id === me.id)?.response ?? null;
+  const [ask, setAsk] = useState(false);
+  if (data?.match.status === 'scheduled' && !data.match.date_options?.length && !mine && !ask) setAsk(true);
 
   return (
     <Sheet title="Porto un amico">
+      {ask && <Labeled label="E tu ci sei?"><RsvpButtons matchId={id} value={mine} /></Labeled>}
       <Field label="Come si chiama" testID="friend-name" value={text} onChangeText={setText} maxLength={24} autoCapitalize="words" autoCorrect={false} placeholder="Nome o soprannome" returnKeyType="done" onSubmitEditing={() => text.trim() && bring.run(text)} />
       {known.length > 0 && (
         <Labeled label="Già venuti">

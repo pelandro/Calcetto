@@ -42,7 +42,13 @@ function Editor({ d }: { d: MatchDetail }) {
   const { squad } = attendance(d.roster, me.id);
   const ids = squad.map((r) => r.member_id);
 
-  const [start] = useState(() => currentLineup(m, squad, skills));
+  const [start] = useState(() => {
+    const now = currentLineup(m, squad, skills);
+    if (now.published || !m.internal || ids.length < 2) return now;
+    const sides = balancedSplit(ids.map((id) => ({ id, overall: career.get(id)?.overall ?? null, role: skills(id).role })));
+    const team = (s: Side) => ids.filter((id) => sides[id] === s);
+    return { published: false, lineup: pairLineup(team('A'), team('B'), perSide(m), skills) };
+  });
   const [edited, setLineup] = useState<Lineup>(start.lineup);
   const leave = useLeaveGuard(edited !== start.lineup);
   // chi conferma o da' forfait mentre si fa la formazione entra o esce da solo
@@ -98,7 +104,7 @@ function Editor({ d }: { d: MatchDetail }) {
           {!lineup.rival && <Button testID="together" small kind="plain" title="Tutti nella nostra squadra" onPress={() => setLineup(autoLineup(ids, lineup.formation, skills))} />}
         </Section>
       ) : ids.length > 3 && !m.internal && (
-        <Group><Row testID="split" icon="scale" title="Giocate fra di voi?" subtitle="Diventa una partita fra di noi, con due squadre pari" chevron={false}
+        <Group><Row testID="split" icon="scale" title="Giocate fra di voi?" subtitle={candidates.some((x) => x.overall !== null) ? 'Diventa una partita fra di noi, con due squadre pari' : 'Diventa una partita fra di noi, con i ruoli divisi fra due squadre'} chevron={false}
           onPress={() => confirm('Giocate fra di voi?', 'La partita diventa «fra di noi»: due squadre nostre, Chiari e Scuri, ognuna con il suo campo.', 'Fai le squadre', () => among.run(), false)} /></Group>
       )}
       {published && <Group><ToggleRow title="Avvisa chi è toccato dal cambio" subtitle="Solo chi entra in squadra o passa dall'altra parte." value={notify} onChange={setNotify} /></Group>}

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { isOver, isPolling, type Attendance } from '@/data/hooks';
+import { isExpiredPoll, isOver, isPolling, type Attendance } from '@/data/hooks';
 import { needed } from '@/domain/lineup';
 import type { Match } from '@/domain/types';
 import { fmtShort, fmtTime, fmtWeekday, joinNames, timeLeft } from '@/lib/format';
@@ -23,7 +23,8 @@ export function MatchRow({ match, who }: { match: Match; who?: Attendance }) {
   const off = match.status === 'cancelled';
   const played = match.status === 'closed' || match.status === 'voting';
   const polling = isPolling(match);
-  const unrecorded = match.status === 'scheduled' && !polling && isOver(match, now);
+  const unrecorded = match.status === 'scheduled' && isOver(match, now);
+  const expired = isExpiredPoll(match, now);
   const open = match.status === 'scheduled' && !unrecorded && who;
   return (
     <Pressable
@@ -53,12 +54,14 @@ export function MatchRow({ match, who }: { match: Match; who?: Attendance }) {
             <Text v="small" tone="dim" numberOfLines={2}>{attendanceLine(who, match)}. {match.venue}</Text>
           </>
         ) : (
-          <Text v="small" tone={match.status === 'voting' ? 'accentInk' : unrecorded ? 'warm' : 'dim'} numberOfLines={polling ? 2 : 1} style={match.status === 'voting' && { fontFamily: font.semibold }}>
+          <Text v="small" tone={match.status === 'voting' ? 'accentInk' : unrecorded || expired ? 'warm' : 'dim'} numberOfLines={polling ? 2 : 1} style={match.status === 'voting' && { fontFamily: font.semibold }}>
             {off
               ? `Annullata${match.cancel_reason ? `: ${match.cancel_reason}` : ''}`
               : match.status === 'voting'
                 ? `Si vota ancora per ${timeLeft(match.voting_closes_at!, now)}`
-                : polling
+                : expired
+                  ? `Sondaggio scaduto: va scelta la data. ${match.venue}`
+                  : polling
                   ? `Si sceglie fra ${joinNames(match.date_options!.map(fmtShort))}. ${match.venue}`
                   : unrecorded
                     ? `Manca il risultato. ${match.venue}`

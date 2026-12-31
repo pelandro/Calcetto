@@ -1,7 +1,7 @@
 import { onlineManager } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeInUp, FadeOutUp, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeOutDown, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FullWindowOverlay } from 'react-native-screens';
 import { success, warning } from '@/lib/haptics';
@@ -42,7 +42,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       {toast && (
         <Above>
-          <Animated.View key={toast.id} entering={FadeInUp.duration(180)} exiting={FadeOutUp.duration(160)} style={[styles.toastWrap, { top: insets.top + 8, pointerEvents: 'box-none' }]}>
+          <Animated.View key={toast.id} entering={FadeInDown.duration(180)} exiting={FadeOutDown.duration(160)} style={[styles.toastWrap, { bottom: insets.bottom + 92, pointerEvents: 'box-none' }]}>
             <Pressable
               testID="toast"
               onPress={() => setToast(null)}

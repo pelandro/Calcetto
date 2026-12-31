@@ -130,6 +130,7 @@ function Navigation() {
           <Stack.Screen name="league/index" options={{ title: 'Gestione lega' }} />
           <Stack.Screen name="league/seasons" options={{ title: 'Stagioni' }} />
           <Stack.Screen name="league/money" options={{ title: 'Conti' }} />
+          <Stack.Screen name="league/rules" options={{ title: 'Regole della lega' }} />
           <Stack.Screen name="league/log" options={{ title: 'Registro modifiche' }} />
           <Stack.Screen name="league/member" options={sheet} />
           <Stack.Screen name="league/switch" options={sheet} />

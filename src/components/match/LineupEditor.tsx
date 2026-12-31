@@ -45,6 +45,7 @@ function Team({ lineup, onChange, opponent, pool, poolTitle }: Omit<Props, 'team
   const { member, name, skills } = useLeagueData();
   // selezionato: un giocatore, oppure un posto libero in attesa di qualcuno
   const [chosen, setChosen] = useState<string | number | null>(null);
+  const [choosing, setChoosing] = useState(false);
   const places = placesOf(lineup.formation);
   const n = places.length;
   const all = [...lineup.field, ...lineup.bench, ...lineup.others];
@@ -100,7 +101,11 @@ function Team({ lineup, onChange, opponent, pool, poolTitle }: Omit<Props, 'team
   const formations = known.includes(lineup.formation) ? known : [lineup.formation, ...known];
   return (
     <View style={{ gap: 18 }}>
-      <Chips value={lineup.formation} onChange={(f) => { setChosen(null); onChange(reshape(lineup, f, skills)); }} options={formations.map((f) => ({ value: f, label: f }))} />
+      {choosing ? (
+        <Chips value={lineup.formation} onChange={(f) => { setChosen(null); onChange(reshape(lineup, f, skills)); }} options={formations.map((f) => ({ value: f, label: f }))} />
+      ) : formations.length > 1 && (
+        <Button testID="formation" small kind="plain" title={`Modulo ${lineup.formation}, cambia`} onPress={() => setChoosing(true)} style={{ alignSelf: 'flex-start', paddingHorizontal: 0, marginVertical: -8 }} />
+      )}
       <View style={{ gap: 10 }}>
         <Pitch lineup={lineup} selected={spot >= 0 ? spot : undefined} onSpot={onSpot} />
         <View accessibilityLiveRegion="polite" style={[styles.panel, { backgroundColor: c.surface }]}>

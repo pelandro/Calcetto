@@ -13,6 +13,7 @@ import { ShirtScore } from '@/components/match/Score';
 import { Awards, Big, Figures, SeasonPoster, Step, teamFigures } from '@/components/season/recap';
 import { awardsQuery, historyQuery, partnershipsQuery, teamRecordQuery } from '@/data/queries';
 import { awardList } from '@/domain/cards';
+import { teamTotals } from '@/domain/story';
 import { bestPairs, seasonOf } from '@/domain/team';
 import { count, fmtDay, fmtVote } from '@/lib/format';
 import { tick } from '@/lib/haptics';
@@ -47,7 +48,8 @@ export default function Recap() {
   const historyOf = useQuery({ ...historyQuery(league.id, me.id), ...on });
 
   const awards = awardList(awardsOf.data ?? []);
-  const image = useShareImage(season && team.data && <SeasonPoster name={season.name} team={team.data} awards={awards} />, { caption: league.name, title: 'Condividi la stagione', height: 600 });
+  const totals = teamTotals(matches.filter((m) => m.season_id === sid && (m.status === 'closed' || m.status === 'voting')));
+  const image = useShareImage(season && team.data && <SeasonPoster name={season.name} team={team.data} totals={totals} awards={awards} />, { caption: league.name, title: 'Condividi la stagione', height: 600 });
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
   const ready = !loading && !!team.data && !!awardsOf.data && !!pairsOf.data && !!historyOf.data;
@@ -126,7 +128,7 @@ export default function Recap() {
         key: 'team', tone: 'black',
         body: <>
           <View style={{ gap: 8 }}><Big value={team.data!.played} tone="black" size={big} />{title('black', team.data!.played === 1 ? 'partita insieme' : 'partite insieme')}</View>
-          {teamFigures(team.data!).map((list, n) => <Step key={n} i={n + 1}><Figures list={list} tone="black" /></Step>)}
+          {teamFigures(team.data!, totals).map((list, n) => <Step key={n} i={n + 1}><Figures list={list} tone="black" /></Step>)}
         </>,
       },
       ...(mine.played ? [{

@@ -225,14 +225,14 @@ isOneToOne: false
                   ]
                 },"leagues": {
                   Row: {
-                    "app_link": string | null,"created_at": string,"id": string,"invite_code": string,"min_ballots": number,"name": string,"pay_link": string | null,"porcobaleno": boolean,"ranking_min_matches": number,"timezone": string,"vote_visibility": Database["public"]['Enums']["vote_visibility"],"voting_hours": number,"voting_min_hours": number
+                    "app_link": string | null,"created_at": string,"id": string,"invite_code": string,"min_ballots": number,"name": string,"pay_link": string | null,"porcobaleno": boolean,"ranking_min_matches": number,"reveal_hour": number | null,"timezone": string,"vote_visibility": Database["public"]['Enums']["vote_visibility"],"voting_hours": number,"voting_min_hours": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "app_link"?: string | null,"created_at"?: string,"id"?: string,"invite_code": string,"min_ballots"?: number,"name": string,"pay_link"?: string | null,"porcobaleno"?: boolean,"ranking_min_matches"?: number,"timezone"?: string,"vote_visibility"?: Database["public"]['Enums']["vote_visibility"],"voting_hours"?: number,"voting_min_hours"?: number
+                    "app_link"?: string | null,"created_at"?: string,"id"?: string,"invite_code": string,"min_ballots"?: number,"name": string,"pay_link"?: string | null,"porcobaleno"?: boolean,"ranking_min_matches"?: number,"reveal_hour"?: number | null,"timezone"?: string,"vote_visibility"?: Database["public"]['Enums']["vote_visibility"],"voting_hours"?: number,"voting_min_hours"?: number
                   }
                   Update: {
-                    "app_link"?: string | null,"created_at"?: string,"id"?: string,"invite_code"?: string,"min_ballots"?: number,"name"?: string,"pay_link"?: string | null,"porcobaleno"?: boolean,"ranking_min_matches"?: number,"timezone"?: string,"vote_visibility"?: Database["public"]['Enums']["vote_visibility"],"voting_hours"?: number,"voting_min_hours"?: number
+                    "app_link"?: string | null,"created_at"?: string,"id"?: string,"invite_code"?: string,"min_ballots"?: number,"name"?: string,"pay_link"?: string | null,"porcobaleno"?: boolean,"ranking_min_matches"?: number,"reveal_hour"?: number | null,"timezone"?: string,"vote_visibility"?: Database["public"]['Enums']["vote_visibility"],"voting_hours"?: number,"voting_min_hours"?: number
                   }
                   Relationships: [
                     
@@ -649,6 +649,9 @@ isOneToOne: false
               "cents": number,"matches": number,"member_id": string
             }[]
                            },
+"get_league_games":
+{ Args: { "p_league": string }; Returns: Json
+                           },
 "get_league_stats":
 { Args: { "p_league": string,"p_season"?: string }; Returns: {
               "assists": number,"avg_rating": number,"clean_sheets": number,"conceded": number,"draws": number,"form": Json,"form_avg": number,"goals": number,"last_rating": number,"losses": number,"member_id": string,"mvps": number,"overall": number,"overall_delta": number,"own_goals": number,"played": number,"rated": number,"rating_stddev": number,"roles": Json,"wins": number
@@ -679,6 +682,11 @@ isOneToOne: false
               "kind": string,"match_id": string,"member_id": string,"value": number
             }[]
                            },
+"get_reliability":
+{ Args: { "p_member": string }; Returns: {
+              "confirmed": number,"late": number,"missed": number
+            }[]
+                           },
 "get_season_awards":
 { Args: { "p_season": string }; Returns: {
               "kind": Database["public"]['Enums']["award_kind"],"member_id": string,"value": number
@@ -691,7 +699,7 @@ isOneToOne: false
                            },
 "get_voting_status":
 { Args: { "p_match": string }; Returns: {
-              "can_vote": boolean,"done": boolean,"i_must_vote": boolean,"member_id": string
+              "can_vote": boolean,"done": boolean,"i_must_vote": boolean,"member_id": string,"skipped": boolean
             }[]
                            },
 "join_league":
@@ -769,6 +777,9 @@ isOneToOne: false
                            },
 "settle_debts":
 { Args: { "p_member": string }; Returns: undefined
+                           },
+"skip_vote":
+{ Args: { "p_match": string,"p_skip"?: boolean }; Returns: undefined
                            },
 "submit_ballot":
 { Args: { "p_match": string,"p_replace"?: boolean,"p_request": string,"p_visibility"?: Database["public"]['Enums']["vote_visibility"],"p_votes": Json }; Returns: undefined

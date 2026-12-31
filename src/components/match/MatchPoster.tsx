@@ -14,7 +14,7 @@ export const POSTER_H = 640;
 const { ink, loud } = CLUB_TONES.black;
 
 /** La locandina a fine partita: risultato, chi ha segnato, l'MVP quando c'e', e chi era in campo. */
-export function MatchPoster({ d, lineup }: { d: MatchDetail; lineup: Lineup }) {
+export function MatchPoster({ d, lineup, story = [] }: { d: MatchDetail; lineup: Lineup; story?: string[] }) {
   const { name } = useLeagueData();
   const both = d.match.internal;
   const scorers = (['A', 'B'] as const).flatMap((team) => {
@@ -27,9 +27,11 @@ export function MatchPoster({ d, lineup }: { d: MatchDetail; lineup: Lineup }) {
   const facts = [
     ...scorers,
     mvps.length > 0 && { icon: 'crown' as const, text: `${joinNames(mvps.map((r) => name(r.member_id)))}, MVP con ${fmtVote(mvps[0].rating!)}` },
+    // due righe del racconto: di piu' il campo non ci starebbe
+    ...story.slice(0, 2).map((text) => ({ icon: 'flame' as const, text })),
   ].filter((f) => !!f);
   // il campo prende cio' che resta: piu' linee ha il modulo, piu' si stringe
-  const room = facts.length ? 296 : 340;
+  const room = facts.length ? 296 - Math.max(0, facts.length - 2) * 24 : 340;
   const full = pitchHeight(placesOf(lineup.formation), 300);
   return (
     <View style={{ alignItems: 'center', gap: 16 }}>

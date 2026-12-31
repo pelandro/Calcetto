@@ -18,6 +18,8 @@ import { Text } from '@/ui/Text';
 
 type Sort = 'overall' | 'role' | 'name';
 type Filter = Role | 'all';
+/** Fino a qui si vedono tutti in due scorse: filtri e ordinamenti sarebbero solo ingombro. */
+const FEW = 12;
 
 export default function Players() {
   const { league } = useCurrentLeague();
@@ -44,10 +46,12 @@ export default function Players() {
       contentStyle={{ gap: 20 }}
       actions={<Button testID="invite" small kind="secondary" icon="userPlus" title="Invita" onPress={() => void shareInvite(league, league.invite_code)} />}>
       {/* cosa mostrare e in che ordine sono due domande diverse: due controlli */}
-      <View style={{ gap: 10 }}>
-        <Chips value={role} onChange={setRole} options={[{ value: 'all', label: 'Tutti' }, ...ROLES.map((r) => ({ value: r, label: ROLE_NAME[r] }))]} />
-        <Segmented value={sort} onChange={setSort} options={[{ value: 'overall', label: 'Per Overall' }, { value: 'role', label: 'Per ruolo' }, { value: 'name', label: 'Per nome' }]} />
-      </View>
+      {active.length > FEW && (
+        <View style={{ gap: 10 }}>
+          <Chips value={role} onChange={setRole} options={[{ value: 'all', label: 'Tutti' }, ...ROLES.map((r) => ({ value: r, label: ROLE_NAME[r] }))]} />
+          <Segmented value={sort} onChange={setSort} options={[{ value: 'overall', label: 'Per Overall' }, { value: 'role', label: 'Per ruolo' }, { value: 'name', label: 'Per nome' }]} />
+        </View>
+      )}
       {loading ? (
         <Loading of={essential}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>{Array.from({ length: 9 }, (_, i) => <Skeleton key={i} height={w * 1.42} width={w} />)}</View></Loading>
       ) : (

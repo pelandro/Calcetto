@@ -9,7 +9,7 @@ import { VoteCall } from '@/components/home/VoteCall';
 import { MatchRow } from '@/components/match/MatchRow';
 import { NextMatch } from '@/components/match/NextMatch';
 import { ShirtScore } from '@/components/match/Score';
-import { isOver, useMatch, useUpcomingAttendance } from '@/data/hooks';
+import { isExpiredPoll, isOver, useMatch, useUpcomingAttendance } from '@/data/hooks';
 import { debtsQuery, inboxQuery, openBallotsQuery } from '@/data/queries';
 import { XpBar } from '@/components/player/XpBar';
 import { PROVISIONAL_BELOW } from '@/domain/cards';
@@ -47,7 +47,8 @@ export default function Home() {
   usePendingInvite();
 
   const scheduled = data.matches.filter((m) => m.status === 'scheduled');
-  const upcoming = scheduled.filter((m) => !isOver(m, now)).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const upcoming = scheduled.filter((m) => !isOver(m, now) && !isExpiredPoll(m, now)).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const toChoose = canManage ? scheduled.filter((m) => isExpiredPoll(m, now)) : [];
   const next = upcoming[0];
   const over = scheduled.filter((m) => isOver(m, now));
   const toRecord = canManage ? over : [];
@@ -92,7 +93,7 @@ export default function Home() {
     return (
       <>
         <Text v="title" numberOfLines={1} adjustsFontSizeToFit>Ciao, {data.name(me.id)}</Text>
-        {(toVote.length > 0 || toRecord.length > 0) && (
+        {(toVote.length > 0 || toRecord.length > 0 || toChoose.length > 0) && (
           <View style={{ gap: 10 }}>
             {toVote.map((b) => {
               if (b.league_id === league.id) return <VoteCall key={b.match_id} matchId={b.match_id} missing={b.missing} closesAt={b.closes_at} />;
@@ -107,6 +108,9 @@ export default function Home() {
                 />
               );
             })}
+            {toChoose.map((m) => (
+              <Todo key={m.id} testID="todo-date" icon="ball" title="Quando si è giocato?" body="Il sondaggio è scaduto: scegli la data, o proponine altre" onPress={() => router.push(`/match/${m.id}/dates`)} />
+            ))}
             {toRecord.map((m) => (
               <Todo key={m.id} testID="todo-result" icon="ball" title="Com'è finita?" body={`${fmtDay(m.starts_at)}: inserisci il risultato e partono le pagelle`} onPress={() => router.push(`/match/${m.id}/result`)} />
             ))}
@@ -163,7 +167,8 @@ function RevealCall({ match }: { match: Match }) {
   const { me } = useCurrentLeague();
   const { data } = useMatch(match.id);
   const seen = useSeen(`reveal.${match.id}`);
-  if (seen !== false || !data?.ratings.some((r) => r.member_id === me.id)) return null;
+  // senza voto non c'e' niente da scoprire: chiamare a vuoto stanca
+  if (seen !== false || !data?.ratings.some((r) => r.member_id === me.id && r.rating !== null)) return null;
   return <Todo testID="todo-reveal" news icon="star" title="Pagelle uscite" body={`${fmtDay(match.starts_at)}: scopri il tuo voto`} onPress={() => router.push(`/match/${match.id}/reveal`)} />;
 }
 
@@ -219,7 +224,7 @@ function LastMatch({ id }: { id: string }) {
               </View>
             </>
           ) : (
-            <Text v="small" tone="dim" style={{ flex: 1 }}>{data.match.status === 'voting' ? `${waiting.length ? `Per le pagelle ${waiting.length === 1 ? 'manca' : 'mancano'} ${joinNames(waiting)}. ` : ''}Escono al massimo fra ${timeLeft(data.match.voting_closes_at!, now)}.` : 'Troppo pochi voti: nessuna pagella per questa partita.'}</Text>
+            <Text v="small" tone="dim" style={{ flex: 1 }}>{data.match.status === 'voting' ? `${waiting.length ? `Per le pagelle ${waiting.length === 1 ? 'manca' : 'mancano'} ${joinNames(waiting)}. ` : ''}Escono al massimo fra ${timeLeft(data.match.voting_closes_at!, now)}.` : 'Niente pagelle per questa partita.'}</Text>
           )}
           {mine && mine.rating !== null && (
             <View style={{ alignItems: 'flex-end' }}>

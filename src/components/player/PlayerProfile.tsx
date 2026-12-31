@@ -7,13 +7,14 @@ import { PlayerCard } from '@/components/card/PlayerCard';
 import { Form } from '@/components/charts/Form';
 import { Gauge } from '@/components/charts/Gauge';
 import { RatingChart } from '@/components/charts/RatingChart';
-import { historyQuery, partnershipsQuery } from '@/data/queries';
+import { gamesQuery, historyQuery, partnershipsQuery, reliabilityQuery } from '@/data/queries';
 import { AWARD_NAME, awardsOf, isProvisional, MILESTONE_LABEL, milestonesReached, nextMilestone, PROVISIONAL_BELOW } from '@/domain/cards';
 import { roleAverages, roleHighlights } from '@/domain/explain';
 import { canEditMember, ROLE_LABEL } from '@/domain/permissions';
 import { ageOn, FOOT_LABEL } from '@/domain/person';
 import { ROLE_NAME } from '@/domain/roles';
 import { fmtXp, overallOf, progressOf, shownOverall, XP_PER_POINT } from '@/domain/xp';
+import { nemesisOf } from '@/domain/story';
 import { bondsOf, streaksOf, type Bond } from '@/domain/team';
 import type { CardStyle, HistoryEntry, Member, Season, Stats } from '@/domain/types';
 import { count, fmtVote } from '@/lib/format';
@@ -43,11 +44,11 @@ const facts = (m: Member) => {
 /** Tutto su un giocatore: la carta, i numeri che contano per il suo ruolo, l'andamento, la bacheca. */
 export function PlayerProfile({ member: m, own }: { member: Member; own?: boolean }) {
   const { width } = useWindowDimensions();
-  const { league, me, isAdmin, canGovern } = useCurrentLeague();
+  const { league, me, isAdmin, canGovern, canManage } = useCurrentLeague();
   const { career, current, cardOf, playerOf, seasons, season, archive, active: players } = useLeagueData();
   const query = useQuery(historyQuery(league.id, m.id));
   const history = query.data;
-  const [tab, setTab] = useState<'season' | 'career' | 'matches'>('season');
+  const [tab, setTab] = useState<'season' | 'career'>('season');
   const all = career.get(m.id);
   const now = current.get(m.id);
   // dal proprio profilo il confronto parte con il compagno piu' forte, e poi si cambia
@@ -97,8 +98,17 @@ export function PlayerProfile({ member: m, own }: { member: Member; own?: boolea
         <Text tone="dim">{own ? 'I tuoi numeri compaiono dopo la prima partita registrata.' : `${m.name} non ha ancora giocato in questa lega.`}</Text>
       ) : (
         <>
-          <OverallNow stats={all} last={lastRated} style={m.card_style} />
-          <Segmented value={tab} onChange={setTab} options={[{ value: 'season', label: season?.name ?? 'Stagione', testID: 'profile-season' }, { value: 'career', label: 'Di sempre', testID: 'profile-career' }, { value: 'matches', label: 'Partite', testID: 'profile-matches' }]} />
+          {/* senza una partita votata l'Overall e' fermo a 60: prima vengono presenze, gol e risultati */}
+          {all.rated > 0
+            ? <OverallNow stats={all} last={lastRated} style={m.card_style} />
+            : <Text testID="overall-waiting" v="small" tone="dim">L&apos;Overall parte da 60 e si muove solo con le partite votate. Il resto si conta comunque.</Text>}
+          {!history ? <Loading of={query}><Skeleton height={200} /></Loading> : recent.length > 0 && (
+            <Section title="Ultime partite" gap={12}>
+              <View testID="last-matches"><Group>{recent.slice(0, SHOWN).map((h) => <HistoryRow key={h.match_id} h={h} />)}</Group></View>
+              {recent.length > SHOWN && <Button testID="all-matches" small kind="secondary" title={`Tutte e ${recent.length}`} onPress={() => router.push(`/player/${m.id}/matches`)} />}
+            </Section>
+          )}
+          <Segmented value={tab} onChange={setTab} options={[{ value: 'season', label: season?.name ?? 'Stagione', testID: 'profile-season' }, { value: 'career', label: 'Di sempre', testID: 'profile-career' }]} />
           {tab === 'season' && (
             <>
               {now ? <Numbers role={m.primary_role} s={now} /> : <Text tone="dim">Nessuna partita in questa stagione.</Text>}
@@ -114,23 +124,35 @@ export function PlayerProfile({ member: m, own }: { member: Member; own?: boolea
               {seasons.length > 1 && <Path history={ordered} seasons={seasons} />}
             </>
           )}
-          {tab === 'matches' && (!history ? <Loading of={query}><Skeleton height={200} /></Loading> : recent.length ? (
-            <View style={{ gap: 12 }}>
-              <Group>{recent.slice(0, SHOWN).map((h) => <HistoryRow key={h.match_id} h={h} />)}</Group>
-              {recent.length > SHOWN && <Button testID="all-matches" small kind="secondary" title={`Tutte e ${recent.length}`} onPress={() => router.push(`/player/${m.id}/matches`)} />}
-            </View>
-          ) : <Text tone="dim">Ancora nessuna partita.</Text>)}
+          {canManage && !m.is_guest && <Reliability id={m.id} />}
         </>
       )}
     </>
   );
 }
 
-/** Quante partite stanno nel profilo: le altre sono nell'elenco completo, per stagione. */
-const SHOWN = 12;
+/** Le ultime partite in cima al profilo: le altre sono nell'elenco completo, per stagione. */
+const SHOWN = 3;
+
+/** Chi aveva detto di si' e poi non c'era. Lo vede solo chi organizza, e nessuna classifica lo mette in fila. */
+function Reliability({ id }: { id: string }) {
+  const { league } = useCurrentLeague();
+  const r = useQuery(reliabilityQuery(league.id, id)).data;
+  if (!r || (!r.confirmed && !r.late)) return null;
+  const came = r.confirmed ? `Presente ${r.confirmed - r.missed} volte su ${r.confirmed} confermate` : 'Nessuna partita giocata dopo aver confermato';
+  const notes = [r.missed > 0 && count(r.missed, 'assenza dopo aver confermato', 'assenze dopo aver confermato'), r.late > 0 && count(r.late, 'ritiro nelle ultime 24 ore', 'ritiri nelle ultime 24 ore')].filter(Boolean).join(', ');
+  return (
+    <Section title="Solo per chi organizza">
+      <Group>
+        <Row testID="reliability" title={came} subtitle={notes || 'Mai mancato dopo aver confermato'} titleLines={2} />
+      </Group>
+    </Section>
+  );
+}
 
 function Trend({ history }: { history: HistoryEntry[] }) {
-  if (history.filter((h) => h.overall_after !== null).length < 2) return null;
+  // il grafico disegna le partite votate: con meno di due la scheda resterebbe vuota
+  if (history.filter((h) => h.rating !== null && h.overall_after !== null).length < 2) return null;
   return (
     <Section card title="Andamento" gap={16}>
       <RatingChart history={history} onOpen={(id) => router.push(`/match/${id}`)} />
@@ -190,20 +212,22 @@ function OverallNow({ stats, last, style }: { stats: Stats; last: HistoryEntry |
 }
 
 function Numbers({ role, s }: { role: Member['primary_role']; s: Stats }) {
-  const byRole = roleAverages(s);
-  const highlights = roleHighlights(role, s);
+  // senza pagelle le caselle dei voti resterebbero vuote
+  const voted = s.rated > 0;
+  const byRole = voted ? roleAverages(s) : [];
+  const highlights = roleHighlights(role, s).filter((h) => voted || h.value !== '–');
   return (
     <View style={{ gap: 14 }}>
       <Section card>
       <StatTable
         stats={[
           { label: 'Presenze', value: String(s.played) },
-          { label: 'Media voto', value: s.avg_rating !== null ? fmtVote(s.avg_rating) : '–' },
-          { label: 'MVP', value: String(s.mvps) },
+          ...(voted ? [{ label: 'Media voto', value: s.avg_rating !== null ? fmtVote(s.avg_rating) : '–' }, { label: 'MVP', value: String(s.mvps) }] : []),
           { label: 'Gol', value: String(s.goals) },
           { label: 'Assist', value: String(s.assists) },
           { label: 'Vinte, pari, perse', value: `${s.wins}-${s.draws}-${s.losses}` },
         ]}
+        columns={voted ? 3 : 2}
       />
       </Section>
       {byRole.length > 0 && (
@@ -252,12 +276,14 @@ function Bonds({ id }: { id: string }) {
   const { league } = useCurrentLeague();
   const { member, name } = useLeagueData();
   const bonds = bondsOf(useQuery(partnershipsQuery(league.id, null)).data ?? [], id);
-  if (!bonds.length) return null;
+  const nemesis = nemesisOf(useQuery(gamesQuery(league.id)).data ?? [], id);
+  if (!bonds.length && !nemesis) return null;
   const detail = (b: Bond) => (b.kind === 'wins' ? `Insieme ${count(b.wins, 'vittoria', 'vittorie')} su ${b.played}` : b.kind === 'given' ? `${b.count} assist per i suoi gol` : `${b.count} assist ricevuti`);
   return (
-    <Section title="Intese">
+    <Section title={nemesis ? 'Intese e rivalità' : 'Intese'}>
       <Group>
         {bonds.map((b) => <Row key={b.kind} testID={`bond-${b.kind}`} left={<Avatar member={member(b.mate)} size={40} />} title={name(b.mate)} subtitle={detail(b)} onPress={() => router.push({ pathname: '/compare', params: { a: id, b: b.mate } })} />)}
+        {nemesis && <Row testID="nemesis" left={<Avatar member={member(nemesis.rival)} size={40} />} title={name(nemesis.rival)} subtitle={`Bestia nera: ${nemesis.losses} sconfitte su ${nemesis.played} da avversari`} onPress={() => router.push({ pathname: '/compare', params: { a: id, b: nemesis.rival } })} />}
       </Group>
     </Section>
   );

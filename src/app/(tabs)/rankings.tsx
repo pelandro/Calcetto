@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, LayoutAnimationConfig, LinearTransition } from 'react-native-reanimated';
 import { PlayerCard } from '@/components/card/PlayerCard';
 import { statsQuery } from '@/data/queries';
-import { rank, RANKINGS, type RankedRow, type RankingKey } from '@/domain/rankings';
+import { rank, RANKING_GROUPS, RANKINGS, type RankedRow, type RankingKey } from '@/domain/rankings';
 import { useLeagueData } from '@/state/league-data';
 import { useCurrentLeague } from '@/state/session';
 import { radius, useTheme } from '@/theme';
@@ -22,11 +22,13 @@ import { Text } from '@/ui/Text';
 export default function Rankings() {
   const { league } = useCurrentLeague();
   const { seasons, season, essential } = useLeagueData();
-  const [key, setKey] = useState<RankingKey>('overall');
+  const [picked, setKey] = useState<RankingKey | null>(null);
   const [scope, setScope] = useState<string>('season');
   const seasonId = scope === 'career' ? null : scope === 'season' ? (season?.id ?? null) : scope;
   const stats = useQuery({ ...statsQuery(league.id, seasonId), enabled: scope === 'career' || !!seasonId });
   const { data } = stats;
+  // si apre su una classifica che ha qualcosa da dire: senza voti, i gol; senza gol, le presenze
+  const key: RankingKey = picked ?? (!data || data.some((s) => s.rated > 0) ? 'overall' : data.some((s) => s.goals > 0) ? 'goals' : 'played');
   const def = RANKINGS.find((r) => r.key === key)!;
   const rows = rank(data ?? [], def, league.ranking_min_matches);
   const official = rows.filter((r) => r.position !== null);
@@ -50,13 +52,14 @@ export default function Rankings() {
         ) : (
           <Segmented value={scope} onChange={setScope} options={[{ value: 'season', label: season?.name ?? 'Stagione' }, { value: 'career', label: 'Di sempre' }, ...archived.map((s) => ({ value: s.id, label: s.name }))]} />
         )}
-        {/* una fila sola, in ordine di famiglia: voti, gol, partite */}
-        <Chips value={key} onChange={setKey} options={RANKINGS.map((r) => ({ value: r.key, label: r.label }))} />
+        {/* prima la famiglia, poi la classifica: nove in fila non si trovano */}
+        <Segmented value={def.group} onChange={(g) => setKey(RANKINGS.find((r) => r.group === g)!.key)} options={RANKING_GROUPS} />
+        <Chips key={def.group} value={key} onChange={setKey} options={RANKINGS.filter((r) => r.group === def.group).map((r) => ({ value: r.key, label: r.label }))} />
       </View>
       {!data ? (
         <Loading of={[...essential, stats]}><Skeleton height={220} /><Skeleton height={300} /></Loading>
       ) : rows.length === 0 ? (
-        <Empty icon="trophy" title="Ancora nessuno in classifica" body="Si riempie da sola dopo la prima partita con le pagelle." />
+        <Empty icon="trophy" title="Ancora nessuno in classifica" body={def.group === 'votes' ? 'Questa si riempie con le pagelle. Gol e presenze si contano anche senza voti.' : 'Si riempie da sola con i risultati delle partite.'} />
       ) : (
         // cambiando classifica ognuno scivola al posto nuovo; all'apertura tutto e' gia' fermo
         <LayoutAnimationConfig skipEntering>

@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { db, getMatch, inHours, makeLeague, makeMatch, newClient, ok, password, playMatch, refused, saveResult, signUp, sql } from './helpers';
+import { atNoon, db, getMatch, inHours, makeLeague, makeMatch, newClient, ok, password, playMatch, refused, saveResult, signUp, sql } from './helpers';
 
 afterAll(() => db.end());
 
@@ -178,6 +178,7 @@ describe('sincronizzazione e notifiche', () => {
 
     await ok(b.api.rpc('respond_to_match', { p_match: id, p_response: 'going' }));
     await sql(`update public.matches set created_at = now() - interval '1 day' where id = $1`, [id]);
+    await atNoon(leagueId);
     await sql('select private.run_jobs()'); await sql('select private.run_jobs()');
     const reminded = async (p: any, kind: string) => ok<any[]>(p.api.from('notifications').select('title').eq('kind', kind));
     expect(await reminded(b, 'rsvp_reminder')).toHaveLength(0);

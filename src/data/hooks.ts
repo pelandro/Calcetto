@@ -41,10 +41,11 @@ export function useMatch(id: string | undefined) {
 }
 
 type When = Pick<Match, 'starts_at' | 'date_options'>;
-/** Con il sondaggio aperto la data non e' decisa: la partita comincia, al piu' presto, all'ultima proposta. */
-const startOf = (m: When) => (m.date_options?.length ? Math.max(...m.date_options.map((d) => new Date(d).getTime())) : new Date(m.starts_at).getTime());
-export const isOver = (m: When & Pick<Match, 'duration_min'>, now = Date.now()) => startOf(m) + m.duration_min * 60_000 < now;
-export const hasStarted = (m: When, now = Date.now()) => startOf(m) <= now;
+/** Con il sondaggio aperto la data non e' decisa: la partita non e' ne' cominciata ne' finita. */
+export const isOver = (m: When & Pick<Match, 'duration_min'>, now = Date.now()) => !m.date_options?.length && new Date(m.starts_at).getTime() + m.duration_min * 60_000 < now;
+export const hasStarted = (m: When, now = Date.now()) => !m.date_options?.length && new Date(m.starts_at).getTime() <= now;
+/** Tutte le date proposte sono passate e nessuno ha scelto. */
+export const isExpiredPoll = (m: Pick<Match, 'status' | 'date_options'>, now = Date.now()) => isPolling(m) && m.date_options!.every((d) => new Date(d).getTime() <= now);
 /** La data e' ancora da scegliere fra piu' proposte. */
 export const isPolling = (m: Pick<Match, 'status' | 'date_options'>) => m.status === 'scheduled' && !!m.date_options?.length;
 

@@ -20,7 +20,7 @@ const dark = {
   dim: '#B4ACA4',
   faint: '#9A928A',
   /** azione principale e scelta attiva */
-  primary: '#A5272D',
+  primary: '#BC3239',
   onPrimary: '#FFFFFF',
   /** tocca a te: pagelle da fare, risposta che manca. Nient'altro */
   accent: '#F4C66D',

@@ -28,7 +28,8 @@ export function Pagelle({ match, ratings, roster }: { match: Match; ratings: Rat
   const worst = league.porcobaleno === false ? new Set<string>() : worstOf(ratings);
   const rows = [...ratings].sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999) || name(a.member_id).localeCompare(name(b.member_id), 'it'));
   if (rows.every((r) => r.rating === null)) {
-    return <Text tone="dim">Hanno votato in troppo pochi per pubblicare delle medie. La partita conta per presenze, gol e assist, non per l&apos;Overall.</Text>;
+    const none = rows.every((r) => !r.votes_count);
+    return <Text tone="dim">{none ? 'Stavolta nessuno ha fatto le pagelle.' : 'Hanno votato in troppo pochi per pubblicare delle medie.'} La partita conta per presenze, gol e assist, non per l&apos;Overall.</Text>;
   }
   return (
     <Group>

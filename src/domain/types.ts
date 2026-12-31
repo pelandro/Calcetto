@@ -43,6 +43,8 @@ export interface League {
   app_link?: string | null;
   /** La carta arcobaleno di chi ha preso il voto piu' basso. Accesa se non detto altrimenti. */
   porcobaleno?: boolean;
+  /** A che ora escono le pagelle. Vuoto = appena hanno finito tutti. Manca nei dati salvati da una versione precedente. */
+  reveal_hour?: number | null;
 }
 
 export interface Member {
@@ -178,6 +180,8 @@ export interface VotingStatus {
   can_vote: boolean;
   done: boolean;
   i_must_vote: boolean;
+  /** Ha detto "stavolta non voto". Manca nei dati salvati da una versione precedente. */
+  skipped?: boolean;
 }
 
 export interface RoleStats {

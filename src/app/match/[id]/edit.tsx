@@ -65,7 +65,7 @@ export default function EditMatch() {
         busy={save.busy}
         error={save.error?.message}
         onSubmit={(f) => save.run(m.version, f)}
-        extra={m.series_id && open ? <Group><ToggleRow title="Cambia anche le prossime" subtitle="Vale per tutte le ripetizioni future." value={whole} onChange={setWhole} /></Group> : undefined}
+        extra={m.series_id && open ? <Group><ToggleRow title="Cambia anche le prossime" subtitle="Vale per tutte le ripetizioni future, anche se cambi giorno o ora." value={whole} onChange={setWhole} /></Group> : undefined}
       />
       {open && !m.date_options?.length && (
         <Group><Row testID="open-poll" icon="calendarPlus" title="Metti la data ai voti" subtitle="Proponi più date e vedi chi può" onPress={() => router.push(`/match/${id}/dates`)} /></Group>

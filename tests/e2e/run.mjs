@@ -97,6 +97,9 @@ async function signUp(u, role) {
   await u.shot('registrazione');
   await u.tap('submit');
   await u.type('nickname', u.name);
+  must((await u.page.getByTestId('birth').count()) === 0, 'al primo accesso si chiede troppo');
+  await u.shot('onboarding-breve');
+  await u.tap('more-details');
   await u.type('birth', '04051998'); // le barre le mette il modulo
   await u.tap(`role-${role}`);
   await u.shot('onboarding');
@@ -124,6 +127,8 @@ await step('Anna crea la lega e riceve il codice', async () => {
   code = (await anna.t('invite-code').textContent()).replace('-', '');
   must(/^[A-Z0-9]{8}$/.test(code), `codice strano: ${code}`);
   leagueId = (await row('select id from leagues where invite_code = $1', [code])).id;
+  must(!(await row('select porcobaleno p from leagues where id = $1', [leagueId])).p, 'il Porcobaleno doveva nascere spento');
+  await db.query('update leagues set porcobaleno = true where id = $1', [leagueId]);
 });
 
 await step('Beppe apre il link d\'invito senza account e finisce nella lega giusta', async () => {
@@ -195,6 +200,8 @@ await step('Formazione: ognuno nel suo ruolo da solo, poi si cambia modulo e si 
   // prima ancora di toccarla, in convocazione il portiere e' in porta
   await anna.page.getByLabel(/Modulo .*Beppe, portiere/).first().waitFor();
   await anna.tap('open-teams');
+  await anna.shot('formazione-semplice');
+  await anna.tap('formation');
   const at = (n) => anna.t(`on-${n}`).getAttribute('aria-label');
   must(/portiere/.test(await at('Beppe')) && /difensore/.test(await at('Carla')) && /attaccante/.test(await at('Dino')), 'ruoli sbagliati');
   await anna.tap('chip-2-2');
@@ -348,12 +355,12 @@ await step('La carta di Beppe si aggiorna con il suo Overall', async () => {
   await beppe.shot('rivelazione');
 });
 
-await step('Anna, che amministra, legge chi ha dato quale voto; Beppe no, e chi votava con la promessa del segreto resta anonimo', async () => {
+await step('Anna, che amministra, legge chi ha dato quale voto; Beppe no', async () => {
   await anna.go(`/match/${matchId}`);
   await anna.tap('open-votes');
   const dino = await anna.t('votes-Dino').textContent();
-  must(/Anna9,0(?!0)/.test(dino) && /Beppe8,0(?!0)/.test(dino) && !/Carla/.test(dino), `voti sbagliati: ${dino}`);
-  await anna.see(/Manca qualche scheda/);
+  must(/Anna9,0(?!0)/.test(dino) && /Beppe8,0(?!0)/.test(dino) && /Carla7,0(?!0)/.test(dino) && /media 8,00/.test(dino), `voti sbagliati: ${dino}`);
+  await quiet(anna, 'Manca qualche scheda');
   await anna.shot('voti-ricevuti');
   await anna.page.getByText('Voti dati', { exact: true }).click();
   must(/Dino8,0/.test(await anna.t('votes-Beppe').textContent()), 'voti dati sbagliati');
@@ -376,11 +383,14 @@ await step('Anna nomina Beppe vice dal suo profilo, e rende palesi i voti: resta
   must((await row('select role from league_members where id = $1', [id])).role === 'vice', 'ruolo non salvato');
   await beppe.go('/league');
   await beppe.t('go-seasons').waitFor();
-  must((await beppe.t('rename-league').count()) === 0 && (await beppe.t('open-delete-league').count()) === 0, 'il vice vede regole o eliminazione');
+  must((await beppe.t('go-rules').count()) === 0 && (await beppe.t('open-delete-league').count()) === 0, 'il vice vede regole o eliminazione');
   await beppe.tap('member-Carla');
   await beppe.see('I ruoli li decidono gli admin');
   await beppe.t('remove-member').waitFor();
   await anna.go('/league');
+  await anna.shot('gestione-lega');
+  await anna.tap('go-rules');
+  await anna.tap('more-rules');
   await anna.page.getByText('Palesi', { exact: true }).click();
   await anna.shot('regola-voti');
   await anna.tap('save-rules');
@@ -541,7 +551,8 @@ await step('Contro altri: durata scritta a mano, nessun giocatore avversario, po
   await anna.type('duration', '5');
   must(await anna.t('submit').isDisabled(), 'cinque minuti non sono una partita');
   await anna.type('duration', '75');
-  for (let i = 0; i < 4; i++) await anna.tap('per-side'); // da 5 a 9
+  // il modulo parte dall'ultima partita in memoria: si sale finche' si arriva a 9, da dovunque si parta
+  for (let i = 0; i < 6 && !(await anna.page.getByText('Si gioca 9 contro 9').filter({ visible: true }).count()); i++) await anna.tap('per-side');
   await anna.see('Si gioca 9 contro 9');
   await anna.type('opponent', 'Bar Sport');
   await anna.shot('nuova-partita');
@@ -765,6 +776,97 @@ await step('Un assist senza marcatore conta, e il gol resta di nessuno', async (
   await db.query('delete from matches where id = $1', [m.id]);
 });
 
+await step('Nessuno vota: si passa con un tocco, e restano risultato, racconto, presenze e gol', async () => {
+  await anna.go('/match/new');
+  await anna.shot('come-ultima-volta');
+  const count = async () => (await row('select count(*)::int n from matches where league_id = $1', [leagueId])).n;
+  const had = await count();
+  await anna.tap('same-again'); // la conferma si accetta da sola
+  await anna.see('Convocazione inviata');
+  must((await count()) === had + 1, 'un tocco non ha creato la partita');
+  await db.query("delete from matches where league_id = $1 and status = 'scheduled' and starts_at > now()", [leagueId]);
+  await anna.go('/match/new');
+  await anna.type('when', field(new Date(Date.now() - 2 * 3600_000)));
+  await anna.type('venue', 'Campo Zitto');
+  await anna.tap('submit');
+  await anna.tap('record-result');
+  for (const n of ['Anna', 'Dino']) await anna.tap(`add-${n}`);
+  await anna.tap('to-goals');
+  for (let i = 0; i < 3; i++) { await anna.tap('goal-Dino'); await anna.tap('assist-Anna'); }
+  await anna.tap('save-result');
+  await anna.t('go-vote').waitFor();
+  const { id } = await row("select id from matches where league_id = $1 and venue = 'Campo Zitto'", [leagueId]);
+  await anna.t('story').waitFor();
+  await anna.see('Tripletta di Dino.');
+  await anna.go('/home');
+  await anna.tap('skip-vote-home');
+  await anna.see('Va bene, stavolta passi');
+  await until(async () => (await anna.t('todo-vote').count()) === 0, 'la Home chiede ancora di votare');
+  await anna.go(`/match/${id}`);
+  await anna.see('Stavolta non voti');
+  await anna.shot('passo');
+  // ci si puo' ripensare
+  await anna.tap('unskip-vote');
+  await anna.t('go-vote').waitFor();
+  await anna.tap('skip-vote');
+  await anna.t('unskip-vote').waitFor();
+  const { error } = await others.find((o) => o.name === 'Dino').api.rpc('skip_vote', { p_match: id });
+  if (error) throw error;
+  await until(async () => (await row('select status from matches where id = $1', [id])).status === 'closed', 'senza nessuno che vota la partita resta aperta');
+  await anna.see('Stavolta nessuno ha fatto le pagelle.');
+  must((await anna.t('open-votes').count()) === 0, 'non ci sono voti da aprire');
+  await anna.shot('senza-voti');
+  await image(anna, 'share-poster', 'locandina-senza-voti');
+  await anna.go('/home');
+  must((await anna.t('todo-reveal').count()) === 0, 'invita a scoprire un voto che non c\'e\'');
+  await anna.shot('home-senza-voti');
+});
+
+await step('Sondaggio scaduto: chi organizza sceglie una data passata e inserisce il risultato', async () => {
+  await anna.go('/match/new');
+  await anna.type('venue', 'Campo Scaduto');
+  await anna.tap('poll');
+  await anna.tap('submit');
+  await anna.t('share-fresh').waitFor();
+  const { id } = await row("select id from matches where league_id = $1 and venue = 'Campo Scaduto'", [leagueId]);
+  const gone = [50, 26].map((h) => new Date(Date.now() - h * 3600_000).toISOString());
+  await db.query('update matches set date_options = $2::timestamptz[], starts_at = $3 where id = $1', [id, gone, gone[0]]);
+  await anna.go('/home');
+  await anna.t('todo-date').waitFor();
+  await quiet(anna, "Com'è finita?");
+  await anna.shot('sondaggio-scaduto-home');
+  await anna.tap('todo-date');
+  await anna.see(/sono tutte passate/);
+  await anna.shot('sondaggio-scaduto');
+  await anna.tap('choose-1'); // la conferma si accetta da sola
+  await anna.see('Data decisa');
+  // si torna in Home, dove ora si chiede il risultato
+  await anna.t('todo-result').waitFor();
+  must((await row('select date_options from matches where id = $1', [id])).date_options === null, 'sondaggio ancora aperto');
+  await anna.tap('todo-result');
+  await anna.t('to-goals').waitFor();
+  await db.query('delete from matches where id = $1', [id]);
+});
+
+await step('Ogni schermata si apre, chiara e scura, senza errori', async () => {
+  const dino = others.find((o) => o.name === 'Dino').id;
+  const pages = ['/home', '/matches', '/rankings', '/players', '/me', `/player/${dino}`, `/player/${dino}/card`, `/player/${dino}/matches`,
+    `/match/${matchId}`, `/match/${matchId}/votes`, `/compare?a=${dino}&b=${dino}`, '/match/new', '/league', '/league/rules', '/league/hall', '/league/log',
+    '/league/money', '/league/seasons', '/league/member', '/league/switch', '/notifications', '/settings', '/settings/profile', '/settings/notifications', '/settings/account'];
+  for (const scheme of ['light', 'dark']) {
+    await anna.page.emulateMedia({ colorScheme: scheme });
+    for (const path of pages) {
+      await anna.go(path);
+      await anna.page.waitForTimeout(700);
+      const text = await anna.page.evaluate(() => document.body.innerText);
+      must(text.trim().length > 20, `${path} (${scheme}) è vuota`);
+      must(!/Unmatched Route|Qualcosa è andato storto|undefined|NaN|\[object/.test(text), `${path} (${scheme}): ${text.slice(0, 300)}`);
+      await anna.shot(`${scheme}${path.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'x').replace(/[^a-zx]+/gi, '-')}`);
+    }
+  }
+  await anna.page.emulateMedia({ colorScheme: 'light' });
+});
+
 await step('Il link della convocazione apre proprio quella partita', async () => {
   await beppe.go(`/join/${code}?m=${matchId}`);
   await until(() => beppe.page.url().endsWith(`/match/${matchId}`), `aperta un'altra pagina: ${beppe.page.url()}`);
@@ -777,8 +879,7 @@ await step('Profilo a schede, impostazioni dall\'ingranaggio e avvisi raccolti p
   await beppe.tap('profile-career');
   await beppe.see('Premi e traguardi');
   await beppe.shot('profilo-di-sempre');
-  await beppe.tap('profile-matches');
-  await beppe.see(/s\.v\.|–/);
+  await beppe.t('last-matches').waitFor();
   await beppe.tap('settings');
   await beppe.shot('impostazioni');
   await beppe.tap('go-account');

@@ -40,6 +40,8 @@ export function ProfileForm({ profile, stats, card, member, submitLabel, onSaved
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
   const [style, setStyle] = useState<CardStyle>(profile.card_style ?? 'classic');
   const [removed, setRemoved] = useState(false);
+  // la prima volta si chiede il minimo: il resto si apre a richiesta, o si fa dopo dal profilo
+  const [more, setMore] = useState(!!profile.onboarded_at);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // finche' non lo si tocca vale quello salvato, anche se arriva dopo
@@ -103,12 +105,16 @@ export function ProfileForm({ profile, stats, card, member, submitLabel, onSaved
           player={{ name: name || 'Tu', role: role ?? 'JOL', tag: tag || null, age: ageOn(birthDate), foot, avatarUrl: shownUrl, style, number: parseShirt(shirt) }}
         />
         {card && <View style={{ width: 260 }}><Segmented value={style} onChange={setStyle} options={(Object.keys(CARD_STYLE) as CardStyle[]).map((s) => ({ value: s, label: CARD_STYLE[s], testID: `style-${s}` }))} /></View>}
-        <Text v="small" tone="dim" center>L&apos;immagine la scegli tu: una foto, uno stemma, quello che vuoi. Puoi anche lasciarla vuota.</Text>
-        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-          <Button testID="pick-image" small kind="secondary" title={shownUrl ? 'Cambia immagine' : 'Scegli un\'immagine'} onPress={() => void pick('library')} />
-          <Button small kind="secondary" title="Scatta" onPress={() => void pick('camera')} />
-          {shownUrl && <Button small kind="plain" title="Togli" onPress={() => { setPhoto(null); setRemoved(true); }} />}
-        </View>
+        {more && (
+          <>
+            <Text v="small" tone="dim" center>L&apos;immagine la scegli tu: una foto, uno stemma, quello che vuoi. Puoi anche lasciarla vuota.</Text>
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <Button testID="pick-image" small kind="secondary" title={shownUrl ? 'Cambia immagine' : 'Scegli un\'immagine'} onPress={() => void pick('library')} />
+              <Button small kind="secondary" title="Scatta" onPress={() => void pick('camera')} />
+              {shownUrl && <Button small kind="plain" title="Togli" onPress={() => { setPhoto(null); setRemoved(true); }} />}
+            </View>
+          </>
+        )}
       </View>
       <View style={{ gap: 20 }}>
         <Field label="Nome e cognome" testID="full-name" value={fullName} onChangeText={setFullName} maxLength={60} autoComplete="name" />
@@ -116,20 +122,29 @@ export function ProfileForm({ profile, stats, card, member, submitLabel, onSaved
         <Labeled label="Ruolo principale" hint={role ? undefined : 'Scegline uno per continuare: serve a fare squadre equilibrate.'}>
           <RolePicker value={role} onChange={(r) => { setRole(r); if (r === second) setSecond(null); }} />
         </Labeled>
-        <Labeled label="Secondo ruolo, se ne hai uno">
-          <RolePicker optional value={second} exclude={role} onChange={setSecond} />
-        </Labeled>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1.35 }}><Field label="Data di nascita" testID="birth" value={birth} onChangeText={(t) => setBirth(typeBirth(t))} onBlur={() => setLeftBirth(!!birth)} keyboardType="number-pad" placeholder="gg/mm/aaaa" maxLength={10} error={birthDate === undefined && (birth.length === 10 || leftBirth) ? 'Data non valida' : undefined} /></View>
-          <View style={{ flex: 1 }}><Field label="Sigla" testID="tag" value={tag} onChangeText={(t) => setTag(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4))} autoCapitalize="characters" autoCorrect={false} placeholder={name ? tagOf(name) : '2-4 lettere'} error={tag.length === 1 ? 'Almeno 2 lettere' : undefined} /></View>
-        </View>
-        {member && <ShirtField value={shirt} onChange={setShirt} holder={holder} />}
-        <Labeled label="Piede" hint={foot ? 'Ritoccalo per toglierlo.' : undefined}>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {(Object.keys(FOOT_LABEL) as Foot[]).map((f) => <Chip key={f} testID={`foot-${f}`} label={FOOT_LABEL[f]} on={foot === f} onPress={() => setFoot(foot === f ? null : f)} />)}
-          </View>
-        </Labeled>
-        <Field label="Due parole su di te" value={bio} onChangeText={setBio} maxLength={160} multiline placeholder="Facoltativo. Per esempio: fiato corto, tiro forte." error={error} />
+        {!more ? (
+          <>
+            <Button testID="more-details" small kind="plain" title="Altri dettagli (facoltativi)" onPress={() => setMore(true)} />
+            {!!error && <Text tone="danger">{error}</Text>}
+          </>
+        ) : (
+          <>
+            <Labeled label="Secondo ruolo, se ne hai uno">
+              <RolePicker optional value={second} exclude={role} onChange={setSecond} />
+            </Labeled>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1.35 }}><Field label="Data di nascita" testID="birth" value={birth} onChangeText={(t) => setBirth(typeBirth(t))} onBlur={() => setLeftBirth(!!birth)} keyboardType="number-pad" placeholder="gg/mm/aaaa" maxLength={10} error={birthDate === undefined && (birth.length === 10 || leftBirth) ? 'Data non valida' : undefined} /></View>
+              <View style={{ flex: 1 }}><Field label="Sigla" testID="tag" value={tag} onChangeText={(t) => setTag(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4))} autoCapitalize="characters" autoCorrect={false} placeholder={name ? tagOf(name) : '2-4 lettere'} error={tag.length === 1 ? 'Almeno 2 lettere' : undefined} /></View>
+            </View>
+            {member && <ShirtField value={shirt} onChange={setShirt} holder={holder} />}
+            <Labeled label="Piede" hint={foot ? 'Ritoccalo per toglierlo.' : undefined}>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {(Object.keys(FOOT_LABEL) as Foot[]).map((f) => <Chip key={f} testID={`foot-${f}`} label={FOOT_LABEL[f]} on={foot === f} onPress={() => setFoot(foot === f ? null : f)} />)}
+              </View>
+            </Labeled>
+            <Field label="Due parole su di te" value={bio} onChangeText={setBio} maxLength={160} multiline placeholder="Facoltativo. Per esempio: fiato corto, tiro forte." error={error} />
+          </>
+        )}
       </View>
       <Button testID="save-profile" title={submitLabel} busy={busy} disabled={!ready} onPress={() => void save()} />
     </>
