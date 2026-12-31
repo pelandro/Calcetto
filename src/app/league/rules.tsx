@@ -72,7 +72,7 @@ function Rules() {
         <Segmented value={votes} onChange={setVotes} options={[{ value: 'admins', label: 'Riservati' }, { value: 'everyone', label: 'Palesi' }]} />
       </Labeled>
       <Group>
-        <ToggleRow testID="porcobaleno" title="Porcobaleno" subtitle="Bandierina arcobaleno a chi prende il voto più basso. Accendetela se diverte tutti." value={pig} onChange={setPig} />
+        <ToggleRow testID="porcobaleno" title="Porcobaleno" subtitle="Bandierina arcobaleno a chi prende il voto più basso. Se vi pesa, spegnetela." value={pig} onChange={setPig} />
       </Group>
       <Field label="Link per pagare la quota" testID="pay-link" value={pay} onChangeText={setPay} autoCapitalize="none" autoCorrect={false} keyboardType="url" maxLength={200} placeholder="https://paypal.me/nome" error={payLink === undefined ? LINK_ERROR : undefined} hint="PayPal, Satispay o altro. Compare a chi deve pagare e nel promemoria." />
       <Field label="Link per scaricare l'app" testID="app-link" value={app} onChangeText={setApp} autoCapitalize="none" autoCorrect={false} keyboardType="url" maxLength={200} placeholder="https://testflight.apple.com/join/…" error={appLink === undefined ? LINK_ERROR : undefined} hint="Finisce nel messaggio d'invito, per chi non l'ha ancora." />

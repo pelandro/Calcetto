@@ -71,7 +71,7 @@ Numero, XP che mancano al prossimo punto, XP dell'ultima partita voce per voce, 
 | Maglia di prova | Meno di 5 partite votate |
 | Tinta unita, con la fascia, a cerchi, a righe, a scacchi | Sotto 64, da 64, da 70, da 76, da 82 |
 | Fratino | MVP dell'ultima partita votata |
-| Porcobaleno | Solo se la lega lo accende (all'inizio è spento). Voto più basso dell'ultima partita votata, con la bandierina nel profilo e nelle pagelle. A pari merito tocca a tutti; se i voti sono tutti uguali a nessuno |
+| Porcobaleno | Voto più basso dell'ultima partita votata, con la bandierina nel profilo e nelle pagelle. A pari merito tocca a tutti; se i voti sono tutti uguali a nessuno |
 | Maglia rosa | Primo per media voto nella stagione, con il minimo di partite |
 | Traguardo | Numero tondo di presenze, gol, assist o MVP raggiunto nell'ultima partita |
 | Stagione | Premio dell'ultima stagione chiusa |

@@ -13,8 +13,6 @@
 
 alter table public.leagues add column reveal_hour smallint check (reveal_hour between 0 and 23);
 grant update (reveal_hour) on public.leagues to authenticated;
--- la bandierina al voto piu' basso la sceglie il gruppo: nelle leghe nuove parte spenta
-alter table public.leagues alter column porcobaleno set default false;
 
 create function private.next_reveal(p_from timestamptz, p_tz text, p_hour int) returns timestamptz
 language sql stable set search_path = '' as $$

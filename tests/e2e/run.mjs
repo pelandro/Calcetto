@@ -127,8 +127,6 @@ await step('Anna crea la lega e riceve il codice', async () => {
   code = (await anna.t('invite-code').textContent()).replace('-', '');
   must(/^[A-Z0-9]{8}$/.test(code), `codice strano: ${code}`);
   leagueId = (await row('select id from leagues where invite_code = $1', [code])).id;
-  must(!(await row('select porcobaleno p from leagues where id = $1', [leagueId])).p, 'il Porcobaleno doveva nascere spento');
-  await db.query('update leagues set porcobaleno = true where id = $1', [leagueId]);
 });
 
 await step('Beppe apre il link d\'invito senza account e finisce nella lega giusta', async () => {
