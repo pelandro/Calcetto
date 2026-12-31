@@ -60,7 +60,7 @@ export function Answer({ match, who }: { match: Match; who: Attendance }) {
 export function NextMatch({ match, who }: { match: Match; who: Attendance }) {
   const { c } = useTheme();
   const { skills } = useLeagueData();
-  const { lineup } = currentLineup(match, who.squad, skills);
+  const { lineup, published } = currentLineup(match, who.squad, skills);
   const [, day] = splitDay(match.starts_at, new Date(useNow()));
   const open = () => router.push(`/match/${match.id}`);
   return (
@@ -68,7 +68,8 @@ export function NextMatch({ match, who }: { match: Match; who: Attendance }) {
       <MatchCard
         match={match}
         who={who}
-        pitch={<Pitch small lineup={lineup} maybe={who.maybe.length} />}
+        // fra di noi le squadre casuali farebbero solo discutere: il campo arriva quando qualcuno le pubblica
+        pitch={match.internal && !published ? null : <Pitch small lineup={lineup} maybe={who.maybe.length} />}
         place={
           <Pressable testID="next-match" accessibilityRole="button" accessibilityLabel={`Apri la partita di ${fmtDay(match.starts_at)}`} onPress={open} style={styles.place}>
             <Text tone="dim" numberOfLines={2} style={{ flex: 1 }}>{isPolling(match) ? match.venue : `${day}, ${match.venue}`}</Text>

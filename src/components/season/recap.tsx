@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { AWARD_NAME, type awardList } from '@/domain/cards';
+import type { teamTotals } from '@/domain/story';
 import type { TeamRecord } from '@/domain/types';
 import { joinNames } from '@/lib/format';
 import { useLeagueData } from '@/state/league-data';
@@ -40,9 +41,13 @@ export function Figures({ list, tone, size = 46 }: { list: Figure[]; tone: ClubT
 /** In tanti a pari merito: i primi due nomi e quanti altri. */
 const shortNames = (n: string[]) => (n.length > 3 ? `${n[0]}, ${n[1]} e altri ${n.length - 2}` : joinNames(n));
 
-export const teamFigures = (t: TeamRecord): Figure[][] => {
-  const against = t.wins + t.draws + t.losses > 0;
-  return against ? [[[t.wins, 'vinte'], [t.draws, 'pari'], [t.losses, 'perse']], [[t.goals_for, 'gol fatti'], [t.goals_against, 'gol subiti']]] : [];
+type Totals = ReturnType<typeof teamTotals>;
+
+/** Contro altri si contano vittorie e sconfitte; quando si e' giocato solo fra di noi, chi ha vinto di piu'. */
+export const teamFigures = (t: TeamRecord, mine: Totals): Figure[][] => {
+  if (t.wins + t.draws + t.losses > 0) return [[[t.wins, 'vinte'], [t.draws, 'pari'], [t.losses, 'perse']], [[t.goals_for, 'gol fatti'], [t.goals_against, 'gol subiti']]];
+  // il server non sa sempre da che parte stavamo: con partite contro altri e nessun bilancio non si inventa niente
+  return mine.played && !mine.outside ? [[[mine.winsA, 'ai Chiari'], [mine.draws, 'pari'], [mine.winsB, 'agli Scuri']], [[mine.goals, 'gol segnati']]] : [];
 };
 
 export function Awards({ list, tone, animated }: { list: SeasonAward[]; tone: ClubTone; animated?: boolean }) {
@@ -68,9 +73,9 @@ export function Awards({ list, tone, animated }: { list: SeasonAward[]; tone: Cl
 }
 
 /** La stagione in un'immagine sola, da mandare nel gruppo. */
-export function SeasonPoster({ name, team, awards }: { name: string; team: TeamRecord; awards: SeasonAward[] }) {
+export function SeasonPoster({ name, team, totals, awards }: { name: string; team: TeamRecord; totals: Totals; awards: SeasonAward[] }) {
   const { ink, loud } = CLUB_TONES.black;
-  const [results] = teamFigures(team);
+  const [results] = teamFigures(team, totals);
   return (
     <View style={{ width: 312, gap: 22 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 14 }}>

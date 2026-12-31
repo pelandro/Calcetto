@@ -46,13 +46,15 @@ export default function Vote() {
   if (sending && !online) return <Screen><Empty icon="offline" title="Voti pronti" body="Li ho salvati sul telefono: partono da soli appena torni online." action="Torna alla partita" onAction={() => router.back()} /></Screen>;
   if (!previous && !data.voting.some((v) => v.i_must_vote)) {
     const closed = data.match.status !== 'voting';
-    const voted = data.voting.some((v) => v.member_id === me.id && v.done);
+    const mine = data.voting.find((v) => v.member_id === me.id);
+    if (!closed && mine?.skipped) return <Skipped match={data.match.id} />;
+    const voted = !!mine?.done;
     return (
       <Screen>
         <Empty
           icon="check"
           title={closed ? 'La votazione è chiusa' : 'Hai già votato'}
-          body={closed ? 'Le pagelle sono pubblicate.' : 'Le medie escono quando hanno votato tutti, o allo scadere del tempo. Fino ad allora puoi ripensarci.'}
+          body={closed ? 'La partita è chiusa.' : 'Le medie escono quando hanno finito tutti, o allo scadere del tempo. Fino ad allora puoi ripensarci.'}
           action="Vai alla partita"
           onAction={() => router.dismissTo(`/match/${id}`)}
         />
@@ -61,6 +63,19 @@ export default function Vote() {
     );
   }
   return <Ballot d={data} draft={draft} previous={previous} />;
+}
+
+/** Aveva detto "stavolta no": puo' ripensarci finche' la votazione e' aperta. */
+function Skipped({ match }: { match: string }) {
+  const { league } = useCurrentLeague();
+  const toast = useToast();
+  const back = useAction(() => api.skipVote(match, false), { leagueId: league.id, onError: (e) => toast(e.message, 'error') });
+  return (
+    <Screen>
+      <Empty icon="check" title="Stavolta non voti" body="Nessun problema: la partita conta lo stesso per presenze, gol e assist." action="Vai alla partita" onAction={() => router.dismissTo(`/match/${match}`)} />
+      <Button testID="unskip-vote" kind="secondary" title="Ci ripenso, voto" busy={back.busy} onPress={() => back.run()} />
+    </Screen>
+  );
 }
 
 function Ballot({ d, draft, previous }: { d: MatchDetail; draft: ReturnType<typeof useDraft<Record<string, number>>>; previous: string[] | null }) {
@@ -93,6 +108,12 @@ function Ballot({ d, draft, previous }: { d: MatchDetail; draft: ReturnType<type
     onError: (e) => toast(e.message, 'error'),
   });
 
+  const skip = useAction(() => api.skipVote(d.match.id, true), {
+    leagueId: league.id,
+    onSuccess: () => { void draft.clear(); toast('Va bene, stavolta passi'); router.dismissTo(`/match/${d.match.id}`); },
+    onError: (e) => toast(e.message, 'error'),
+  });
+
   const detail = (id: string) => {
     const r = entry.get(id);
     const goals = d.goals.filter((g) => g.scorer_id === id && !g.own_goal).length;
@@ -109,7 +130,7 @@ function Ballot({ d, draft, previous }: { d: MatchDetail; draft: ReturnType<type
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
           <TeamDot side={s} size={16} />
           <Text v="heading">{s === 'A' ? d.match.team_a_name : d.match.team_b_name}</Text>
-          <Text v="small" tone="dim">{s === mySide ? 'La tua squadra' : 'Gli avversari'}</Text>
+          <Text v="small" tone="dim">{s === mySide ? 'Con te' : 'Contro di te'}</Text>
         </View>
         <View style={{ backgroundColor: c.surface, borderRadius: radius.surface, paddingHorizontal: 18, paddingVertical: 20, gap: 28 }}>
           {ids.map((id) => {
@@ -137,6 +158,7 @@ function Ballot({ d, draft, previous }: { d: MatchDetail; draft: ReturnType<type
             onPress={() => send.mutate({ leagueId: league.id, matchId: d.match.id, requestId: request.current, votes, visibility, replace: !!previous })}
           />
           <Text testID="vote-promise" v="small" tone="dim" center>{VOTE_PROMISE[visibility]} Si correggono finché la votazione è aperta.</Text>
+          {!previous && <Button testID="skip-vote" small kind="plain" title="Stavolta non voto" busy={skip.busy} onPress={() => skip.run()} />}
         </ActionBar>
       }>
       {group(mySide)}

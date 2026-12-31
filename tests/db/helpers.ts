@@ -64,6 +64,10 @@ export async function makeLeague(size: number, settings: Record<string, number> 
   return { players, admin, leagueId, inviteCode: invite_code as string, seasonId: season.id as string };
 }
 
+/** I promemoria non partono di notte: per provarli la lega si mette dove ora e' mezzogiorno. */
+export const atNoon = (leagueId: string) =>
+  sql(`update public.leagues set timezone = (select name from pg_timezone_names where name like 'Etc/%' and (now() at time zone name)::time between '12:00' and '13:00' limit 1) where id = $1`, [leagueId]);
+
 export const inHours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
 
 export async function makeMatch(admin: Player, leagueId: string, over: Record<string, unknown> = {}) {

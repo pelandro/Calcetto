@@ -37,7 +37,7 @@ export const api = {
   joinLeague: (code: string) => unwrap(rpc('join_league', { p_code: code })),
   leaveLeague: (id: string) => unwrap(rpc('leave_league', { p_league: id })),
   deleteLeague: (id: string, name: string) => unwrap(rpc('delete_league', { p_league: id, p_confirm_name: name })),
-  updateLeague: (id: string, patch: { name?: string; ranking_min_matches?: number; voting_hours?: number; voting_min_hours?: number; vote_visibility?: VoteVisibility; pay_link?: string | null; app_link?: string | null; porcobaleno?: boolean }) =>
+  updateLeague: (id: string, patch: { name?: string; ranking_min_matches?: number; voting_hours?: number; voting_min_hours?: number; vote_visibility?: VoteVisibility; pay_link?: string | null; app_link?: string | null; porcobaleno?: boolean; reveal_hour?: number | null }) =>
     unwrap(supabase.from('leagues').update(patch).eq('id', id)),
   regenerateCode: (id: string) => unwrap(rpc('regenerate_invite_code', { p_league: id })),
   setMemberRole: (id: string, role: MemberRole) => unwrap(rpc('set_member_role', { p_member: id, p_role: role })),
@@ -78,6 +78,7 @@ export const api = {
   myBallot: (match: string) => unwrap(rpc('get_my_ballot', { p_match: match })),
   setFee: (id: string, cents: number | null) => unwrap(rpc('set_match_fee', { p_match: id, p_fee_cents: cents as number })),
   settle: (member: string) => unwrap(rpc('settle_debts', { p_member: member })),
+  skipVote: (match: string, skip: boolean) => unwrap(rpc('skip_vote', { p_match: match, p_skip: skip })),
   closeVoting: (id: string) => unwrap(rpc('close_voting', { p_match: id })),
   reopenVoting: (id: string, hours: number) => unwrap(rpc('reopen_voting', { p_match: id, p_hours: hours })),
   voidBallot: (id: string, voter: string, reason: string) => unwrap(rpc('void_ballot', { p_match: id, p_voter: voter, p_reason: reason })),

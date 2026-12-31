@@ -1,6 +1,6 @@
 # Ognissanti FC
 
-App nativa iOS e Android per il calcetto fra amici: convocazioni (anche con la data ai voti), formazione o due squadre quando si gioca fra di noi, risultato, pagelle, carte giocatore, Overall, classifiche, bilancio contro gli avversari, quote e stagioni. Ogni gruppo è una lega privata in cui si entra con un codice.
+App nativa iOS e Android per il calcetto fra amici: convocazioni (anche con la data ai voti), formazione o due squadre quando si gioca fra di noi, risultato, pagelle (facoltative) con il racconto della partita, carte giocatore, Overall, classifiche, bilancio contro gli avversari, quote e stagioni. Ogni gruppo è una lega privata in cui si entra con un codice.
 
 Expo (React Native, TypeScript) per l'app, Supabase (Postgres, accessi, aggiornamenti dal vivo, foto) per i dati. Non è un sito e non usa WebView.
 
@@ -30,6 +30,7 @@ In `.env.local` vanno l'indirizzo e la chiave *publishable* mostrati da `npx sup
 | `npm run test:e2e` | Due persone usano l'app dall'iscrizione alla cancellazione (serve Playwright) |
 | `npm run db:reset` | Ricrea il database locale da zero |
 | `npm run db:types` | Rigenera i tipi TypeScript dopo una migrazione |
+| `npm run db:funzioni` | Scrive in `dist/funzioni.sql` le funzioni del database come sono adesso |
 
 ## Come si aggiorna
 

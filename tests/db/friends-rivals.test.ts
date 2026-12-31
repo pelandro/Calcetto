@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { ballot, db, getMatch, inHours, lineup, makeLeague, makeMatch, ok, playMatch, refused, saveResult, signUp, sql, uuid, type Player } from './helpers';
+import { atNoon, ballot, db, getMatch, inHours, lineup, makeLeague, makeMatch, ok, playMatch, refused, saveResult, signUp, sql, uuid, type Player } from './helpers';
 
 afterAll(() => db.end());
 
@@ -156,6 +156,7 @@ describe('sondaggio sulla data', () => {
     await sql('select private.run_jobs()');
     expect((await notices(b, id)).map((n) => n.title)).not.toContain('Allora, ci sei?');
     await ok(admin.api.rpc('set_date_poll', { p_match: id, p_options: [] }));
+    await atNoon(leagueId);
     await sql('select private.run_jobs()');
     expect((await notices(b, id)).map((n) => n.title)).toContain('Allora, ci sei?');
   });
@@ -176,7 +177,7 @@ describe('voti correggibili', () => {
     expect(await refused(send([8, 8]))).toBe('already_voted');
     await ok(send([8, 8.5], { p_replace: true, p_visibility: 'everyone' }));
     expect(await mine()).toEqual({ [b.memberId]: 8, [c.memberId]: 8.5 });
-    expect(await sql('select visibility from public.ballots where match_id = $1', [id])).toEqual([{ visibility: 'secret' }]);
+    expect(await sql('select visibility from public.ballots where match_id = $1', [id])).toEqual([{ visibility: 'admins' }]);
     expect(await refused(send([8, 3], { p_replace: true }))).toBe('bad_score');
     expect(await mine()).toEqual({ [b.memberId]: 8, [c.memberId]: 8.5 });
     // quando votano tutti si chiude, e da li' non si cambia piu'

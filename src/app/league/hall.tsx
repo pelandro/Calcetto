@@ -2,8 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { partnershipsQuery, recordsQuery } from '@/data/queries';
-import { awardList } from '@/domain/cards';
+import { AWARD_NAME, awardList } from '@/domain/cards';
 import { balanceLine, rivalRecords } from '@/domain/opponents';
+import { teamTotals } from '@/domain/story';
 import { bestPairs, recordsOf } from '@/domain/team';
 import type { Match, RecordKind } from '@/domain/types';
 import { fmtAvg, fmtFull, joinNames } from '@/lib/format';
@@ -47,11 +48,15 @@ export default function Hall() {
   if (!records.length && !archive.length && !rivals.length) return <Screen refresh><Empty icon="medal" title="Ancora nessun record" body="Si comincia dalla prima partita con il risultato." /></Screen>;
 
   const played = matches.filter((m) => m.status !== 'cancelled' && m.score_a !== null);
-  const outside = played.filter((m) => !m.internal);
+  const sums = teamTotals(played);
+  const goalsIn = (m: Match) => m.score_a! + (m.score_b ?? 0);
+  // a pari gol resta la piu' recente
+  const richest = sums.outside ? undefined : [...played].sort((a, b) => goalsIn(b) - goalsIn(a) || b.starts_at.localeCompare(a.starts_at))[0];
+  // giocando solo fra di noi "vittorie" non dice niente: si dice chi ha vinto di piu'
   const totals = [
-    { label: 'Partite', value: played.length },
-    { label: 'Vittorie', value: outside.filter((m) => m.score_a! > (m.score_b ?? 0)).length },
-    { label: 'Gol fatti', value: outside.reduce((n, m) => n + m.score_a!, 0) },
+    { label: 'Partite', value: sums.played },
+    ...(sums.outside ? [{ label: 'Vittorie', value: sums.wins }] : [{ label: 'Ai Chiari', value: sums.winsA }, { label: 'Agli Scuri', value: sums.winsB }]),
+    { label: sums.outside ? 'Gol fatti' : 'Gol', value: sums.goals },
   ];
 
   return (
@@ -70,6 +75,7 @@ export default function Hall() {
       {records.length > 0 && (
         <Section title="Record">
           <Group>
+            {richest && <Row testID="record-richest" left={<IconBadge name="ball" ink={c.accentInk} />} title="La partita con più gol" subtitle={`${richest.score_a}–${richest.score_b}, ${fmtFull(richest.starts_at)}`} right={<Num size={32}>{goalsIn(richest)}</Num>} onPress={() => router.push(`/match/${richest.id}`)} />}
             {records.map((r) => {
               const m = matches.find((x) => x.id === r.match);
               const when = m && fmtFull(m.starts_at);
@@ -129,9 +135,11 @@ export default function Hall() {
         <Section title="Albo d'oro">
           <Group>
             {archive.map(({ season, awards }) => {
-              const best = awardList(awards).find((a) => a.kind === 'best_player');
+              // senza voti non c'e' un miglior giocatore: si mostra il primo premio che c'e'
+              const list = awardList(awards);
+              const best = list.find((a) => a.kind === 'best_player') ?? list[0];
               const winner = best && member(best.who[0]);
-              return <Row key={season.id} left={winner ? <PlayerCard compact player={playerOf(winner)} stats={career.get(winner.id)} card={cardOf(winner.id)} width={62} /> : <IconBadge name="trophy" />} title={season.name} subtitle={best ? `${joinNames(best.who.map(name))}, miglior giocatore` : 'Senza premi'} onPress={() => router.push(`/season/${season.id}`)} />;
+              return <Row key={season.id} left={winner ? <PlayerCard compact player={playerOf(winner)} stats={career.get(winner.id)} card={cardOf(winner.id)} width={62} /> : <IconBadge name="trophy" />} title={season.name} subtitle={best ? `${joinNames(best.who.map(name))}, ${AWARD_NAME[best.kind].toLowerCase()}` : 'Senza premi'} onPress={() => router.push(`/season/${season.id}`)} />;
             })}
           </Group>
         </Section>

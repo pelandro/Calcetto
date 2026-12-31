@@ -2,16 +2,22 @@ import { router } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { MatchFormView } from '@/components/match/MatchFormView';
 import { api, newId, useAction, type MatchForm } from '@/data/actions';
+import { perSide } from '@/domain/lineup';
 import { rivalNames } from '@/domain/opponents';
 import { nextFreeWeek, usualMatch } from '@/domain/template';
 import type { Match } from '@/domain/types';
 import { venuesOf } from '@/domain/venues';
 import { useLeagueData } from '@/state/league-data';
+import { fmtDay, fmtTime } from '@/lib/format';
 import { useCurrentLeague } from '@/state/session';
+import { Button } from '@/ui/Button';
 import { Segmented } from '@/ui/controls';
+import { confirm } from '@/ui/dialog';
 import { Labeled } from '@/ui/Field';
 import { Loading, Skeleton, useToast } from '@/ui/feedback';
+import { Section } from '@/ui/List';
 import { Screen } from '@/ui/Screen';
+import { Text } from '@/ui/Text';
 
 export default function NewMatch() {
   const { loading, essential } = useLeagueData();
@@ -42,9 +48,19 @@ function Form() {
     },
   });
   const leave = useRef<() => void>(undefined);
+  // si offre solo se c'e' una partita da ripetere, e segue i dati anche se arrivano dopo il modulo
+  const again = useMemo(() => (usualMatch(matches) ? suggest(matches) : null), [matches]);
+  const when = again && `${fmtDay(again.starts_at).toLowerCase()} alle ${fmtTime(again.starts_at)}`;
 
   return (
     <Screen>
+      {again && (
+        <Section card title="Come l'ultima volta" gap={12}>
+          <Text tone="dim">{`${when!.replace(/^./, (x) => x.toUpperCase())}, ${again.venue}. ${perSide(again)} contro ${perSide(again)}${again.internal ? ', fra di noi' : ''}.`}</Text>
+          <Button testID="same-again" title="Convoca così" busy={create.busy} onPress={() => confirm('Convocare?', `${again.venue}, ${when}. L'avviso parte subito.`, 'Convoca', () => create.run(again), false)} />
+          <Text v="small" tone="dim">Oppure cambia qui sotto quello che serve.</Text>
+        </Section>
+      )}
       <MatchFormView
         initial={initial}
         venues={venues}

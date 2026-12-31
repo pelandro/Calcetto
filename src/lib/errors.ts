@@ -39,14 +39,21 @@ export function toAppError(e: unknown): AppError {
   return new AppError(x.code ?? 'unknown', 'Qualcosa non ha funzionato. Riprova fra poco.');
 }
 
+/** Il servizio e' giu' un momento (non e' un rifiuto): le risposte in coda devono ritentare. */
+const unavailable = (status: number | undefined) => status !== undefined && (status === 0 || status >= 500);
+
 /** Scarta la busta {data, error} di Supabase. */
-export async function unwrap<R extends { data: unknown; error: unknown }>(p: PromiseLike<R>): Promise<NonNullable<Extract<R, { error: null }>['data']>> {
+export async function unwrap<R extends { data: unknown; error: unknown; status?: number }>(p: PromiseLike<R>): Promise<NonNullable<Extract<R, { error: null }>['data']>> {
   let res: R;
   try {
     res = await p;
   } catch (e) {
     throw toAppError(e);
   }
-  if (res.error) throw toAppError(res.error);
+  if (res.error) {
+    const e = toAppError(res.error);
+    if (unavailable(res.status) && (res.error as { code?: string }).code !== 'P0001') throw new AppError('offline', 'Il servizio non risponde. Riprova fra poco.');
+    throw e;
+  }
   return res.data as NonNullable<Extract<R, { error: null }>['data']>;
 }

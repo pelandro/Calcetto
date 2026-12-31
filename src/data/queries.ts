@@ -1,6 +1,7 @@
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import type { Debt } from '@/domain/messages';
+import type { Game } from '@/domain/story';
 import type {
   AppNotification, AuditEntry, Award, DateVote, Goal, HistoryEntry, League, Match, Member, Partnership, Profile, Rating, RosterEntry, Season, Stats, TeamBest, TeamRecord, Vote, VotingStatus,
 } from '@/domain/types';
@@ -132,6 +133,20 @@ export const teamRecordQuery = (leagueId: string, season: string | null) =>
   queryOptions({
     queryKey: keys.teamRecord(leagueId, season),
     queryFn: async () => (await unwrap(supabase.rpc('get_team_record', { p_league: leagueId, p_season: season ?? undefined })))[0] satisfies TeamRecord,
+  });
+
+/** Tutte le partite giocate, con squadre e gol: per il racconto della partita e le rivalita'. */
+export const gamesQuery = (leagueId: string) =>
+  queryOptions({
+    queryKey: keys.games(leagueId),
+    queryFn: async () => (await unwrap(supabase.rpc('get_league_games', { p_league: leagueId }))) as unknown as Game[],
+  });
+
+/** Conferme, assenze e ritiri all'ultimo: il database risponde solo a chi organizza. */
+export const reliabilityQuery = (leagueId: string, memberId: string) =>
+  queryOptions({
+    queryKey: keys.reliability(leagueId, memberId),
+    queryFn: async () => (await unwrap(supabase.rpc('get_reliability', { p_member: memberId })))[0],
   });
 
 export const debtsQuery = (leagueId: string) =>

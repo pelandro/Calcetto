@@ -28,4 +28,6 @@ Lascia spenta l'opzione «Enhanced security for push notifications»: il databas
 
 Le notifiche entrano nell'app solo con una build fatta **dopo** i passi qui sopra: avvia **Android** e **TestFlight** da Actions.
 
+I promemoria per rispondere partono solo fra le 9 e le 22, quello della partita fra le 7 e le 23, con l'ora della lega.
+
 Per controllare: apri l'app, **Profilo, Impostazioni, Notifiche** e tocca **Attiva**. Se trovi scritto «Su questa versione gli avvisi non fanno suonare il telefono», la build è di prima oppure manca uno dei valori.

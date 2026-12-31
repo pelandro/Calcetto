@@ -43,7 +43,9 @@ export default function Votes() {
   }
   if (!m || !query.data) return <Screen loading><Loading of={[detail, query]}><Skeleton height={44} /><Skeleton height={180} /><Skeleton height={180} /></Loading></Screen>;
 
-  const groups = groupVotes(query.data, by, name);
+  // la media ricevuta e' quella delle pagelle, che conta anche le schede rimaste senza nome
+  const official = new Map(detail.data!.ratings.map((r) => [r.member_id, r.rating]));
+  const groups = groupVotes(query.data, by, name).map((g) => ({ ...g, avg: by === 'target' ? official.get(g.id) ?? g.avg : g.avg }));
   const received = detail.data!.ratings.reduce((n, r) => n + r.votes_count, 0);
   const hidden = received > query.data.length;
   const column = width < 360 ? '100%' : '50%';
@@ -66,7 +68,7 @@ export default function Votes() {
                   <Avatar member={member(g.id)} size={38} />
                   <View style={{ flex: 1 }}>
                     <Text v="strong" numberOfLines={1}>{name(g.id)}</Text>
-                    <Text v="small" tone="dim">{by === 'target' ? 'Ha ricevuto' : 'Ha dato'} {count(g.votes.length, 'voto', 'voti')}, media {fmtVote(g.avg)}</Text>
+                    <Text v="small" tone="dim">{by === 'target' ? 'Ha ricevuto' : 'Ha dato'} {count(g.votes.length, 'voto', 'voti')}{hidden && by === 'target' ? ' con un nome' : ''}, media {fmtVote(g.avg)}</Text>
                   </View>
                 </View>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -10 }}>

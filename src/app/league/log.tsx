@@ -32,7 +32,7 @@ export default function Log() {
         const people = [d.added?.length && `aggiunti ${d.added.map((x) => name(x)).join(', ')}`, d.removed?.length && `tolti ${d.removed.map((x) => name(x)).join(', ')}`].filter(Boolean);
         return `${d.from === d.to ? `Marcatori o formazioni corretti (${d.to})` : `Risultato corretto da ${d.from} a ${d.to}`}${people.length ? `: ${people.join('; ')}` : ''}`;
       }
-      case 'voting_closed': return `Pagelle pubblicate con ${count(Number(d.ballots), 'scheda', 'schede')}`;
+      case 'voting_closed': return Number(d.ballots) ? `Pagelle pubblicate con ${count(Number(d.ballots), 'scheda', 'schede')}` : 'Votazione chiusa senza pagelle';
       case 'voting_reopened': return d.was === 'closed' ? 'Votazione riaperta' : 'Scadenza della votazione spostata';
       case 'ballot_voided': return `Annullata la scheda di ${who}: ${d.reason}`;
       case 'role_changed': return `${who} ora è ${(ROLE_LABEL[d.to as unknown as MemberRole] ?? String(d.to)).toLowerCase()}`;
@@ -59,7 +59,7 @@ export default function Log() {
           {data.map((e) => {
             const m = matches.find((x) => x.id === e.match_id);
             const by = e.actor_id ? name(e.actor_id) : 'Automatico';
-            return <Row key={e.id} title={describe(e)} titleLines={3} subtitle={`${by}, ${timeAgo(e.created_at, now)}${m ? `. Partita del ${fmtShort(m.starts_at)}` : ''}`} onPress={m ? () => router.push(`/match/${m.id}`) : undefined} />;
+            return <Row key={e.id} title={describe(e)} titleLines={3} subtitle={`${by}, ${timeAgo(e.created_at, now)}${m ? `. Partita del ${fmtShort(m.starts_at)}` : typeof e.details.match === 'string' ? `. Partita di ${e.details.match}` : ''}`} onPress={m ? () => router.push(`/match/${m.id}`) : undefined} />;
           })}
         </Group>
       )}

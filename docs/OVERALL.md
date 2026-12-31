@@ -18,6 +18,7 @@ I pesi sono pensati per chi gioca **meno di una volta a settimana**: in 10-15 pa
 - «Di solito» è la media delle ultime 20 partite, quella compresa. Finché sono meno di 5 si completa con 5 gol a squadra.
 - Conta il ruolo giocato in quella partita.
 - Senza abbastanza schede niente XP. Chi salta una partita non perde nulla.
+- In un gruppo che non vota l'Overall resta a 60 e le squadre si equilibrano sui ruoli; presenze, gol, assist, vittorie, serie e record si contano lo stesso.
 
 I conti sono in `private.match_xp`; `match_ratings.xp` conserva le voci di ogni partita e la loro somma è sempre il totale. Ogni correzione ricalcola tutta la storia.
 
