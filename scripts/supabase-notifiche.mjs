@@ -47,10 +47,10 @@ const run = async () => {
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify([...secrets, { name: 'PUSH_SECRET', value: secret }]),
   });
-  if (!res.ok) throw new Error(`Supabase non ha salvato le chiavi (${res.status})`);
+  if (!res.ok) throw new Error(`Supabase non ha salvato le chiavi (${res.status})${res.status === 403 ? ': a SUPABASE_ACCESS_TOKEN mancano i permessi Edge Functions e Edge Functions secrets' : ''}`);
   console.log('Chiavi consegnate');
 
-  const deploy = spawnSync('npx', ['supabase', 'functions', 'deploy', 'push', `--remote=${ref}`, '--no-verify-jwt', '--use-api'], { encoding: 'utf8' });
+  const deploy = spawnSync('npx', ['supabase', 'functions', 'deploy', 'push', `--remote=${ref}`, '--no-verify-jwt', '--use-api', '--yes'], { encoding: 'utf8' });
   if (deploy.status !== 0) throw new Error(`La funzione non e' stata pubblicata:\n${deploy.stdout}${deploy.stderr}`);
   console.log('Funzione pubblicata');
 

@@ -33,6 +33,8 @@ Se dal telefono il file `.p8` non si apre, rinominalo in `.txt`.
 
 ## Accendere
 
+Il token `SUPABASE_ACCESS_TOKEN` deve avere anche i permessi **Edge Functions** e **Edge Functions secrets**, in lettura e scrittura ([Distribuzione](DISTRIBUZIONE.md)).
+
 1. Su GitHub, **Actions**, avvia **Configura Supabase**. Consegna le chiavi al database e le prova: nel riepilogo deve comparire «chiavi accettate, notifiche attive» per ogni telefono configurato. Se una chiave è sbagliata, lo dice lì.
 2. Avvia **TestFlight** e, per Android, **Android**: l'app installata prima di questi passi va aggiornata.
 3. Apri l'app e tocca **Attiva le notifiche** (nella Home, oppure **Profilo, Impostazioni, Notifiche**).

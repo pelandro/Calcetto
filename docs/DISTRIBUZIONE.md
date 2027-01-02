@@ -14,7 +14,7 @@ Il nome su App Store Connect è «Ognissanti FC». Prima di una pubblicazione ap
 | --- | --- |
 | `SUPABASE_PROJECT_ID` | Project Settings, General, Project ID |
 | `SUPABASE_DB_PASSWORD` | La password scelta alla creazione |
-| `SUPABASE_ACCESS_TOKEN` | [Access tokens](https://supabase.com/dashboard/account/tokens), limitato a questo progetto: Project settings e Auth config in lettura e scrittura, API keys e API key secrets in sola lettura |
+| `SUPABASE_ACCESS_TOKEN` | [Access tokens](https://supabase.com/dashboard/account/tokens), limitato a questo progetto: Project settings e Auth config in lettura e scrittura, API keys e API key secrets in sola lettura; per le notifiche anche Edge Functions e Edge Functions secrets in lettura e scrittura |
 | `SMTP_USER` | L'indirizzo Gmail che spedisce i codici |
 | `SMTP_PASS` | Una [password per app](https://myaccount.google.com/apppasswords) di quella casella; richiede la verifica in due passaggi |
 
