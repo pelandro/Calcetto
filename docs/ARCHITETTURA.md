@@ -7,7 +7,7 @@
 | React Native con Expo | Flutter, Swift + Kotlin | Una base di codice con componenti di sistema veri: barra Liquid Glass su iOS, Material 3 su Android. Due app separate raddoppierebbero il lavoro; Flutter ridisegna i controlli |
 | Supabase | Firebase, server proprio | Voti, posti e statistiche sono relazioni fra tabelle: servono transazioni e SQL. Il progetto si può esportare e ospitare altrove |
 | Regole in Postgres | Funzioni serverless | Una sola transazione, nessun passaggio aggirabile dal telefono, niente altro da mantenere |
-| Push con Expo, spedite dal database | OneSignal, FCM/APNs diretti | Nessun servizio in più: `pg_cron` e `pg_net` le spediscono entro circa 30 secondi |
+| Push dal database ad Apple e Google, con la funzione `push` | Expo, OneSignal | Nessun account in più e nessuno in mezzo: `pg_cron` e `pg_net` chiamano la funzione entro circa 30 secondi |
 
 ## Come viaggiano i dati
 

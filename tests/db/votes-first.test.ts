@@ -74,9 +74,9 @@ describe('pagelle da fare', () => {
     expect(await inbox(players[1], 'voting_open')).toHaveLength(1);
   });
 
-  it('ogni push porta sull\'icona il numero di pagelle da fare', async () => {
+  it('ogni push va alla funzione con la parola d\'ordine, e porta il numero di pagelle da fare', async () => {
     const { players: [, b], id, players } = await opened();
-    await ok(b.api.rpc('register_push_token', { p_token: `ExponentPushToken[${b.userId}]`, p_platform: 'ios' }));
+    await ok(b.api.rpc('register_push_token', { p_token: `telefono-${b.userId}`, p_platform: 'ios' }));
     const badge = async () => {
       // spedizione vera in una transazione poi annullata: non parte niente
       const c = await db.connect();
@@ -84,9 +84,14 @@ describe('pagelle da fare', () => {
         await c.query('begin');
         await c.query(`update public.notifications set push_state = 'skipped' where push_state = 'pending'`);
         await c.query(`insert into public.notifications (user_id, kind, title, body, push_state) values ($1, 'match_created', 't', 'b', 'pending')`, [b.userId]);
+        await c.query('delete from private.push_config');
+        await c.query(`insert into private.push_config (url, secret) values ('http://localhost:9/push', 'segreta')`);
         await c.query('select private.dispatch_push()');
-        const { rows } = await c.query(`select convert_from(body, 'utf8')::jsonb as body from net.http_request_queue order by id desc limit 1`);
-        return rows[0].body.find((m: any) => m.to.includes(b.userId)).badge;
+        const { rows } = await c.query(`select url, headers, convert_from(body, 'utf8')::jsonb as body from net.http_request_queue order by id desc limit 1`);
+        expect(rows[0]).toMatchObject({ url: 'http://localhost:9/push', headers: { 'x-push-secret': 'segreta' } });
+        const m = rows[0].body.find((x: any) => x.token === `telefono-${b.userId}`);
+        expect(m).toMatchObject({ platform: 'ios', title: 't', body: 'b', data: { kind: 'match_created' } });
+        return m.badge;
       } finally {
         await c.query('rollback');
         c.release();
@@ -95,6 +100,20 @@ describe('pagelle da fare', () => {
     expect(await badge()).toBe(1);
     await ok(ballot(b, id, players, () => 6) as any);
     expect(await badge()).toBe(0);
+    // finche' nessuno ha configurato le chiavi non parte niente
+    const c = await db.connect();
+    try {
+      await c.query('begin');
+      await c.query('delete from private.push_config');
+      const queued = async () => (await c.query('select count(*)::int as n from net.http_request_queue')).rows[0].n;
+      const before = await queued();
+      await c.query(`insert into public.notifications (user_id, kind, title, body, push_state) values ($1, 'match_created', 't', 'b', 'pending')`, [b.userId]);
+      await c.query('select private.dispatch_push()');
+      expect(await queued()).toBe(before);
+    } finally {
+      await c.query('rollback');
+      c.release();
+    }
   });
 });
 

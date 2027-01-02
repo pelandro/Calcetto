@@ -509,5 +509,12 @@
       // and column/key alignment. Set to "null" to emit raw, unformatted SQL.
       // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
     }
+  },
+
+  // La chiama solo il database, che non ha un accesso: la protegge la sua parola d'ordine (x-push-secret).
+  "functions": {
+    "push": {
+      "verify_jwt": false
+    }
   }
 }

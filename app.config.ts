@@ -3,7 +3,7 @@ import type { ExpoConfig } from 'expo/config';
 
 /** Identificativo dell'app negli store: cambialo prima della prima pubblicazione se il nome e' gia' preso. */
 const APP_ID = process.env.APP_ID ?? 'it.terzotempo.app';
-/** Lo assegna `eas init`: serve alle build e alle notifiche push. */
+/** Lo assegna `eas init`: serve solo a chi compila con EAS. */
 const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID ?? '';
 const inviteHost = process.env.EXPO_PUBLIC_INVITE_HOST;
 const googleServices = './google-services.json';

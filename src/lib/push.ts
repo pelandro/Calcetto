@@ -14,11 +14,10 @@ if (native) {
   });
 }
 
-/** 'unavailable': simulatore, web, o app compilata senza un progetto per le push. In quel caso non si chiede il permesso a vuoto. */
+/** 'unavailable': simulatore, web, o Android compilato senza Firebase. In quel caso non si chiede il permesso a vuoto. */
 export type PushState = 'granted' | 'denied' | 'undetermined' | 'unavailable';
-const projectId: string | undefined = Constants.expoConfig?.extra?.eas?.projectId;
 // senza Firebase il telefono Android non ha un indirizzo a cui spedire: dire «notifiche attive» sarebbe falso
-const configured = !!projectId && (Platform.OS !== 'android' || Constants.expoConfig?.extra?.androidPush === true);
+const configured = Platform.OS !== 'android' || Constants.expoConfig?.extra?.androidPush === true;
 
 export async function pushState(): Promise<PushState> {
   if (!native || !Device.isDevice || !configured) return 'unavailable';
@@ -45,9 +44,10 @@ export async function enablePush(): Promise<PushState> {
 
 /** A ogni avvio: i token possono cambiare. Non chiede mai permessi. */
 export async function syncPushToken() {
-  if (!projectId || (await pushState()) !== 'granted') return;
+  if ((await pushState()) !== 'granted') return;
   try {
-    const { data } = await Notifications.getExpoPushTokenAsync({ projectId });
+    // l'indirizzo che Apple o Google danno a questo telefono: si spedisce a loro, senza intermediari
+    const data = String((await Notifications.getDevicePushTokenAsync()).data);
     const { error } = await supabase.rpc('register_push_token', { p_token: data, p_platform: Platform.OS });
     if (!error) await AsyncStorage.setItem(KEY, data);
   } catch (e) {
