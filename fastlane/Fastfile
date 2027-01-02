@@ -93,6 +93,16 @@ platform :ios do
       # le librerie gia' compilate nei giri precedenti (.github/actions/librerie-compilate)
       xcargs: ENV["MEMORIA_XCODE"]
     )
+    # Con una firma di prova l'iPhone darebbe un indirizzo che Apple poi rifiuta: lo si dice subito, senza fermare il caricamento
+    Dir.mktmpdir do |dir|
+      sh("unzip", "-q", lane_context[SharedValues::IPA_OUTPUT_PATH], "-d", dir, log: false)
+      signed = sh("codesign", "-d", "--entitlements", "-", "--xml", Dir["#{dir}/Payload/*.app"].first, log: false, error_callback: ->(_) {})
+      if signed =~ %r{<key>aps-environment</key>\s*<string>production</string>}
+        puts "::notice::Firma dell'app per le notifiche: production"
+      else
+        puts "::warning::Nella firma dell'app non risulta aps-environment = production: le notifiche su iPhone potrebbero non arrivare"
+      end
+    end
     if ENV["SOLO_PROVA"] == "true"
       # Stesso controllo che Apple fa al caricamento, ma l'app non parte. Il certificato lo toglie certificate_cleanup.
       Dir.mktmpdir do |dir|

@@ -69,7 +69,7 @@ npx eas-cli login
 npx eas-cli init
 ```
 
-Copia l'identificativo ottenuto in `EAS_PROJECT_ID` dentro `app.config.ts`: serve anche alle notifiche. Poi salva `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_KEY` negli ambienti `preview` e `production`:
+Copia l'identificativo ottenuto in `EAS_PROJECT_ID` dentro `app.config.ts`. Poi salva `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_KEY` negli ambienti `preview` e `production`:
 
 ```bash
 npx eas-cli env:create
@@ -99,10 +99,7 @@ La build iOS avviene sui Mac di Expo, non ne serve uno tuo.
 
 ## 4. Notifiche
 
-- **iOS**: `eas-cli build` propone di creare la chiave push. Accetta.
-- **Android**: crea un progetto Firebase con lo stesso identificativo dell'app, metti `google-services.json` nella cartella principale e carica la chiave dell'account di servizio con `npx eas-cli credentials`. La chiave dell'account di servizio è segreta e non va nel repository.
-
-Se invece compili da GitHub, segui [Notifiche](NOTIFICHE.md).
+Partono dal database verso Apple e Google, e le chiavi si mettono nei segreti di GitHub: segui [Notifiche](NOTIFICHE.md). Per Android compilato fuori da GitHub, metti anche `google-services.json` nella cartella principale.
 
 Le notifiche funzionano solo su telefoni veri e con una nuova build.
 

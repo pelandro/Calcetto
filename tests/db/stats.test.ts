@@ -168,7 +168,7 @@ describe('sincronizzazione e notifiche', () => {
 
   it('crea le notifiche giuste, rispetta le preferenze e non ripete i promemoria', async () => {
     const { admin, players: [, b, c], leagueId } = await makeLeague(3);
-    for (const p of [b, c]) await ok(p.api.rpc('register_push_token', { p_token: `ExponentPushToken[${p.userId}]`, p_platform: 'ios' }));
+    for (const p of [b, c]) await ok(p.api.rpc('register_push_token', { p_token: `telefono-${p.userId}`, p_platform: 'ios' }));
     await ok(c.api.from('notification_prefs').update({ match_new: false }).eq('user_id', c.userId));
     const id = await makeMatch(admin, leagueId, { p_starts_at: inHours(20) });
     const push = async (p: any) => (await sql('select push_state from public.notifications where user_id = $1 and match_id = $2 and kind = $3', [p.userId, id, 'match_created'])).map((r) => r.push_state);
@@ -205,21 +205,39 @@ describe('sincronizzazione e notifiche', () => {
     expect(n.map((x) => x.user_id).sort()).toEqual([players[0], players[2], players[3]].map((p) => p.userId).sort());
   });
 
-  it('gestisce l\'esito delle push: elimina i telefoni spariti e ritenta gli errori di rete', async () => {
+  it('gestisce l\'esito delle push: elimina i telefoni spariti e ritenta i momenti storti', async () => {
     const p = await signUp('Push');
-    const token = `ExponentPushToken[x-${p.userId}]`;
-    await ok(p.api.rpc('register_push_token', { p_token: token, p_platform: 'android' }));
+    const tokens = [`uno-${p.userId}`, `due-${p.userId}`];
+    for (const t of tokens) await ok(p.api.rpc('register_push_token', { p_token: t, p_platform: 'android' }));
+    // gli indirizzi veri di Apple e di Google entrano, quello che non lo e' no
+    const apple = p.userId.replaceAll('-', '').repeat(2);
+    const google = `${p.userId}:APA91b_${'x'.repeat(140)}`;
+    for (const t of [apple, google]) {
+      await ok(p.api.rpc('register_push_token', { p_token: t, p_platform: 'ios' }));
+      await ok(p.api.rpc('unregister_push_token', { p_token: t }));
+    }
+    for (const t of ['ExponentPushToken[abc]', 'corto', 'con spazi dentro']) expect(await refused(p.api.rpc('register_push_token', { p_token: t, p_platform: 'ios' }))).toBe('23514');
     const [n] = await sql(`insert into public.notifications (user_id, kind, title, body, push_state, push_attempts) values ($1,'match_created','t','b','sent',1) returning id`, [p.userId]);
-    const respond = async (req: number, status: number | null, body: unknown) => {
-      await sql(`insert into private.push_batches (request_id, kind, tokens, notification_ids) values ($1,'send',$2,$3)`, [req, [token], [n.id]]);
-      await sql('insert into net._http_response (id, status_code, content) values ($1,$2,$3)', [req, status, JSON.stringify(body)]);
+    let req = 900_000_000 + Math.floor(Math.random() * 1e8);
+    const respond = async (status: number | null, ...errors: (string | null)[]) => {
+      await sql(`update public.notifications set push_state = 'sent' where id = $1`, [n.id]);
+      const to = tokens.slice(0, Math.max(1, errors.length));
+      await sql('insert into private.push_batches (request_id, tokens, notification_ids) values ($1,$2,$3)', [++req, to, to.map(() => n.id)]);
+      const data = errors.map((e) => (e ? { status: 'error', details: { error: e } } : { status: 'ok' }));
+      await sql('insert into net._http_response (id, status_code, content) values ($1,$2,$3)', [req, status, JSON.stringify({ data })]);
       await sql('select private.collect_push_results()');
+      return (await sql('select push_state from public.notifications where id = $1', [n.id]))[0].push_state;
     };
-    const base = 900_000_000 + Math.floor(Math.random() * 1e8);
-    await respond(base, 503, {});
-    expect((await sql('select push_state from public.notifications where id = $1', [n.id]))[0].push_state).toMatch(/pending|sent/);
-    await respond(base + 1, 200, { data: [{ status: 'error', details: { error: 'DeviceNotRegistered' } }] });
-    expect(await sql('select 1 from public.push_tokens where token = $1', [token])).toEqual([]);
+    const left = async () => (await sql('select token from public.push_tokens where user_id = $1 order by token', [p.userId])).map((r) => r.token);
+    // il cron puo' riprendere subito in mano quello da ritentare
+    expect(await respond(503)).toMatch(/pending|sent/);
+    expect(await respond(200, 'Retry', 'Retry')).toMatch(/pending|sent/);
+    // uno dei due telefoni l'ha ricevuto: non si rispedisce
+    expect(await respond(200, null, 'Retry')).toBe('sent');
+    expect(await respond(200, 'Failed', 'Failed')).toBe('failed');
+    expect(await left()).toEqual([tokens[1], tokens[0]]);
+    expect(await respond(200, 'DeviceNotRegistered', null)).toBe('sent');
+    expect(await left()).toEqual([tokens[1]]);
   });
 
   it('la sessione resta valida sullo stesso account da due dispositivi', async () => {
