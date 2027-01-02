@@ -18,16 +18,19 @@ const LATEST = readdirSync('supabase/migrations').map((f) => f.split('_')[0]).so
 /** La prima copia, del 28 dicembre 2026, non diceva ancora la sua versione. */
 const UNMARKED = '20261228001000';
 
+/** Dove chiamare la funzione delle notifiche non e' un dato della lega: resta quello di oggi, scritto da "Configura Supabase". */
+const KEPT = 'push_config';
+
 /** Della copia servono solo le righe delle tabelle e i contatori: il resto sono impostazioni della sessione. */
 const parse = (sql) => ({
   tables: [...sql.matchAll(/^COPY ("(\w+)"\."(\w+)") \((.*)\) FROM stdin;\n([\s\S]*?)^\\\.$/gm)].map(([block, name, schema, , columns, rows]) => ({
     name, schema, block, columns: columns.split(', '), count: rows.split('\n').length - 1,
-  })),
+  })).filter((t) => t.name !== `"private"."${KEPT}"`),
   counters: [...sql.matchAll(/^SELECT pg_catalog\.setval\('"(\w+)"\."\w+"', .*;$/gm)].map(([line, schema]) => ({ schema, line })),
 });
 
 const everyTable = `from pg_class c join pg_namespace n on n.oid = c.relnamespace
-  where c.relkind = 'r' and n.nspname in ('auth', 'public', 'private') and c.relname <> 'schema_migrations'`;
+  where c.relkind = 'r' and n.nspname in ('auth', 'public', 'private') and c.relname not in ('schema_migrations', '${KEPT}')`;
 
 const load = ({ tables, counters }) => `
 begin;
@@ -43,7 +46,7 @@ ${tables.map((t) => `  if (select count(*) from ${t.name}) <> ${t.count} then ra
 end $$;
 -- gli avvisi rimasti in coda quel giorno oggi sarebbero fuori tempo
 update public.notifications set push_state = 'skipped' where push_state = 'pending';
-truncate private.push_batches, private.push_tickets;
+truncate private.push_batches;
 ${counters.map((c) => `do $$ begin ${c.line.replace('SELECT', 'perform')} end $$;`).join('\n')}
 commit;
 \\echo fatto
